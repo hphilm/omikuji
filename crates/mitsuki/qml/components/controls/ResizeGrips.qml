@@ -33,7 +33,10 @@ Item {
     property bool resizableHeight: true
     property bool hugging: false
     property real hugT: hugging ? 1 : 0
-    Behavior on hugT { NumberAnimation { duration: Theme.dur.xl; easing.type: Theme.ease.standard } }
+    Behavior on hugT {
+        enabled: !settleTimer.running
+        NumberAnimation { duration: Theme.dur.xl; easing.type: Theme.ease.standard }
+    }
 
     property Item frame: parent ? parent.parent : null
 
