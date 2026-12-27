@@ -46,7 +46,7 @@ Row {
                 text: tab.modelData
                 color: tab.isSelected ? Theme.text : Theme.textMuted
                 font.pixelSize: Theme.consoleType.display.size
-                font.weight: tab.isSelected ? Font.Bold : Font.Medium
+                font.weight: tab.isSelected ? Theme.weight.bold : Theme.weight.medium
                 scale: tab.isSelected ? 1 : Theme.consoleType.title.size / Theme.consoleType.display.size
 
                 Behavior on color { ColorAnimation { duration: Theme.dur.lg } }

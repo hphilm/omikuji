@@ -64,7 +64,7 @@ Item {
         text: "?"
         color: root.accentColor
         font.pixelSize: Math.round(root.height * 0.38)
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
         opacity: root._look
         scale: 0.6 + 0.4 * root._look
         transformOrigin: Item.Bottom

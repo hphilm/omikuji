@@ -62,7 +62,7 @@ Item {
             text: root.modelData.title.charAt(0)
             color: Theme.textFaint
             font.pixelSize: Theme.type.display.size * 2
-            font.weight: Font.Bold
+            font.weight: Theme.weight.bold
             visible: art.status !== Image.Ready
         }
 
@@ -110,7 +110,7 @@ Item {
             text: root.modelData.title
             color: "#ffffff"
             font.pixelSize: Theme.type.subtitle.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
             elide: Text.ElideRight
         }
 

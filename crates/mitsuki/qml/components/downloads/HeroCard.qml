@@ -50,7 +50,7 @@ Item {
             text: parent.value
             color: Theme.text
             font.pixelSize: Theme.type.subtitle.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
         }
     }
 
@@ -100,7 +100,7 @@ Item {
                             text: hero.displayName
                             color: Theme.text
                             font.pixelSize: Theme.type.headline.size
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.weight.demiBold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                             Layout.maximumWidth: Math.ceil(implicitWidth)
@@ -193,7 +193,7 @@ Item {
                                     text: hero.isPaused ? "—" : Format.formatSpeed(stats.netBps)
                                     color: Theme.text
                                     font.pixelSize: Theme.type.subtitle.size
-                                    font.weight: Font.DemiBold
+                                    font.weight: Theme.weight.demiBold
                                 }
                                 CapsLabel { text: qsTr("Net"); size: 9 }
                             }
@@ -207,7 +207,7 @@ Item {
                                     text: hero.isPaused ? "—" : Format.formatSpeed(stats.diskBps)
                                     color: Theme.textMuted
                                     font.pixelSize: Theme.type.subtitle.size
-                                    font.weight: Font.DemiBold
+                                    font.weight: Theme.weight.demiBold
                                 }
                                 CapsLabel {
                                     Layout.alignment: Qt.AlignRight

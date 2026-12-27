@@ -81,7 +81,7 @@ Squircle {
                     text: seg.modelData.label !== undefined ? seg.modelData.label : seg.modelData
                     color: root.toneOf(seg.index) || (seg.current ? Theme.accent : Theme.textMuted)
                     font.pixelSize: Theme.type.label.size
-                    font.weight: seg.current ? Font.DemiBold : Font.Normal
+                    font.weight: seg.current ? Theme.weight.demiBold : Theme.weight.normal
 
                     Behavior on color {
                         ColorAnimation { duration: Theme.dur.md }

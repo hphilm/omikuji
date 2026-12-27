@@ -123,7 +123,7 @@ Item {
                 text: cell.value
                 color: Theme.text
                 font.pixelSize: Theme.consoleType.label.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
             }
         }
     }
@@ -181,7 +181,7 @@ Item {
                     text: hero._statusText()
                     color: hero.isUninterruptible ? Theme.warning : Theme.text
                     font.pixelSize: Theme.consoleType.label.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
 
                 Text {
@@ -191,7 +191,7 @@ Item {
                         : Math.round(hero.progress) + "%"
                     color: Theme.textMuted
                     font.pixelSize: Theme.consoleType.label.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
             }
 

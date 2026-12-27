@@ -47,7 +47,7 @@ Row {
         text: root.game ? root.game.name : ""
         color: Theme.text
         font.pixelSize: Theme.type.body.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
         elide: Text.ElideRight
         width: Math.min(implicitWidth, root.nameMaxWidth)
         anchors.verticalCenter: parent.verticalCenter

@@ -173,7 +173,7 @@ Window {
                     text: logWindow.gameName
                     color: Theme.text
                     font.pixelSize: Theme.type.label.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     elide: Text.ElideRight
                 }
 

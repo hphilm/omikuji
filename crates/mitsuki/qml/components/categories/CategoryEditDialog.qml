@@ -117,7 +117,7 @@ DialogCard {
                 text: qsTr("Icon")
                 color: Theme.textMuted
                 font.pixelSize: Theme.type.body.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
             }
 
             RowLayout {

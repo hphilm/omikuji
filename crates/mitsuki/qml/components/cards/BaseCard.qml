@@ -227,7 +227,7 @@ Item {
                     : (root.title.length > 0 ? root.title.charAt(0) : "")
                 color: root.letterColor
                 font.pixelSize: root.letterFontSize
-                font.weight: Font.Bold
+                font.weight: Theme.weight.bold
                 visible: !bannerImg.visible
             }
 
@@ -304,7 +304,7 @@ Item {
                     text: root.title
                     color: root.spec.nameOnArt ? root.onArtColor : Theme.text
                     font.pixelSize: Theme.type.label.size
-                    font.weight: Font.Medium
+                    font.weight: Theme.weight.medium
                     elide: Text.ElideRight
                     maximumLineCount: 1
 

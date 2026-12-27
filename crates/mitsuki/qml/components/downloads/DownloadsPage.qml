@@ -111,7 +111,7 @@ Item {
                 text: qsTr("No active downloads")
                 color: Theme.textMuted
                 font.pixelSize: Theme.type.title.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
             }
             Text {
                 Layout.alignment: Qt.AlignHCenter

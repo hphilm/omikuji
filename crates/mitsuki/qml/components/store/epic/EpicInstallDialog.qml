@@ -249,7 +249,7 @@ DialogCard {
                 text: root.gameData ? qsTr("Install %1").arg(root.gameData.title) : qsTr("Install")
                 color: Theme.text
                 font.pixelSize: Theme.type.headline.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 elide: Text.ElideRight
             }
         }

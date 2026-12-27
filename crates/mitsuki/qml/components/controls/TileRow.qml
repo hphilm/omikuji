@@ -54,7 +54,7 @@ Rectangle {
                 text: root.title
                 color: root.danger ? Theme.error : Theme.text
                 font.pixelSize: Theme.type.body.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 elide: Text.ElideRight
             }
             Row {

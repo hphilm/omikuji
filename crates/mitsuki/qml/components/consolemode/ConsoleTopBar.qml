@@ -115,7 +115,7 @@ Row {
             selectionColor: Theme.accent
             selectedTextColor: Theme.accentOn
             font.pixelSize: Theme.consoleType.caption.size
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
             clip: true
             selectByMouse: true
 
@@ -162,7 +162,7 @@ Row {
             text: Qt.formatTime(_now, "HH:mm")
             color: Theme.text
             font.pixelSize: Theme.consoleType.caption.size
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
 
             property date _now: new Date()
 

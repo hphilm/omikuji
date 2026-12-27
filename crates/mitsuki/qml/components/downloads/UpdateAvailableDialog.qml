@@ -72,7 +72,7 @@ DialogCard {
                     text: root.isPreDownload ? qsTr("Pre-download available") : qsTr("Update available")
                     color: Theme.text
                     font.pixelSize: Theme.type.title.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     wrapMode: Text.Wrap
                 }
                 Text {
@@ -105,7 +105,7 @@ DialogCard {
                     spacing: Theme.space.sm
                     Text { text: root.fromVersion || "?"; color: Theme.textMuted; font.pixelSize: Theme.type.body.size; font.family: Theme.mono }
                     Text { text: "→"; color: Theme.textMuted; font.pixelSize: Theme.type.body.size }
-                    Text { text: root.toVersion || "?"; color: Theme.accent; font.pixelSize: Theme.type.body.size; font.family: Theme.mono; font.weight: Font.DemiBold }
+                    Text { text: root.toVersion || "?"; color: Theme.accent; font.pixelSize: Theme.type.body.size; font.family: Theme.mono; font.weight: Theme.weight.demiBold }
                     Item { Layout.fillWidth: true }
                 }
 

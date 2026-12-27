@@ -117,9 +117,19 @@ QtObject {
         return v > 0 ? v : fontDefaults[role]
     }
 
+    function _shiftedWeight(step) {
+        return Math.max(1, Math.min(1000, Application.font.weight + step - Font.Normal))
+    }
+    readonly property QtObject weight: QtObject {
+        readonly property int normal: theme._shiftedWeight(Font.Normal)
+        readonly property int medium: theme._shiftedWeight(Font.Medium)
+        readonly property int demiBold: theme._shiftedWeight(Font.DemiBold)
+        readonly property int bold: theme._shiftedWeight(Font.Bold)
+    }
+
     readonly property var fontWeights: ({
-        micro: Font.Medium, caption: Font.Normal, label: Font.Medium, body: Font.Normal,
-        subtitle: Font.Medium, title: Font.DemiBold, headline: Font.DemiBold, display: Font.DemiBold
+        micro: weight.medium, caption: weight.normal, label: weight.medium, body: weight.normal,
+        subtitle: weight.medium, title: weight.demiBold, headline: weight.demiBold, display: weight.demiBold
     })
     function _typeRole(role, factor) {
         return { size: Math.round(_fontPx(role) * factor), weight: fontWeights[role] }
@@ -197,7 +207,7 @@ QtObject {
     }
 
     readonly property QtObject consoleType: QtObject {
-        readonly property var hero: ({ size: Math.round(theme._fontPx("display") * 1.5 * theme.consoleTypeFactor), weight: Font.Bold })
+        readonly property var hero: ({ size: Math.round(theme._fontPx("display") * 1.5 * theme.consoleTypeFactor), weight: theme.weight.bold })
         readonly property var display: theme._typeRole("display", theme.consoleTypeFactor)
         readonly property var headline: theme._typeRole("headline", theme.consoleTypeFactor)
         readonly property var title: theme._typeRole("title", theme.consoleTypeFactor)

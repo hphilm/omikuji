@@ -30,7 +30,7 @@ Item {
         text: root.title
         color: Theme.textSubtle
         font.pixelSize: Theme.type.label.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
     }
 
     Row {

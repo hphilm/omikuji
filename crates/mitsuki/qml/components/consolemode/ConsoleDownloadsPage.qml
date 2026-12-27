@@ -46,7 +46,7 @@ Item {
             text: header.title
             color: header.tone
             font.pixelSize: Theme.consoleType.headline.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
         }
 
         Text {

@@ -100,7 +100,7 @@ Item {
         text: art.title.length > 0 ? art.title.charAt(0) : "?"
         color: Theme.textFaint
         font.pixelSize: Theme.consoleType.display.size * 2
-        font.weight: Font.Bold
+        font.weight: Theme.weight.bold
         opacity: art.fadeAt(y + height / 2)
         visible: !art._hasCover && !art._hasBanner
     }

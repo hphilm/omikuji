@@ -75,7 +75,7 @@ FieldSurface {
         required property var texts
         property color tone: Theme.textMuted
         property color nameTone: tone
-        property int weight: Font.Normal
+        property int weight: Theme.weight.normal
 
         Repeater {
             model: line.texts
@@ -101,7 +101,7 @@ FieldSurface {
     FontMetrics {
         id: metrics
         font.pixelSize: Theme.type.label.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
     }
 
     EmptyState {
@@ -150,7 +150,7 @@ FieldSurface {
                         text: heading.modelData.title
                         color: heading.sorted || heading.containsMouse ? Theme.text : Theme.textMuted
                         font.pixelSize: metrics.font.pixelSize
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.weight.demiBold
                     }
 
                     SvgIcon {
@@ -195,7 +195,7 @@ FieldSurface {
                 Cells {
                     texts: root.cells(row.modelData)
                     nameTone: root.rarityColor(row.modelData.rarity)
-                    weight: row.resetsPity ? Font.DemiBold : Font.Normal
+                    weight: row.resetsPity ? Theme.weight.demiBold : Theme.weight.normal
                 }
             }
         }

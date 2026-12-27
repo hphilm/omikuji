@@ -221,7 +221,7 @@ Item {
                 text: navItem.label
                 color: Theme.text
                 font.pixelSize: Theme.type.label.size
-                font.weight: navItem.selected ? Font.DemiBold : Font.Normal
+                font.weight: navItem.selected ? Theme.weight.demiBold : Theme.weight.normal
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: root.iconOnly ? 0 : 1
                 visible: opacity > 0
@@ -276,7 +276,7 @@ Item {
     FontMetrics {
         id: titleMetrics
         font.pixelSize: Theme.type.display.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
     }
 
     Text {
@@ -368,7 +368,7 @@ Item {
                 text: qsTr("Library")
                 color: Theme.textMuted
                 font.pixelSize: Theme.type.micro.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
                 visible: root.tabs.length > 0 && !root.iconOnly
                 height: visible ? implicitHeight : 0
             }
@@ -457,7 +457,7 @@ Item {
                 text: qsTr("Stores")
                 color: Theme.textMuted
                 font.pixelSize: Theme.type.micro.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
                 visible: root.storeDefs.some(s => s.shown) && !root.iconOnly
                 height: visible ? implicitHeight : 0
             }

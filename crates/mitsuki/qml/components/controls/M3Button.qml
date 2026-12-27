@@ -107,7 +107,7 @@ Item {
                 text: root.text
                 color: root._fg
                 font.pixelSize: root.fontSize
-                font.weight: root.small ? Font.Medium : Font.DemiBold
+                font.weight: root.small ? Theme.weight.medium : Theme.weight.demiBold
                 visible: root.text !== ""
             }
         }

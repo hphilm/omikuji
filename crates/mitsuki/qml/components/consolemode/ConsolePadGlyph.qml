@@ -34,7 +34,7 @@ Rectangle {
         text: chip._glyph.text || ""
         color: chip.glyphColor
         font.pixelSize: Theme.consoleType.micro.size
-        font.weight: Font.Bold
+        font.weight: Theme.weight.bold
         x: (chip.width - ink.tightBoundingRect.width) / 2 - ink.tightBoundingRect.x
         y: chip.height / 2 - letter.baselineOffset - ink.tightBoundingRect.y - ink.tightBoundingRect.height / 2
 

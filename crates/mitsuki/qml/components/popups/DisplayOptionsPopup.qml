@@ -117,7 +117,7 @@ Popup {
                         text: qsTr("Sort by")
                         color: Theme.textMuted
                         font.pixelSize: Theme.type.label.size
-                        font.weight: Font.Medium
+                        font.weight: Theme.weight.medium
                     }
 
                     M3Dropdown {
@@ -136,7 +136,7 @@ Popup {
                         text: qsTr("Card style")
                         color: Theme.textMuted
                         font.pixelSize: Theme.type.label.size
-                        font.weight: Font.Medium
+                        font.weight: Theme.weight.medium
                     }
 
                     M3Dropdown {

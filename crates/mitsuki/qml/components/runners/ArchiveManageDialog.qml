@@ -261,7 +261,7 @@ DialogCard {
                             text: sourceRow.modelData.name
                             color: sourceRow.current ? Theme.accent : Theme.text
                             font.pixelSize: Theme.type.label.size
-                            font.weight: sourceRow.current ? Font.DemiBold : Font.Normal
+                            font.weight: sourceRow.current ? Theme.weight.demiBold : Theme.weight.normal
                             elide: Text.ElideRight
 
                             Behavior on color { ColorAnimation { duration: Theme.dur.md } }
@@ -301,7 +301,7 @@ DialogCard {
                         text: root.sourceName
                         color: Theme.text
                         font.pixelSize: Theme.type.headline.size
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.weight.demiBold
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Chip {
@@ -391,7 +391,7 @@ DialogCard {
                         text: root.latestName
                         color: Theme.accent
                         font.pixelSize: Theme.type.label.size
-                        font.weight: Font.DemiBold
+                        font.weight: Theme.weight.demiBold
                         font.family: Theme.mono
                         elide: Text.ElideRight
                     }
@@ -477,7 +477,7 @@ DialogCard {
                         text: versionRow.tag
                         color: Theme.text
                         font.pixelSize: Theme.type.label.size
-                        font.weight: Font.Medium
+                        font.weight: Theme.weight.medium
                         font.family: Theme.mono
                         elide: Text.ElideRight
                     }

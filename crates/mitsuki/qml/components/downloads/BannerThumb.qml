@@ -47,7 +47,7 @@ Item {
         text: root.fallbackFrom ? root.fallbackFrom.charAt(0) : "?"
         color: Theme.textFaint
         font.pixelSize: root.fallbackTextSize
-        font.weight: Font.Bold
+        font.weight: Theme.weight.bold
         visible: !root.ready
     }
 }

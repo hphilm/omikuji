@@ -92,7 +92,7 @@ Item {
                 text: railRow.label
                 color: railRow.selected ? Theme.text : Theme.textMuted
                 font.pixelSize: Theme.type.label.size
-                font.weight: railRow.selected ? Font.DemiBold : Font.Medium
+                font.weight: railRow.selected ? Theme.weight.demiBold : Theme.weight.medium
                 elide: Text.ElideRight
                 Behavior on color { ColorAnimation { duration: Theme.dur.md } }
             }

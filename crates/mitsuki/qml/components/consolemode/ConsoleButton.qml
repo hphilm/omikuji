@@ -32,7 +32,7 @@ Item {
         text: button.text
         color: Theme.accentOn
         font.pixelSize: Theme.consoleType.label.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
     }
 
     MouseArea {

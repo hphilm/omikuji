@@ -48,7 +48,7 @@ Item {
                     text: DownloadStatusLabels.label(root.status)
                     color: root.isUninterruptible ? Theme.warning : Theme.textMuted
                     font.pixelSize: root.textRole.size
-                    font.weight: Font.Medium
+                    font.weight: Theme.weight.medium
                     elide: Text.ElideRight
                 }
 
@@ -57,7 +57,7 @@ Item {
                     visible: root.progress > 0
                     color: Theme.text
                     font.pixelSize: root.textRole.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
             }
 

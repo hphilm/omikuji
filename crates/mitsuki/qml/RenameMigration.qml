@@ -155,7 +155,7 @@ ApplicationWindow {
                     }
                     color: Theme.text
                     font.pixelSize: Theme.type.headline.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     wrapMode: Text.Wrap
                 }
             }

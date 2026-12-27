@@ -41,7 +41,7 @@ Item {
         text: root.badge !== "" ? root.badge : root.monogram.charAt(0).toUpperCase()
         color: root.tint
         font.pixelSize: Theme.type.title.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
     }
 
     Image {

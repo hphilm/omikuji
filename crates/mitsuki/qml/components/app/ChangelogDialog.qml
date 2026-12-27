@@ -76,7 +76,7 @@ DialogCard {
                 text: qsTr("Mitsuki")
                 color: Theme.text
                 font.pixelSize: Theme.type.title.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
             }
             Text {
                 text: root.fromVersion
@@ -95,7 +95,7 @@ DialogCard {
                 text: root.toVersion
                 color: Theme.accent
                 font.pixelSize: Theme.type.body.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 font.family: Theme.mono
                 Layout.alignment: Qt.AlignBaseline
             }

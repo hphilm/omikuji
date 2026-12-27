@@ -27,7 +27,7 @@ Item {
             text: root.label
             color: Theme.textMuted
             font.pixelSize: Theme.type.micro.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
             font.capitalization: Font.AllUppercase
             font.letterSpacing: 0.6
         }

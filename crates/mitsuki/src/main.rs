@@ -24,6 +24,7 @@ unsafe extern "C" {
     fn mitsuki_set_window_icon(path: *const std::os::raw::c_char);
     fn mitsuki_set_desktop_file_name(name: *const std::os::raw::c_char);
     fn mitsuki_capture_default_font();
+    fn mitsuki_set_app_font_weight(weight: std::os::raw::c_int);
     fn mitsuki_set_app_font(family: *const std::os::raw::c_char);
     fn mitsuki_install_translator(lang: *const std::os::raw::c_char);
     fn mitsuki_start_qml_watcher(
@@ -124,6 +125,9 @@ async fn main() {
 
     unsafe {
         mitsuki_capture_default_font();
+    }
+    if ui.theme.font_weight > 0 {
+        unsafe { mitsuki_set_app_font_weight(ui.theme.font_weight) };
     }
     if !ui.theme.follow_system_font
         && !ui.theme.font_family.is_empty()

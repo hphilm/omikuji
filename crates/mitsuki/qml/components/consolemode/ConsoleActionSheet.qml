@@ -209,7 +209,7 @@ Item {
                             text: MenuItems.label(row.modelData, sheet._shiftDown && row.focused)
                             color: MenuItems.textColor(row.modelData, Theme)
                             font.pixelSize: Theme.consoleType.subtitle.size
-                            font.weight: Font.Medium
+                            font.weight: Theme.weight.medium
                         }
 
                         Row {

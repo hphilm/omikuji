@@ -59,7 +59,7 @@ DialogCard {
                 text: root.contextTitle
                 color: Theme.text
                 font.pixelSize: Theme.type.label.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
                 elide: Text.ElideRight
             }
             PathText {

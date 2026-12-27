@@ -136,7 +136,7 @@ DialogCard {
                     text: root.reading ? Omikuji.TIERS[root.reading.tier].kanji : ""
                     color: root.tierColor
                     font.pixelSize: 72
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     opacity: slip.stamp
                     scale: 1.3 - 0.3 * slip.stamp
                 }
@@ -157,7 +157,7 @@ DialogCard {
                     font.pixelSize: Theme.type.micro.size
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 0.6
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
 
                 Rectangle {
@@ -174,7 +174,7 @@ DialogCard {
                         : qsTr("Nothing in the library matches the current filter.")
                     color: Theme.text
                     font.pixelSize: Theme.type.headline.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.WordWrap
                 }

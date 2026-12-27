@@ -488,7 +488,7 @@ DialogCard {
                 text: root.displayName ? qsTr("Install %1").arg(root.displayName) : qsTr("Install")
                 color: Theme.text
                 font.pixelSize: Theme.type.headline.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 elide: Text.ElideRight
             }
         }

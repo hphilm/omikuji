@@ -61,7 +61,7 @@ Item {
         text: root.currentTabLabel
         color: Theme.text
         font.pixelSize: Theme.type.display.size
-        font.weight: Font.DemiBold
+        font.weight: Theme.weight.demiBold
         elide: Text.ElideRight
         visible: root.showTitle
     }

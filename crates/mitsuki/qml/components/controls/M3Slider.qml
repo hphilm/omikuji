@@ -55,7 +55,7 @@ Item {
             text: root.label
             color: Theme.textMuted
             font.pixelSize: Theme.type.label.size
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
         }
         Text {
             visible: root.showValue

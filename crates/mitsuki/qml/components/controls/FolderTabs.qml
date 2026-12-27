@@ -115,7 +115,7 @@ Item {
                             text: tab.modelData.label
                             color: Theme.accent
                             font.pixelSize: Theme.type.body.size
-                            font.weight: Font.DemiBold
+                            font.weight: Theme.weight.demiBold
                             opacity: tab.active ? 1 : 0
                             Behavior on opacity { NumberAnimation { duration: Theme.dur.md; easing.type: Theme.ease.standard } }
                         }

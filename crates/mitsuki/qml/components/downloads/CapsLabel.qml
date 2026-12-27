@@ -6,7 +6,7 @@ Text {
 
     color: Theme.textSubtle
     font.pixelSize: size
-    font.weight: Font.DemiBold
+    font.weight: Theme.weight.demiBold
     font.capitalization: Font.AllUppercase
     font.letterSpacing: 1
     textFormat: Text.PlainText

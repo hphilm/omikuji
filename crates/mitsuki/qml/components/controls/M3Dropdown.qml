@@ -108,7 +108,7 @@ Item {
             text: root.label
             color: popup.visible ? Theme.accent : Theme.textMuted
             font.pixelSize: Theme.type.label.size
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
 
             Behavior on color { ColorAnimation { duration: Theme.dur.xs } }
         }
@@ -305,7 +305,7 @@ Item {
                             text: optionRow.modelData.label
                             color: Theme.textMuted
                             font.pixelSize: Theme.type.body.size
-                            font.weight: Font.Medium
+                            font.weight: Theme.weight.medium
                         }
 
                         PanningText {
@@ -319,7 +319,7 @@ Item {
                             text: optionRow.modelData.label
                             color: optionRow.tint
                             font.pixelSize: Theme.type.body.size
-                            font.weight: optionRow.index === root.currentIndex ? Font.Medium : Font.Normal
+                            font.weight: optionRow.index === root.currentIndex ? Theme.weight.medium : Theme.weight.normal
                             active: optionRow.lit
                             animateFades: popupSettled.value
                             bg: optionRow.lit

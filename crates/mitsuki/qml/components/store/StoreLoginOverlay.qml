@@ -38,7 +38,7 @@ Item {
             text: root.title
             color: Theme.text
             font.pixelSize: Theme.type.display.size
-            font.weight: Font.Bold
+            font.weight: Theme.weight.bold
         }
 
         Text {
@@ -56,7 +56,7 @@ Item {
             text: qsTr("Open Login Page")
             color: linkMouseArea.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
             font.pixelSize: Theme.type.body.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
             Behavior on color { ColorAnimation { duration: Theme.dur.xs } }
 
             PressArea {

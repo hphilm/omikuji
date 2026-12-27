@@ -119,7 +119,7 @@ Item {
                     text: Format.activityLabel(root.activity)
                     color: Theme.text
                     font.pixelSize: Theme.type.micro.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
             }
 

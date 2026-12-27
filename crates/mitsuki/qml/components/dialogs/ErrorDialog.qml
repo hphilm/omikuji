@@ -64,7 +64,7 @@ DialogCard {
                     text: root.headTitle
                     color: Theme.text
                     font.pixelSize: Theme.type.title.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     wrapMode: Text.Wrap
                 }
                 Text {

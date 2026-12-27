@@ -206,6 +206,23 @@ Item {
             }
 
             SettingsRow {
+                settingId: "font_weight"
+                label: qsTr("Font weight")
+                description: qsTr("Applies app-wide after a restart")
+                labelWidth: root.rowLabelWidth
+
+                M3SpinBox {
+                    from: 100
+                    to: 1000
+                    stepSize: 100
+                    value: root.appSettings && root.appSettings.fontWeight > 0
+                        ? root.appSettings.fontWeight
+                        : Theme.weight.normal
+                    onMoved: (val) => root.appSettings.applyFontWeight(val)
+                }
+            }
+
+            SettingsRow {
                 settingId: "font_sizes"
                 label: qsTr("Font sizes")
                 description: qsTr("Per-role text sizes used across the app")

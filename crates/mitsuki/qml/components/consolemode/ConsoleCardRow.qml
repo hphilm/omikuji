@@ -335,7 +335,7 @@ Item {
                 text: listView.currentItem ? listView.currentItem.version : ""
                 color: Theme.text
                 font.pixelSize: Theme.consoleType.subtitle.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 visible: text.length > 0
             }
 
@@ -346,7 +346,7 @@ Item {
                 }
                 color: Theme.text
                 font.pixelSize: Theme.consoleType.subtitle.size
-                font.weight: Font.DemiBold
+                font.weight: Theme.weight.demiBold
                 visible: text.length > 0
             }
 
@@ -357,7 +357,7 @@ Item {
                 }
                 color: Theme.textMuted
                 font.pixelSize: Theme.consoleType.subtitle.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
             }
         }
 
@@ -378,7 +378,7 @@ Item {
                 text: listView.currentItem ? listView.currentItem.runnerLabel : ""
                 color: Theme.textMuted
                 font.pixelSize: Theme.consoleType.label.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
             }
         }
     }

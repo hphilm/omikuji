@@ -47,7 +47,7 @@ Item {
             text: row.displayName
             color: Theme.text
             font.pixelSize: Theme.type.body.size
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
             elide: Text.ElideRight
             Layout.maximumWidth: parent.width * 0.45
         }

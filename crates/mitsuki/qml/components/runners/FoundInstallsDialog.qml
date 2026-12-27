@@ -65,7 +65,7 @@ DialogCard {
                     text: root.copy[root.category].title
                     color: Theme.text
                     font.pixelSize: Theme.type.headline.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                 }
 
                 Text {
@@ -119,7 +119,7 @@ DialogCard {
                     text: originHeader.section
                     color: Theme.textSubtle
                     font.pixelSize: Theme.type.micro.size
-                    font.weight: Font.DemiBold
+                    font.weight: Theme.weight.demiBold
                     font.capitalization: Font.AllUppercase
                     font.letterSpacing: 0.6
                 }
@@ -180,7 +180,7 @@ DialogCard {
                     text: rr.modelData.name
                     color: Theme.text
                     font.pixelSize: Theme.type.label.size
-                    font.weight: Font.Medium
+                    font.weight: Theme.weight.medium
                     font.family: Theme.mono
                     elide: Text.ElideRight
                 }

@@ -12,6 +12,12 @@ extern "C" void mitsuki_capture_default_font() {
     }
 }
 
+extern "C" void mitsuki_set_app_font_weight(int weight) {
+    mitsuki_capture_default_font();
+    g_default_font.setWeight(static_cast<QFont::Weight>(qBound(1, weight, 1000)));
+    QGuiApplication::setFont(g_default_font);
+}
+
 extern "C" void mitsuki_set_app_font(const char* family) {
     if (!g_default_captured) {
         mitsuki_capture_default_font();

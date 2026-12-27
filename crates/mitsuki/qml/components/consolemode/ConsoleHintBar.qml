@@ -39,7 +39,7 @@ Row {
                 text: hint.modelData.label
                 color: bar._toneColor(hint.modelData.tone, Theme.textMuted)
                 font.pixelSize: Theme.consoleType.micro.size
-                font.weight: Font.Medium
+                font.weight: Theme.weight.medium
             }
         }
     }

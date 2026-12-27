@@ -34,7 +34,7 @@ Item {
         text: key.label
         color: key.isFocused ? Theme.accentOn : Theme.text
         font.pixelSize: key.fontSize
-        font.weight: Font.Medium
+        font.weight: Theme.weight.medium
     }
 
     MouseArea {

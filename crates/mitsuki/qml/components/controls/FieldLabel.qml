@@ -6,7 +6,7 @@ Text {
 
     color: active ? Theme.accent : Theme.textMuted
     font.pixelSize: Theme.type.body.size
-    font.weight: Font.Medium
+    font.weight: Theme.weight.medium
 
     Behavior on color {
         ColorAnimation { duration: Theme.dur.xs }

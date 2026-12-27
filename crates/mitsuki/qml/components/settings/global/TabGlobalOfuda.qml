@@ -81,7 +81,7 @@ Item {
             text: cell.value
             color: Theme.text
             font.pixelSize: Theme.type.label.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
         }
     }
 
@@ -125,7 +125,7 @@ Item {
             text: row.prefix.name || ""
             color: Theme.text
             font.pixelSize: Theme.type.title.size
-            font.weight: Font.DemiBold
+            font.weight: Theme.weight.demiBold
             elide: Text.ElideRight
         }
 

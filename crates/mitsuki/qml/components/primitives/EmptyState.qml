@@ -65,7 +65,7 @@ Item {
             text: root.text
             color: Theme.textMuted
             font.pixelSize: root.textSize
-            font.weight: Font.Medium
+            font.weight: Theme.weight.medium
         }
 
         Text {
