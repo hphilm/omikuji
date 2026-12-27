@@ -122,6 +122,10 @@ fn prefix_command(game: &Game, companion: &Invocation, purpose: EnvPurpose) -> R
         .with_prefix(super::resolve_prefix(source).to_string_lossy())
         .with_runner_version(source.wine.version.clone());
     tool.launch.args = companion.args.clone();
+    if purpose == EnvPurpose::Action {
+        tool.launch.env = game.launch.env.clone();
+        tool.launch.env_sets = game.launch.env_sets.clone();
+    }
     tool.source = game.source.clone();
     tool.metadata.slug = game.slug();
 
