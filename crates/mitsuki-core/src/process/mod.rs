@@ -1,10 +1,11 @@
 use crate::app_settings::AppSettings;
 use crate::event_queue::EventQueue;
+use crate::gacha::strategies;
 use crate::i18n::Text;
 use crate::launch::{
     self, ComponentMissing, ResolvedLaunch, SaveConflict, StoreSignedOut, companion,
 };
-use crate::library::{Game, Library};
+use crate::library::{Game, Library, SourceKind};
 use crate::store::epic::prerequisites;
 use crate::store::gog;
 use crate::store::gog::comet::Comet;
@@ -82,6 +83,12 @@ fn prepare_wine(game: &Game, env: &HashMap<String, String>) {
 
     if let Err(e) = dll_packs::inject_all(game, env) {
         tracing::warn!("dll pack injection failed: {} (launching anyway)", e);
+    }
+
+    if game.source.kind == SourceKind::Gacha
+        && let Err(e) = strategies::prepare_prefix(game)
+    {
+        tracing::warn!("prefix changes failed: {e:#} (launching anyway)");
     }
 
     let Some(runner_dir) = runners::runner_dir(&game.wine.version) else {

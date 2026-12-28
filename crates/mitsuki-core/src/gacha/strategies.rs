@@ -1,10 +1,12 @@
-use anyhow::{Result, anyhow, bail};
+use anyhow::{Context, Result, anyhow, bail};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
 use super::art;
 use super::manifest::{GachaManifest, LaunchEffect};
-use super::module::{Abilities, Pack, PackFiles, PackKind, PackSet, Target, TargetBuf};
+use super::module::{
+    Abilities, FolderChanges, Pack, PackFiles, PackKind, PackSet, Target, TargetBuf,
+};
 use super::plan::{self, scratch::Scratch};
 use crate::background;
 use crate::downloads::{self, DownloadKind, DownloadRequest};
@@ -235,6 +237,24 @@ pub fn launch_params(game: &Game) -> Result<LaunchEffect> {
         owned.target().module().launch_params(&root, game_dir).await
     })
     .map(Into::into)
+}
+
+pub fn prepare_prefix(game: &Game) -> Result<()> {
+    let prefix = launch::resolve_prefix(game);
+    let user_folder = prefixes::user_folder(&prefix).context("the prefix has no user folder")?;
+    let changes = TargetBuf::for_game(game)?
+        .target()
+        .module()
+        .prefix_changes(&game_install_root(game), user_folder.clone())?;
+    change_folder(&user_folder, &changes.user_folder)?;
+    change_folder(&prefixes::drive_c(&prefix), &changes.drive_c)
+}
+
+fn change_folder(root: &Path, changes: &FolderChanges) -> Result<()> {
+    for folder in &changes.folders {
+        fs_err::create_dir_all(root.join(sanitize_rel(folder)))?;
+    }
+    plan::write_texts(root, &changes.writes)
 }
 
 pub fn refresh_companion(game: &Game) -> Result<()> {

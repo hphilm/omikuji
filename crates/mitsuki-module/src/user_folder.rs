@@ -1,7 +1,7 @@
 //! Read-only access to the Windows user folder inside the game's prefix.
 //!
 //! Every path is relative to that folder and uses `/`, like `AppData/Local/Name`.
-//! Only [`GameModule::pulls_history`](crate::GameModule::pulls_history) may use it.
+//! Only [`GameModule::prefix_changes`](crate::GameModule::prefix_changes) and [`GameModule::pulls_history`](crate::GameModule::pulls_history) may use it.
 
 #[cfg(target_arch = "wasm32")]
 use anyhow::Result;

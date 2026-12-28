@@ -18,6 +18,7 @@ pub use guest::{random_bytes, unix_time, unix_time_ms};
 pub mod http;
 pub mod packs;
 pub mod plan;
+pub mod prefix;
 pub mod pulls;
 pub mod showcase;
 pub mod user_folder;
@@ -33,6 +34,7 @@ use serde_json::Value;
 use files::Files;
 use packs::{Effect, PackFiles, PackSet};
 use plan::{Job, Plan};
+use prefix::PrefixChanges;
 use pulls::{PullsHistory, SavedPulls};
 use showcase::{Background, News};
 
@@ -44,9 +46,9 @@ pub const API_VERSION: u32 = 2;
 ///
 /// Each method answers one [`Question`].
 /// The ones with a default body are optional.
-/// The [`folder`] functions only work in [`check_for_update`](Self::check_for_update), [`plan`](Self::plan), [`installed_version`](Self::installed_version), [`pack_files`](Self::pack_files), [`owns_install`](Self::owns_install), [`launch_params`](Self::launch_params) and [`pulls_history`](Self::pulls_history).
+/// The [`folder`] functions only work in [`check_for_update`](Self::check_for_update), [`plan`](Self::plan), [`installed_version`](Self::installed_version), [`pack_files`](Self::pack_files), [`owns_install`](Self::owns_install), [`launch_params`](Self::launch_params), [`prefix_changes`](Self::prefix_changes) and [`pulls_history`](Self::pulls_history).
 /// The other methods get no game folder and fail when they try to read it.
-/// [`packs`](Self::packs), [`installed_version`](Self::installed_version), [`pack_files`](Self::pack_files), [`owns_install`](Self::owns_install) and [`abilities`](Self::abilities) also run without network.
+/// [`packs`](Self::packs), [`installed_version`](Self::installed_version), [`pack_files`](Self::pack_files), [`owns_install`](Self::owns_install), [`abilities`](Self::abilities) and [`prefix_changes`](Self::prefix_changes) also run without network.
 pub trait GameModule {
     /// Bytes to download and bytes taken on disk for a fresh install with these packs.
     fn install_size(game: &Game, packs: &[String]) -> Result<InstallSize>;
@@ -113,6 +115,13 @@ pub trait GameModule {
     /// Mitsuki puts the arguments before the game's own and never saves any of it, so the user's own settings win.
     fn launch_params(_game: &Game, _game_dir: &str) -> Result<Effect> {
         Ok(Effect::default())
+    }
+
+    /// The folders and files the game needs in its prefix.
+    /// Mitsuki asks before every launch once the prefix exists.
+    /// It can read [`user_folder`] too.
+    fn prefix_changes(_game: &Game) -> Result<PrefixChanges> {
+        Ok(PrefixChanges::default())
     }
 
     /// The art the publisher's launcher shows behind the game.
@@ -218,6 +227,7 @@ pub enum Question {
     LaunchParams {
         game_dir: String,
     },
+    PrefixChanges,
     Background {
         language: String,
     },

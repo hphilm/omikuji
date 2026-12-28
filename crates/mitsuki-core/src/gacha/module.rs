@@ -5,6 +5,7 @@ use std::sync::Arc;
 use anyhow::{Context, Result};
 use mitsuki_module::files::Files;
 pub use mitsuki_module::packs::{Effect, Pack, PackFiles, PackKind, PackSet};
+pub use mitsuki_module::prefix::{FolderChanges, PrefixChanges};
 use mitsuki_module::pulls::{PullsHistory, SavedPulls};
 use mitsuki_module::showcase::{Background, News};
 pub use mitsuki_module::{Abilities, InstallSize};
@@ -148,6 +149,12 @@ impl GameModule<'_> {
     pub async fn launch_params(&self, root: &Path, game_dir: String) -> Result<Effect> {
         self.ask(Question::LaunchParams { game_dir }, Some(root))
             .await
+    }
+
+    pub fn prefix_changes(&self, root: &Path, user_folder: PathBuf) -> Result<PrefixChanges> {
+        let mut caller = self.caller(Some(root), None)?;
+        caller.host = caller.host.with_user_folder(Some(user_folder));
+        caller.ask(Question::PrefixChanges)
     }
 
     pub async fn background(&self, language: String) -> Result<Option<Background>> {

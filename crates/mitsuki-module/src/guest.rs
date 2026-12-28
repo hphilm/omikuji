@@ -180,6 +180,7 @@ fn respond<M: GameModule>(call: &[u8]) -> Result<Vec<u8>> {
         Question::OwnsInstall => reply(M::owns_install(&game)?),
         Question::Abilities => reply(M::abilities(&game)),
         Question::LaunchParams { game_dir } => reply(M::launch_params(&game, &game_dir)?),
+        Question::PrefixChanges => reply(M::prefix_changes(&game)?),
         Question::Background { language } => reply(M::background(&game, &language)?),
         Question::News { language } => reply(M::news(&game, &language)?),
         Question::PullsHistory { saved } => reply(M::pulls_history(&game, &saved)?),

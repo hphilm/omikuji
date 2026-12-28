@@ -32,8 +32,12 @@ fn canonical(p: &Path) -> PathBuf {
     fs_err::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
+pub fn drive_c(prefix: &Path) -> PathBuf {
+    prefix.join("drive_c")
+}
+
 pub fn windows_dir(prefix: &Path) -> PathBuf {
-    prefix.join("drive_c").join("windows")
+    drive_c(prefix).join("windows")
 }
 
 pub fn system32_dir(prefix: &Path) -> PathBuf {
@@ -278,7 +282,7 @@ pub fn wine_path_to_host(prefix: &Path, win_path: &str) -> Option<PathBuf> {
 
 pub fn user_folder(prefix: &Path) -> Option<PathBuf> {
     let last_used = |user: &Path| user.join("AppData/Local/Temp").metadata()?.modified();
-    fs_err::read_dir(prefix.join("drive_c/users"))
+    fs_err::read_dir(drive_c(prefix).join("users"))
         .ok()?
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))

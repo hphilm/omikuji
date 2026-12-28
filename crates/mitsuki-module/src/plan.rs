@@ -132,7 +132,7 @@ pub struct Move {
     pub to: String,
 }
 
-/// A text file written into the game folder.
+/// A small text file and where it goes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TextFile {
     pub path: String,
