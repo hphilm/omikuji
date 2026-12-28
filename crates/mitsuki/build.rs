@@ -445,6 +445,7 @@ fn main() {
     }
 
     let builder = CxxQtBuilder::new_qml_module(qml_module)
+        .crate_include_root(None)
         .qrc_resources(&qrc_paths)
         .files(staged_bridges)
         .file(app_settings_bridge)
