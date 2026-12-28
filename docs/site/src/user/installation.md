@@ -80,7 +80,7 @@ nix run github:mitsuki-launcher/mitsuki
 
 ## From source
 
-Needs Rust (2024 edition), Qt 6.7+, `pkgconf`, and `cmake`.
+Needs Rust 1.97+, Qt 6.7+, `pkgconf`, and `cmake`.
 
 ```sh
 git clone https://github.com/mitsuki-launcher/mitsuki.git

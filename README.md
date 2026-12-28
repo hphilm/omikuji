@@ -1,6 +1,6 @@
 # <img src="crates/mitsuki/qml/icons/app.png" width="40" align="left"/>   mitsuki
 
-A QtQuick based games/apps launcher for Linux. Built 'cause I couldn't bear having 3 different launchers for just games.
+A QtQuick based games/apps launcher for Linux
 
 ## Read the docs! 
 
@@ -113,7 +113,7 @@ flatpak override --user --reset io.github.reakjra.mitsuki
 
 #### Manual building
 
-Requires Rust (2024 edition), Qt 6.7+, plus `pkgconf` and `cmake`.
+Requires Rust 1.97+, Qt 6.7+, plus `pkgconf` and `cmake`.
 
 ```sh
 git clone https://github.com/mitsuki-launcher/mitsuki.git
