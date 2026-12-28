@@ -1,13 +1,10 @@
-use std::path::PathBuf;
 use std::pin::Pin;
 
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
-use mitsuki_core::defaults::Defaults;
-use mitsuki_core::library::{Game, Library, SourceKind};
+use mitsuki_core::settings;
 use mitsuki_core::store::steam;
-use mitsuki_core::{media, settings};
 
 use crate::bridge::path_qstring;
 
@@ -20,67 +17,14 @@ impl super::qobject::GameModel {
         }
     }
 
-    pub fn steam_import_game(mut self: Pin<&mut Self>, appid: &QString, name: &QString) -> bool {
-        let appid_str = appid.to_string();
-        let name_str = name.to_string();
-
-        tracing::info!("importing {} - {}", appid_str, name_str);
-
-        let already_imported = self.library.game(&appid_str).is_some();
-
-        if already_imported {
-            tracing::info!("already imported: {}", appid_str);
+    pub fn steam_import_game(self: Pin<&mut Self>, appid: &QString, name: &QString) -> bool {
+        let appid = appid.to_string();
+        if self.library.game(&appid).is_some() {
+            tracing::info!("already in library: {appid}");
             return true;
         }
-
-        use mitsuki_core::library::{
-            GraphicsConfig, LaunchConfig, Metadata, RunnerConfig, RunnerType, SourceConfig,
-            SystemConfig, WineConfig,
-        };
-
-        let mut game = Game {
-            metadata: Metadata::new(appid_str.clone(), name_str.clone(), PathBuf::new()),
-            source: SourceConfig {
-                kind: SourceKind::Steam,
-                app_id: appid_str.clone(),
-                ..SourceConfig::default()
-            },
-            runner: RunnerConfig {
-                runner_type: RunnerType::Steam,
-            },
-            wine: WineConfig {
-                version: format!("steam:{}", appid_str),
-                ..WineConfig::default()
-            },
-            launch: LaunchConfig::default(),
-            graphics: GraphicsConfig::default(),
-            system: SystemConfig::default(),
-        };
-        game.seed_from_defaults(&Defaults::load());
-
-        if let Err(e) = Library::save_game(&game) {
-            tracing::error!("failed to save game: {}", e);
-            return false;
-        }
-
-        let appid_for_media = appid_str.clone();
-        let qt_thread = self.as_mut().qt_thread();
-        let on_asset = super::media_changed_notifier(qt_thread, appid_str.clone());
-        std::thread::spawn(move || {
-            let result = media::fetch_steam_media_blocking_with(
-                media::MediaSlot::Live,
-                &appid_for_media,
-                on_asset,
-            );
-            if result.banner.is_none() && result.coverart.is_none() {
-                tracing::warn!("no steam media found for appid {}", appid_for_media);
-            }
-        });
-
-        self.as_mut().add_game(game);
-
-        tracing::info!("imported '{}' (steam appid: {})", name_str, appid_str);
-        true
+        let game = steam::library_game(&appid, &name.to_string());
+        !self.register_game(game).is_empty()
     }
 
     pub fn has_steam_api_key(&self) -> bool {

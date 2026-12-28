@@ -1,12 +1,10 @@
 use std::pin::Pin;
 
-use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 
-use mitsuki_core::defaults::Defaults;
-use mitsuki_core::library::{Game, Library, SourceKind};
+use mitsuki_core::install_sizes;
+use mitsuki_core::library::SourceKind;
 use mitsuki_core::store::nile;
-use mitsuki_core::{install_sizes, media};
 
 use crate::bridge::expand_path;
 
@@ -57,102 +55,19 @@ impl super::qobject::GameModel {
     }
 
     pub fn nile_import_after_install(
-        mut self: Pin<&mut Self>,
+        self: Pin<&mut Self>,
         app_name: &QString,
         display_name: &QString,
         prefix_path: &QString,
         runner_version: &QString,
     ) -> QString {
-        use mitsuki_core::library::{
-            GraphicsConfig, LaunchConfig, Metadata, RunnerConfig, RunnerType, SourceConfig,
-            SystemConfig, WineConfig,
-        };
-
-        let app_name_s = app_name.to_string();
-
-        if self.library.game(&app_name_s).is_some() {
-            tracing::info!("already in library: {}", app_name_s);
-            return QString::from(&app_name_s);
-        }
-
-        let Some(info) = nile::find_installed_info(&app_name_s) else {
-            tracing::warn!("no install info for {} - leaving library alone", app_name_s);
-            return QString::default();
-        };
-
-        if info.executable.as_os_str().is_empty() {
-            tracing::warn!(
-                "no fuel.json exe for {} - leaving library alone",
-                app_name_s
-            );
-            return QString::default();
-        }
-
-        let display_str = display_name.to_string();
-        let title = if display_str.is_empty() {
-            app_name_s.clone()
-        } else {
-            display_str
-        };
-
-        let fuel = nile::fuel::load(&info.install_path).ok();
-
-        let mut game = Game {
-            metadata: Metadata {
-                categories: vec!["Amazon".to_string()],
-                ..Metadata::new(app_name_s.clone(), title.clone(), info.executable.clone())
-            },
-            source: SourceConfig {
-                kind: SourceKind::Nile,
-                app_id: app_name_s.clone(),
-                ..SourceConfig::default()
-            },
-            runner: RunnerConfig {
-                runner_type: RunnerType::Wine,
-            },
-            wine: WineConfig {
-                version: runner_version.to_string(),
-                prefix: prefix_path.to_string(),
-                ..WineConfig::default()
-            },
-            launch: LaunchConfig {
-                args: fuel
-                    .as_ref()
-                    .map(|f| f.main.args.clone())
-                    .unwrap_or_default(),
-                working_dir: fuel
-                    .as_ref()
-                    .and_then(|f| f.working_dir_override(&info.install_path))
-                    .map(|p| p.to_string_lossy().to_string())
-                    .unwrap_or_default(),
-                ..LaunchConfig::default()
-            },
-            graphics: GraphicsConfig::default(),
-            system: SystemConfig::default(),
-        };
-        game.seed_from_defaults(&Defaults::load());
-
-        if let Err(e) = Library::save_game(&game) {
-            tracing::error!("failed to save: {}", e);
-            return QString::default();
-        }
-
-        let id_for_media = game.metadata.id.clone();
-        let name_for_media = game.metadata.name.clone();
-        let qt_thread = self.as_mut().qt_thread();
-        let on_asset = super::media_changed_notifier(qt_thread, id_for_media.clone());
-        std::thread::spawn(move || {
-            media::fetch_media_blocking_with(
-                media::MediaSlot::Live,
-                &id_for_media,
-                &name_for_media,
-                on_asset,
-            );
-        });
-
-        self.as_mut().add_game(game);
-
-        tracing::info!("imported '{}' as id '{}'", title, app_name_s);
-        QString::from(&app_name_s)
+        self.register_store_game(
+            SourceKind::Nile,
+            app_name,
+            display_name,
+            prefix_path,
+            runner_version,
+            &QString::default(),
+        )
     }
 }

@@ -3,9 +3,11 @@ mod art;
 pub mod local;
 pub mod shortcuts;
 
+use std::path::PathBuf;
+
 use anyhow::Result;
 
-use crate::library::Game;
+use crate::library::{Game, RunnerType, SourceKind};
 use crate::store::StoreGame;
 
 pub use api::{SteamApi, SteamGame};
@@ -38,6 +40,12 @@ pub fn store_games() -> Vec<StoreGame> {
         .collect();
     games.sort_by_cached_key(|g| g.title.to_lowercase());
     games
+}
+
+pub fn library_game(appid: &str, name: &str) -> Game {
+    Game::from_store(SourceKind::Steam, appid, name.to_string(), PathBuf::new())
+        .with_runner(RunnerType::Steam)
+        .with_runner_version(format!("steam:{appid}"))
 }
 
 pub type SteamPlaytimeMap = std::collections::HashMap<String, (f64, u64)>;

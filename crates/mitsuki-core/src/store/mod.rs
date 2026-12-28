@@ -13,8 +13,8 @@ pub mod steam;
 
 use crate::desktop;
 use crate::downloads;
-use crate::library::{Game, SourceKind};
-use anyhow::Result;
+use crate::library::{Game, LaunchConfig, SourceKind};
+use anyhow::{Result, anyhow};
 
 pub use dlc::Dlc;
 pub use game::{CardState, StoreGame};
@@ -38,6 +38,31 @@ fn cached_banner(games: Vec<StoreGame>, app_id: &str) -> Option<String> {
         .into_iter()
         .find(|g| g.app_name == app_id)
         .and_then(|g| g.banner)
+}
+
+pub fn library_game(kind: SourceKind, app_id: &str, name: &str) -> Result<Game> {
+    let (info, category) = match kind {
+        SourceKind::Epic => (epic::find_installed_info(app_id), "Epic Games"),
+        SourceKind::Gog => (gog::find_installed_info(app_id), "GOG"),
+        SourceKind::Nile => (nile::find_installed_info(app_id), "Amazon"),
+        kind => anyhow::bail!("{} games have no install info", kind.as_str()),
+    };
+    let info = info.ok_or_else(|| anyhow!("no install info for {app_id}"))?;
+    let launch = match kind {
+        SourceKind::Gog => LaunchConfig {
+            args: gog::source::primary_args(&info.install_path, app_id),
+            ..LaunchConfig::default()
+        },
+        SourceKind::Nile => nile::fuel::load(&info.install_path)?.launch_config(&info.install_path),
+        _ => LaunchConfig::default(),
+    };
+    let fallback = if name.is_empty() { app_id } else { name };
+    let title = info.title.unwrap_or_else(|| fallback.to_string());
+
+    let mut game = Game::from_store(kind, app_id, title, info.executable);
+    game.metadata.categories = vec![category.to_string()];
+    game.launch = launch;
+    Ok(game)
 }
 
 pub fn uninstall(game: &Game) -> Result<()> {

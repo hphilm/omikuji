@@ -2,8 +2,10 @@ use super::config::{
     GraphicsConfig, LaunchConfig, RunnerConfig, RunnerType, SourceConfig, SourceKind, SystemConfig,
     WineConfig,
 };
+use super::storage::Library;
 use crate::defaults::{CopyMode, Defaults, FIELDS};
 use crate::media::slugify;
+use anyhow::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
@@ -140,6 +142,20 @@ impl Game {
             graphics: GraphicsConfig::default(),
             system: SystemConfig::default(),
         }
+    }
+
+    pub fn from_store(kind: SourceKind, app_id: &str, name: String, exe: PathBuf) -> Self {
+        let mut game = Self::new(name, exe);
+        game.metadata.id = app_id.to_string();
+        game.source.kind = kind;
+        game.source.app_id = app_id.to_string();
+        game
+    }
+
+    pub fn register(mut self) -> Result<Self> {
+        self.seed_from_defaults(&Defaults::load());
+        Library::save_game(&self)?;
+        Ok(self)
     }
 
     pub fn with_prefix(mut self, prefix: impl Into<String>) -> Self {

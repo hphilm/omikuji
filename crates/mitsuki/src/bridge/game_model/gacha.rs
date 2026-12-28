@@ -4,13 +4,11 @@ use std::pin::Pin;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::QString;
 
-use mitsuki_core::defaults::Defaults;
 use mitsuki_core::gacha::module::TargetBuf;
 use mitsuki_core::gacha::pulls_history;
 use mitsuki_core::gacha::showcase::Showcase;
 use mitsuki_core::gacha::{actions, controls, strategies};
-use mitsuki_core::library::{Game, Library, SourceKind, generate_id};
-use mitsuki_core::media::MediaSlot;
+use mitsuki_core::library::SourceKind;
 use mitsuki_core::{anyhow, background, gacha, install_sizes, shell_args};
 
 use super::Draft;
@@ -374,18 +372,7 @@ impl super::qobject::GameModel {
         packs_csv: &QString,
         merge_with: &QString,
     ) -> QString {
-        use mitsuki_core::library::{
-            GraphicsConfig, LaunchConfig, Metadata, RunnerConfig, RunnerType, SourceConfig,
-            SystemConfig, WineConfig,
-        };
-
-        let mid = manifest_id.to_string();
-        let eid = edition_id.to_string();
-        let install_s = expand_path(install_path);
-        let prefix_s = prefix_path.to_string();
-        let runner_s = runner_version.to_string();
-
-        let owned = match TargetBuf::find(&mid, &eid) {
+        let owned = match TargetBuf::find(&manifest_id.to_string(), &edition_id.to_string()) {
             Ok(owned) => owned,
             Err(e) => {
                 tracing::warn!("{e:#}");
@@ -393,11 +380,8 @@ impl super::qobject::GameModel {
             }
         };
         let target = owned.target();
-        let (manifest, edition) = (target.manifest, target.edition);
-        let display_s = manifest.display_name_for(edition);
-        let app_id = target.app_id();
-
-        let exe = Path::new(&install_s).join(&edition.exe);
+        let install_path = PathBuf::from(expand_path(install_path));
+        let exe = install_path.join(&target.edition.exe);
 
         let existing = self
             .library
@@ -408,103 +392,23 @@ impl super::qobject::GameModel {
         if let Some(id) = existing {
             tracing::info!("already in library: {}", exe.display());
             if strategies::abilities(target).import {
-                self.update_game(&id, |game| game.source.app_id = app_id);
+                self.update_game(&id, |game| game.source.app_id = target.app_id());
             }
             return QString::default();
         }
 
-        let categories = [edition.publisher.as_str(), "Gacha"]
-            .into_iter()
-            .filter(|category| !category.is_empty())
-            .map(String::from)
-            .collect();
-        let game_id = generate_id();
-
-        let mut game = Game {
-            metadata: Metadata {
-                categories,
-                ..Metadata::new(game_id.clone(), manifest.display_name.clone(), exe)
-            },
-            source: SourceConfig {
-                kind: SourceKind::Gacha,
-                app_id: app_id.clone(),
-                ..SourceConfig::default()
-            },
-            runner: RunnerConfig {
-                runner_type: RunnerType::Wine,
-            },
-            wine: WineConfig {
-                version: runner_s,
-                prefix: prefix_s,
-                ..WineConfig::default()
-            },
-            launch: LaunchConfig::default(),
-            graphics: GraphicsConfig::default(),
-            system: SystemConfig::default(),
-        };
-        edition.effect.apply(&mut game.launch);
-        let accepted = csv_ids(options_csv);
-        let companion = edition.apply_options(&accepted, &mut game.launch).cloned();
-        if let Err(e) =
-            strategies::apply_pack_effects(target, &csv_ids(packs_csv), &mut game.launch)
-        {
-            tracing::warn!(
-                "{} registered without its pack's launch args: {e:#}",
-                display_s
-            );
+        let registered = strategies::register_game(
+            target,
+            &install_path,
+            &prefix_path.to_string(),
+            &runner_version.to_string(),
+            &csv_ids(options_csv),
+            &csv_ids(packs_csv),
+        );
+        let id = self.as_mut().add_registered(registered);
+        if !id.is_empty() {
+            self.merge_games(&id, merge_with);
         }
-        game.seed_from_defaults(&Defaults::load());
-
-        if let Err(e) = Library::save_game(&game) {
-            tracing::error!("failed to save: {}", e);
-            return QString::default();
-        }
-
-        if let Some(spec) = companion {
-            tokio::spawn(async move {
-                match spec.ensure().await {
-                    Ok(path) => tracing::info!("fetched {} to {}", spec.name, path.display()),
-                    Err(e) => tracing::error!("couldn't fetch {}: {:#}", spec.name, e),
-                }
-            });
-        }
-
-        let install_path_buf = PathBuf::from(&install_s);
-        if gacha::state::read_installed_version(&manifest.id, &edition.id).is_none() {
-            if let Some(version) = strategies::read_install_version(target, &install_path_buf) {
-                gacha::state::write_installed_version(&manifest.id, &edition.id, &version);
-                tracing::info!(
-                    "detected version {} for {} {}",
-                    version,
-                    manifest.id,
-                    edition.id
-                );
-            } else {
-                tracing::warn!(
-                    "couldn't detect version on disk for {} {}, update check skipped until next install",
-                    manifest.id,
-                    edition.id
-                );
-            }
-        }
-
-        let id_for_media = game.metadata.id.clone();
-        let qt_thread = self.as_mut().qt_thread();
-        let on_asset = super::media_changed_notifier(qt_thread, id_for_media.clone());
-        std::thread::spawn(move || {
-            gacha::art::fetch_into_library_cache(
-                MediaSlot::Live,
-                owned.target(),
-                &id_for_media,
-                on_asset,
-            );
-        });
-
-        self.as_mut().add_game(game);
-        tracing::info!("imported '{}' ({}) as id '{}'", display_s, app_id, game_id);
-
-        let id = QString::from(&game_id);
-        self.merge_games(&id, merge_with);
         id
     }
 }

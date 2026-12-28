@@ -1,6 +1,9 @@
 use crate::background;
 use crate::fs_util::write_atomic;
+use crate::gacha::art;
+use crate::gacha::module::TargetBuf;
 use crate::http::{self, ResponseExt};
+use crate::library::{Game, SourceKind};
 use crate::settings;
 use crate::store::steam::StoreArt;
 use crate::template_vars::TemplateVars;
@@ -278,33 +281,54 @@ fn to_qml_url(s: &str) -> String {
         s.to_string()
     }
 }
-pub fn fetch_media_blocking_with<F>(
+
+pub fn fetch_for_game(slot: MediaSlot, game: &Game, mut on_asset: impl FnMut(&MediaType)) {
+    let id = game.id();
+    let name = &game.metadata.name;
+    let mut fetched = Vec::new();
+    let record = |media_type: &MediaType| {
+        fetched.push(media_type.suffix().to_string());
+        on_asset(media_type);
+    };
+
+    let gacha = (game.source.kind == SourceKind::Gacha)
+        .then(|| TargetBuf::for_game(game).ok())
+        .flatten();
+    match (gacha, game.source.kind) {
+        (Some(owned), _) => art::fetch_into_library_cache(slot, owned.target(), id, record),
+        (None, SourceKind::Steam) => fetch_from_steam(slot, &game.source.app_id, record),
+        _ => fetch_from_sgdb(slot, id, name, record),
+    }
+
+    if fetched.is_empty() {
+        tracing::warn!("no media found for '{name}'");
+    } else {
+        tracing::info!("fetched {} for '{name}'", fetched.join(", "));
+    }
+}
+
+fn fetch_from_sgdb(
     slot: MediaSlot,
     game_id: &str,
     game_name: &str,
-    mut on_asset: F,
-) -> FetchResult
-where
-    F: FnMut(&MediaType),
-{
-    let mut result = FetchResult::default();
-
+    mut on_asset: impl FnMut(&MediaType),
+) {
     let sgdb_id = match sgdb_search(game_name) {
         Ok(Some(id)) => id,
         Ok(None) => {
             tracing::warn!("sgdb: no match for '{}'", game_name);
-            return result;
+            return;
         }
         Err(e) => {
             tracing::error!("sgdb search failed for '{}': {}", game_name, e);
-            return result;
+            return;
         }
     };
 
     let dir = cache_dir();
     if let Err(e) = fs::create_dir_all(&dir) {
         tracing::error!("failed to create cache dir: {}", e);
-        return result;
+        return;
     }
 
     // coverart first, card binds to this and it's ~5x smaller than hero
@@ -326,14 +350,11 @@ where
         match download_into(slot, game_id, &media_type, &url) {
             Ok(n) => {
                 tracing::debug!("sgdb {} wrote {} bytes -> {}", endpoint, n, dest.display());
-                result.record(&media_type, dest);
                 on_asset(&media_type);
             }
             Err(e) => tracing::error!("sgdb {} download failed: {}", endpoint, e),
         }
     }
-
-    result
 }
 
 fn sgdb_get<T: DeserializeOwned>(url: reqwest::Url) -> Result<T> {
@@ -478,38 +499,11 @@ pub fn download_into(
     Ok(written)
 }
 
-#[derive(Debug, Default)]
-pub struct FetchResult {
-    pub banner: Option<PathBuf>,
-    pub coverart: Option<PathBuf>,
-    pub icon: Option<PathBuf>,
-}
-
-impl FetchResult {
-    fn record(&mut self, media_type: &MediaType, path: PathBuf) {
-        match media_type {
-            MediaType::Banner => self.banner = Some(path),
-            MediaType::Coverart => self.coverart = Some(path),
-            MediaType::Icon => self.icon = Some(path),
-            MediaType::ShowcaseBackground => {}
-        }
-    }
-}
-
-pub fn fetch_steam_media_blocking_with<F>(
-    slot: MediaSlot,
-    appid: &str,
-    mut on_asset: F,
-) -> FetchResult
-where
-    F: FnMut(&MediaType),
-{
-    let mut result = FetchResult::default();
-
+fn fetch_from_steam(slot: MediaSlot, appid: &str, mut on_asset: impl FnMut(&MediaType)) {
     let dir = cache_dir();
     if let Err(e) = fs::create_dir_all(&dir) {
         tracing::error!("failed to create cache dir: {}", e);
-        return result;
+        return;
     }
 
     let mut fetch_first = |media_type: MediaType, urls: &[String]| {
@@ -521,7 +515,6 @@ where
                 .is_ok()
         });
         if fetched {
-            result.record(&media_type, media_path_in(slot, appid, &media_type));
             on_asset(&media_type);
         }
     };
@@ -534,8 +527,6 @@ where
         Ok(None) => tracing::debug!("sgdb has no icon for steam app {}", appid),
         Err(e) => tracing::warn!("sgdb icon lookup failed for steam app {}: {}", appid, e),
     }
-
-    result
 }
 
 fn sgdb_steam_icon(appid: &str) -> Result<Option<String>> {

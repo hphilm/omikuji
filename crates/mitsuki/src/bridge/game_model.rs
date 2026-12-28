@@ -8,6 +8,7 @@ mod gacha;
 mod gog;
 mod launch;
 mod nile;
+mod register;
 mod scripts;
 mod shortcuts;
 mod steam;
@@ -963,14 +964,12 @@ use cxx_qt_lib::{
 
 use mitsuki_core::app_settings::AppSettings;
 use mitsuki_core::defaults::Defaults;
-use mitsuki_core::gacha::art;
-use mitsuki_core::gacha::module::TargetBuf;
 use mitsuki_core::i18n::Phrase;
 use mitsuki_core::launch::{
     WineVariant, effective_prefix, format_env_as_shell, missing_component, prefix_path_for,
 };
 use mitsuki_core::library::{Game, Library, SourceKind, rfc3339_now, version_labels};
-use mitsuki_core::media::{self, MediaType};
+use mitsuki_core::media::{self, MediaSlot, MediaType};
 use mitsuki_core::process::{self, ErrorAction, ErrorNotification};
 use mitsuki_core::template_vars::TemplateVars;
 use mitsuki_core::{
@@ -1784,43 +1783,16 @@ impl qobject::GameModel {
         game.metadata.added = rfc3339_now();
         game.launch.prune_companion();
 
-        let game_id = game.metadata.id.clone();
-        let game_name = game.metadata.name.clone();
-
         if let Err(e) = Library::save_game(game) {
             tracing::error!("commit_new_game: failed to save: {}", e);
             self.as_mut().rust_mut().get_mut().draft = Some(draft);
             return QString::default();
         }
 
-        self.as_mut().add_game(draft.game);
-
-        let new_id = QString::from(&*game_id);
-        let qt_thread = self.as_mut().qt_thread();
-        let on_asset = media_changed_notifier(qt_thread, game_id.clone());
-        std::thread::spawn(move || {
-            let result = media::fetch_media_blocking_with(
-                media::MediaSlot::Live,
-                &game_id,
-                &game_name,
-                on_asset,
-            );
-            let fetched: Vec<&str> = [
-                result.banner.as_ref().map(|_| "banner"),
-                result.coverart.as_ref().map(|_| "coverart"),
-                result.icon.as_ref().map(|_| "icon"),
-            ]
-            .into_iter()
-            .flatten()
-            .collect();
-            if fetched.is_empty() {
-                tracing::warn!("no media found for '{}'", game_name);
-            } else {
-                tracing::info!("fetched {} for '{}'", fetched.join(", "), game_name);
-            }
-        });
-
-        new_id
+        let id = QString::from(draft.game.id());
+        self.as_mut().add_game(draft.game.clone());
+        self.fetch_media(MediaSlot::Live, draft.game);
+        id
     }
 
     fn notify_row(mut self: Pin<&mut Self>, row: usize) {
@@ -2331,33 +2303,13 @@ impl qobject::GameModel {
         true
     }
 
-    fn refetch_media(mut self: Pin<&mut Self>, game_id: &QString) {
+    fn refetch_media(self: Pin<&mut Self>, game_id: &QString) {
         let id = game_id.to_string();
-        let Some(game) = self.library.game(&id) else {
+        let Some(game) = self.library.game(&id).cloned() else {
             tracing::warn!("refetch_media: game id '{}' not found", id);
             return;
         };
-        let name = game.metadata.name.clone();
-        let gacha_target = if game.source.kind == SourceKind::Gacha {
-            TargetBuf::for_game(game).ok()
-        } else {
-            None
-        };
-        let steam_appid =
-            (game.source.kind == SourceKind::Steam).then(|| game.source.app_id.clone());
-
-        let qt_thread = self.as_mut().qt_thread();
-        let on_asset = media_changed_notifier(qt_thread, id.clone());
-        let slot = media::MediaSlot::Pending;
-        std::thread::spawn(move || match (gacha_target, steam_appid) {
-            (Some(owned), _) => art::fetch_into_library_cache(slot, owned.target(), &id, on_asset),
-            (_, Some(appid)) => {
-                let _ = media::fetch_steam_media_blocking_with(slot, &appid, on_asset);
-            }
-            _ => {
-                let _ = media::fetch_media_blocking_with(slot, &id, &name, on_asset);
-            }
-        });
+        self.fetch_media(MediaSlot::Pending, game);
     }
 
     fn search_media_candidates(
@@ -2412,7 +2364,7 @@ impl qobject::GameModel {
         let qt_thread = self.as_mut().qt_thread();
         let mut on_asset = media_changed_notifier(qt_thread.clone(), id.clone());
         std::thread::spawn(move || {
-            match media::download_into(media::MediaSlot::Pending, &id, &media_type, &url) {
+            match media::download_into(MediaSlot::Pending, &id, &media_type, &url) {
                 Ok(_) => on_asset(&media_type),
                 Err(e) => {
                     tracing::error!("pick_media_candidate: {e:#}");

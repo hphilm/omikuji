@@ -1,3 +1,4 @@
+use crate::library::LaunchConfig;
 use anyhow::{Result, anyhow};
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
@@ -38,6 +39,17 @@ impl Fuel {
     pub fn working_dir_override(&self, install_root: &Path) -> Option<PathBuf> {
         let sub = self.main.working_subdir_override.as_deref()?;
         (!sub.is_empty()).then(|| install_root.join(from_windows_path(sub)))
+    }
+
+    pub fn launch_config(self, install_root: &Path) -> LaunchConfig {
+        LaunchConfig {
+            working_dir: self
+                .working_dir_override(install_root)
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            args: self.main.args,
+            ..LaunchConfig::default()
+        }
     }
 }
 

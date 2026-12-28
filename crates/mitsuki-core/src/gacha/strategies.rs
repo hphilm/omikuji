@@ -8,11 +8,12 @@ use super::module::{
     Abilities, FolderChanges, Pack, PackFiles, PackKind, PackSet, Target, TargetBuf,
 };
 use super::plan::{self, scratch::Scratch};
+use super::state;
 use crate::background;
 use crate::downloads::{self, DownloadKind, DownloadRequest};
 use crate::fs_util;
 use crate::fs_util::sanitize_rel;
-use crate::library::{Game, LaunchConfig};
+use crate::library::{Game, LaunchConfig, SourceKind, generate_id};
 use crate::process::UpdateKind;
 use crate::{launch, prefixes, updates};
 
@@ -373,6 +374,67 @@ pub fn read_install_version(target: Target, install_path: &Path) -> Option<Strin
         target.module().installed_version(install_path),
     )
     .flatten()
+}
+
+pub fn register_game(
+    target: Target,
+    install_path: &Path,
+    prefix: &str,
+    runner_version: &str,
+    options: &[String],
+    packs: &[String],
+) -> Result<Game> {
+    let Target { manifest, edition } = target;
+    let mut game = Game::from_store(
+        SourceKind::Gacha,
+        &target.app_id(),
+        manifest.display_name.clone(),
+        install_path.join(&edition.exe),
+    )
+    .with_prefix(prefix)
+    .with_runner_version(runner_version);
+    game.metadata.id = generate_id();
+    game.metadata.categories = [edition.publisher.as_str(), "Gacha"]
+        .into_iter()
+        .filter(|category| !category.is_empty())
+        .map(String::from)
+        .collect();
+
+    edition.effect.apply(&mut game.launch);
+    let companion = edition.apply_options(options, &mut game.launch).cloned();
+    if let Err(e) = apply_pack_effects(target, packs, &mut game.launch) {
+        tracing::warn!(
+            "{} registered without its pack's launch args: {e:#}",
+            manifest.display_name_for(edition)
+        );
+    }
+
+    let game = game.register()?;
+    if let Some(spec) = companion {
+        background::detach(async move {
+            match spec.ensure().await {
+                Ok(path) => tracing::info!("fetched {} to {}", spec.name, path.display()),
+                Err(e) => tracing::error!("couldn't fetch {}: {:#}", spec.name, e),
+            }
+        });
+    }
+    record_install_version(target, install_path);
+    Ok(game)
+}
+
+fn record_install_version(target: Target, install_path: &Path) {
+    let (manifest, edition) = (&target.manifest.id, &target.edition.id);
+    if state::read_installed_version(manifest, edition).is_some() {
+        return;
+    }
+    let Some(version) = read_install_version(target, install_path) else {
+        tracing::warn!(
+            "couldn't detect version on disk for {manifest} {edition}, update check skipped until next install"
+        );
+        return;
+    };
+    state::write_installed_version(manifest, edition, &version);
+    tracing::info!("detected version {version} for {manifest} {edition}");
 }
 
 pub fn inspect_existing(
