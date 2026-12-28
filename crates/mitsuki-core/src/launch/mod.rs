@@ -5,6 +5,7 @@ use crate::fs_util::is_executable;
 use crate::gacha::{remote, strategies};
 use crate::i18n::{Phrase, Text};
 use crate::library::{Game, RunnerType, SourceKind};
+use crate::prefixes;
 use crate::store::cloud_saves;
 use crate::template_vars::TemplateVars;
 
@@ -106,6 +107,12 @@ pub fn error_text(e: &anyhow::Error) -> Text {
 
 pub fn prepare_launch(game: &Game) -> Result<ResolvedLaunch> {
     let mut game = options::applied(game).into_owned();
+    if game.wine.map_mount_drive
+        && game.runner.runner_type.is_wine()
+        && let Err(e) = prefixes::map_mount_drive(&resolve_prefix(&game), &game.metadata.exe)
+    {
+        tracing::warn!("mount drive for {}: {e:#}", game.metadata.name);
+    }
     if game.source.kind == SourceKind::Gacha {
         remote::wait_for_refresh();
         let name = &game.metadata.name;

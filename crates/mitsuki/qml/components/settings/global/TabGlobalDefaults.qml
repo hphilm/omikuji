@@ -243,6 +243,8 @@ Item {
                     fieldKey: "wine.prefix_arch"
                 }
             }
+
+            ToggleRow { fieldKey: "wine.map_mount_drive"; toggleDescription: qsTr("May help with bratty games regarding available space") }
         }
 
         SettingsSection {

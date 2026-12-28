@@ -9,6 +9,7 @@ QtObject {
         case "wine.version":                       return qsTr("Version")
         case "wine.prefix":                        return qsTr("Prefix")
         case "wine.prefix_arch":                   return qsTr("Architecture")
+        case "wine.map_mount_drive":               return qsTr("Map Game Disk as Drive")
         case "wine.ntsync":                        return qsTr("NTSync")
         case "wine.dxvk":                          return "DXVK"
         case "wine.dxvk_version":                  return qsTr("DXVK version")

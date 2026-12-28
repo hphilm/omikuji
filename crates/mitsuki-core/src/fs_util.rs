@@ -222,6 +222,16 @@ pub fn disk_usage(path: &Path) -> u64 {
         .sum()
 }
 
+pub fn mount_root(path: &Path) -> std::io::Result<PathBuf> {
+    let device = fs_err::metadata(path)?.dev();
+    let root = path
+        .ancestors()
+        .take_while(|dir| fs_err::metadata(dir).is_ok_and(|meta| meta.dev() == device))
+        .last()
+        .unwrap_or(path);
+    Ok(root.to_path_buf())
+}
+
 pub fn create_parent(path: &Path) -> std::io::Result<()> {
     match path.parent() {
         Some(parent) => fs_err::create_dir_all(parent),

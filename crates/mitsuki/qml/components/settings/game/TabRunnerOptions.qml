@@ -141,6 +141,13 @@ Item {
                     arch: root.config["wine.prefix_arch"] || "win64"
                     onSelected: (val) => root.updateField("wine.prefix_arch", val)
                 }
+
+                LabeledSwitch {
+                    label: qsTr("Map Game Disk as Drive")
+                    description: qsTr("May help with bratty games regarding available space")
+                    checked: root.config["wine.map_mount_drive"] === true
+                    onToggled: (val) => root.updateField("wine.map_mount_drive", val)
+                }
             }
 
             SettingsSection {

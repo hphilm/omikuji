@@ -201,6 +201,8 @@ pub struct WineConfig {
     #[serde(default = "default_prefix_arch")]
     pub prefix_arch: String,
     #[serde(default)]
+    pub map_mount_drive: bool,
+    #[serde(default)]
     pub ntsync: bool,
     #[serde(default = "default_true")]
     pub dxvk: bool,
@@ -253,6 +255,7 @@ impl Default for WineConfig {
             version: String::new(),
             prefix: String::new(),
             prefix_arch: default_prefix_arch(),
+            map_mount_drive: true,
             ntsync: true,
             dxvk: true,
             dxvk_version: default_builtin(),

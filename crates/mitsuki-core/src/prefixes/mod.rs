@@ -6,7 +6,9 @@ use crate::library::{Game, Library, SourceKind};
 use crate::store::steam::local as steam_local;
 use crate::wine_tools::{self, WineTool};
 use crate::{dll_packs, fs_util, media};
+use anyhow::Context;
 use fs_err::File;
+use fs_err::os::unix::fs::symlink;
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -34,6 +36,10 @@ fn canonical(p: &Path) -> PathBuf {
 
 pub fn drive_c(prefix: &Path) -> PathBuf {
     prefix.join("drive_c")
+}
+
+fn dosdevices(prefix: &Path) -> PathBuf {
+    prefix.join("dosdevices")
 }
 
 pub fn windows_dir(prefix: &Path) -> PathBuf {
@@ -273,7 +279,7 @@ pub fn wine_path_to_host(prefix: &Path, win_path: &str) -> Option<PathBuf> {
     if !letter.is_ascii_alphabetic() || chars.next()? != ':' {
         return None;
     }
-    let link = prefix.join("dosdevices").join(format!("{letter}:"));
+    let link = dosdevices(prefix).join(format!("{letter}:"));
     let root = fs_err::canonicalize(&link)
         .ok()
         .or_else(|| fs_err::read_link(&link).ok())?;
@@ -291,9 +297,13 @@ pub fn user_folder(prefix: &Path) -> Option<PathBuf> {
         .max_by_key(|user| last_used(user).ok())
 }
 
-pub fn host_path_in_prefix(prefix: &Path, path: &Path) -> String {
-    let path = fs_err::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    let mapped = fs_err::read_dir(prefix.join("dosdevices"))
+struct Drive {
+    letter: String,
+    root: PathBuf,
+}
+
+fn closest_drive(prefix: &Path, path: &Path) -> Option<Drive> {
+    fs_err::read_dir(dosdevices(prefix))
         .into_iter()
         .flatten()
         .flatten()
@@ -303,17 +313,37 @@ pub fn host_path_in_prefix(prefix: &Path, path: &Path) -> String {
                 .strip_suffix(':')
                 .filter(|letter| letter.len() == 1)?
                 .to_string();
-            let target = fs_err::canonicalize(entry.path()).ok()?;
-            let rest = path.strip_prefix(&target).ok()?.to_path_buf();
-            Some((target.components().count(), letter, rest))
+            let root = fs_err::canonicalize(entry.path()).ok()?;
+            path.starts_with(&root).then_some(Drive { letter, root })
         })
-        .max_by_key(|(depth, ..)| *depth);
+        .max_by_key(|drive| drive.root.components().count())
+}
+
+pub fn host_path_in_prefix(prefix: &Path, path: &Path) -> String {
+    let path = canonical(path);
+    let mapped = closest_drive(prefix, &path)
+        .and_then(|drive| Some((path.strip_prefix(&drive.root).ok()?, drive.letter)));
     match mapped {
-        Some((_, letter, rest)) => {
+        Some((rest, letter)) => {
             format!("{letter}:\\{}", rest.to_string_lossy().replace('/', "\\"))
         }
         None => host_path_to_wine(&path),
     }
+}
+
+pub fn map_mount_drive(prefix: &Path, path: &Path) -> anyhow::Result<()> {
+    let path = canonical(path);
+    let mount_root = fs_util::mount_root(&path)?;
+    if closest_drive(prefix, &path).is_some_and(|drive| drive.root.starts_with(&mount_root)) {
+        return Ok(());
+    }
+    let free = ('d'..='y')
+        .map(|letter| dosdevices(prefix).join(format!("{letter}:")))
+        .find(|link| fs_err::symlink_metadata(link).is_err())
+        .context("no free drive letter")?;
+    symlink(&mount_root, &free)?;
+    tracing::info!("mapped {} to {}", free.display(), mount_root.display());
+    Ok(())
 }
 
 pub fn host_path_to_wine(path: &Path) -> String {

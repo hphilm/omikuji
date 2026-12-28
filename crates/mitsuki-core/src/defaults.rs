@@ -30,6 +30,8 @@ pub struct WineDefaults {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub prefix_arch: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub map_mount_drive: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub ntsync: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub dxvk: Option<bool>,
@@ -192,6 +194,7 @@ macro_rules! with_default_fields {
             "wine.version" => str, wine, wine.version,
             "wine.prefix" => str, wine, wine.prefix,
             "wine.prefix_arch" => str, wine, wine.prefix_arch,
+            "wine.map_mount_drive" => bool, wine, wine.map_mount_drive,
             "wine.ntsync" => bool, sync, wine.ntsync,
             "wine.dxvk" => bool, translation_layers, wine.dxvk,
             "wine.dxvk_version" => str, translation_layers, wine.dxvk_version,

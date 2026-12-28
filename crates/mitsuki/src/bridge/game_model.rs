@@ -1287,6 +1287,7 @@ game_fields! {
     "wine.version" => str, wine.version,
     "wine.prefix" => str, wine.prefix,
     "wine.prefix_arch" => str, wine.prefix_arch,
+    "wine.map_mount_drive" => bool, wine.map_mount_drive,
     "wine.ntsync" => bool, wine.ntsync,
     "wine.dxvk" => bool, wine.dxvk,
     "wine.dxvk_version" => str, wine.dxvk_version,
