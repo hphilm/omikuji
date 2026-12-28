@@ -389,45 +389,19 @@ fn launch_and_wait(game: &Game, report: &Report) -> i32 {
         return 1;
     }
 
-    let config = match launch::prepare_launch(game) {
-        Ok(c) => c,
-        Err(e) => {
-            match e.downcast_ref::<SaveConflict>() {
-                Some(conflict) if report.gui => process::notify_save_conflict(conflict.clone()),
-                _ => report.error(
-                    Phrase::LaunchFailed,
-                    launch::error_text(&e),
-                    ErrorAction::for_launch_error(&e),
-                ),
-            }
-            return 1;
-        }
-    };
-
-    tracing::info!("launching '{}'", game.metadata.name);
-
-    let game_id = game.metadata.id.clone();
-    let rt = match tokio::runtime::Runtime::new() {
-        Ok(r) => r,
-        Err(e) => {
-            report.error(
+    if let Err(e) = launch::start(game) {
+        match e.downcast_ref::<SaveConflict>() {
+            Some(conflict) if report.gui => process::notify_save_conflict(conflict.clone()),
+            _ => report.error(
                 Phrase::LaunchFailed,
-                Phrase::RuntimeFailed.with([e]),
-                ErrorAction::None,
-            );
-            return 1;
+                launch::error_text(&e),
+                ErrorAction::for_launch_error(&e),
+            ),
         }
-    };
-
-    if let Err(e) = rt.block_on(process::launch_game(&config)) {
-        report.error(
-            Phrase::LaunchFailed,
-            launch::error_text(&e),
-            ErrorAction::for_launch_error(&e),
-        );
         return 1;
     }
 
+    let game_id = game.metadata.id.clone();
     let stop_id = game_id.clone();
     process::on_stop_signal(move || {
         process::stop_game(&stop_id);

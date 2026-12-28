@@ -1,16 +1,12 @@
 use crate::app_settings::AppSettings;
 use crate::event_queue::EventQueue;
-use crate::gacha::strategies;
 use crate::i18n::Text;
-use crate::launch::{
-    self, ComponentMissing, ResolvedLaunch, SaveConflict, StoreSignedOut, companion,
-};
-use crate::library::{Game, Library, SourceKind};
-use crate::store::epic::prerequisites;
+use crate::launch::{ComponentMissing, ResolvedLaunch, SaveConflict, StoreSignedOut, companion};
+use crate::library::{Game, Library};
 use crate::store::gog;
 use crate::store::gog::comet::Comet;
 use crate::store::{cloud_saves, playtime};
-use crate::{discord, dll_packs, game_logs, log_files, runners};
+use crate::{discord, game_logs, log_files};
 use anyhow::Result;
 use chrono::Utc;
 use fs_err::OpenOptions;
@@ -52,64 +48,12 @@ fn next_id() -> ProcessId {
     ProcessId(ID_COUNTER.fetch_add(1, Ordering::SeqCst))
 }
 
-fn wine_exe(env: &HashMap<String, String>) -> PathBuf {
-    env.get("WINE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("wine"))
-}
-
 fn pump_output(child: &mut Child, log_tx: &SyncSender<String>) {
     if let Some(stdout) = child.stdout.take() {
         log::pump_lines(stdout, log_tx.clone());
     }
     if let Some(stderr) = child.stderr.take() {
         log::pump_lines(stderr, log_tx.clone());
-    }
-}
-
-fn prepare_wine(game: &Game, env: &HashMap<String, String>) {
-    let wine_exe = wine_exe(env);
-    if game.is_epic() {
-        let _ = launch::prepare_epic_prefix(game, &wine_exe, env);
-        if let Err(e) = prerequisites::run_once(game, &wine_exe, env) {
-            tracing::warn!("epic prerequisite failed: {e:#} (launching anyway)");
-        }
-    }
-    if game.is_gog()
-        && let Err(e) = gog::script::run_install_scripts(game, &wine_exe, env)
-    {
-        tracing::warn!("gog install script failed: {e:#} (launching anyway)");
-    }
-
-    if let Err(e) = dll_packs::inject_all(game, env) {
-        tracing::warn!("dll pack injection failed: {} (launching anyway)", e);
-    }
-
-    if game.source.kind == SourceKind::Gacha
-        && let Err(e) = strategies::prepare_prefix(game)
-    {
-        tracing::warn!("prefix changes failed: {e:#} (launching anyway)");
-    }
-
-    let Some(runner_dir) = runners::runner_dir(&game.wine.version) else {
-        return;
-    };
-
-    if let Err(e) = runners::bundled_layers::apply_for_launch(&runner_dir, game, env) {
-        tracing::warn!("runner dll sync failed: {} (launching anyway)", e);
-    }
-
-    if runners::proton_monkey_patch::VARS
-        .iter()
-        .any(|var| env.contains_key(*var))
-    {
-        runners::proton_monkey_patch::ensure_installed(&runner_dir);
-    }
-}
-
-fn prepare_runtime(game: &Game, env: &HashMap<String, String>) {
-    if game.runner.runner_type.is_wine() {
-        prepare_wine(game, env);
     }
 }
 
@@ -150,17 +94,12 @@ impl ProcessManager {
         }
     }
 
-    pub async fn launch(&self, config: &ResolvedLaunch) -> Result<ProcessId> {
-        let game = Library::load_game_by_id(&config.game_id)?
-            .ok_or_else(|| anyhow::anyhow!("game not found in library"))?;
-
-        prepare_runtime(&game, &config.env);
-
+    pub(crate) async fn launch(&self, game: &Game, config: &ResolvedLaunch) -> Result<ProcessId> {
         // cleanup for older sessions
         game_logs::clear_log(&config.game_id);
 
         let log_path = if AppSettings::load().behavior.save_game_logs {
-            log_files::next_log_path(&log_files::game_logs_dir(&game), &game.slug())
+            log_files::next_log_path(&log_files::game_logs_dir(game), &game.slug())
                 .inspect_err(|e| tracing::warn!("game log: {e}"))
                 .ok()
         } else {
@@ -168,7 +107,7 @@ impl ProcessManager {
         };
 
         let log_tx = log::spawn_writer(config.game_id.clone(), log_path);
-        for line in log::header(&game, config) {
+        for line in log::header(game, config) {
             let _ = log_tx.send(line);
         }
 
@@ -185,9 +124,9 @@ impl ProcessManager {
             own_session(&mut cmd);
         }
 
-        companion::start(&game, &config.env).await;
+        companion::start(game, &config.env).await;
 
-        let mut comet = gog::comet::start(&game, &wine_exe(&config.env), &config.env).await;
+        let mut comet = gog::comet::start(game, &config.wine_exe(), &config.env).await;
         if let Some(comet) = &mut comet {
             pump_output(comet.child(), &log_tx);
         }
@@ -197,7 +136,7 @@ impl ProcessManager {
 
         tracing::info!("spawned pid: {}", pid);
 
-        discord::set_playing(&game);
+        discord::set_playing(game);
 
         pump_output(&mut child, &log_tx);
 
@@ -578,10 +517,6 @@ pub fn take_save_conflicts() -> Vec<SaveConflict> {
 
 pub fn manager() -> &'static ProcessManager {
     &MANAGER
-}
-
-pub async fn launch_game(config: &ResolvedLaunch) -> Result<ProcessId> {
-    manager().launch(config).await
 }
 
 pub fn is_game_running(game_id: &str) -> bool {

@@ -451,45 +451,21 @@ fn do_spawn_launch(game: &Game) -> bool {
     }
 
     let game = game.clone();
-    std::thread::spawn(move || match launch::prepare_launch(&game) {
-        Ok(config) => spawn_launch_thread(config),
-        Err(e) => {
-            tracing::error!("failed to build launch config: {}", e);
-            notify_launch_failed(game.metadata.id.clone(), &e);
+    std::thread::spawn(move || {
+        let name = &game.metadata.name;
+        match launch::start(&game) {
+            Ok(proc_id) => {
+                process::clear_launching(&game.metadata.id);
+                tracing::info!("game '{name}' launched, process id: {proc_id:?}");
+                tracing::debug!("logs: {}", mitsuki_core::logs_dir().display());
+            }
+            Err(e) => {
+                tracing::error!("failed to launch '{name}': {e}");
+                notify_launch_failed(game.metadata.id.clone(), &e);
+            }
         }
     });
     true
-}
-
-fn spawn_launch_thread(config: launch::ResolvedLaunch) {
-    tracing::info!("launching '{}': {:?}", config.game_name, config.command);
-    let logs_dir = mitsuki_core::logs_dir();
-    std::thread::spawn(move || {
-        let rt = tokio::runtime::Runtime::new().unwrap();
-        rt.block_on(async {
-            match process::launch_game(&config).await {
-                Ok(proc_id) => {
-                    process::clear_launching(&config.game_id);
-                    tracing::info!(
-                        "game '{}' launched, process id: {:?}",
-                        config.game_name,
-                        proc_id
-                    );
-                    tracing::debug!("logs: {}", logs_dir.display());
-                }
-                Err(e) => {
-                    tracing::error!("failed to launch '{}': {}", config.game_name, e);
-                    process::notify_game_exited(&config.game_id);
-                    process::notify_error(process::ErrorNotification {
-                        game_id: config.game_id.clone(),
-                        title: Phrase::LaunchFailed.into(),
-                        message: launch::error_text(&e),
-                        action: ErrorAction::OpenGameSettings,
-                    });
-                }
-            }
-        });
-    });
 }
 
 fn adhoc_game(target: &RunTarget, runner: &QString, prefix: &QString) -> Game {

@@ -48,6 +48,13 @@ impl ResolvedLaunch {
         }
     }
 
+    pub(crate) fn wine_exe(&self) -> PathBuf {
+        self.env
+            .get("WINE")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("wine"))
+    }
+
     pub fn to_command(&self) -> Result<Command> {
         let (program, args) = self
             .command

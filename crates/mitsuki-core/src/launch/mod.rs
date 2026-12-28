@@ -1,11 +1,11 @@
-use anyhow::Result;
+use anyhow::{Error, Result};
 use std::path::PathBuf;
+use tokio::runtime::Runtime;
 
 use crate::fs_util::is_executable;
-use crate::gacha::{remote, strategies};
 use crate::i18n::{Phrase, Text};
-use crate::library::{Game, RunnerType, SourceKind};
-use crate::prefixes;
+use crate::library::{Game, RunnerType};
+use crate::process::{self, ProcessId};
 use crate::store::cloud_saves;
 use crate::template_vars::TemplateVars;
 
@@ -15,6 +15,7 @@ pub mod companion;
 mod env;
 pub mod options;
 mod prefix;
+mod setup;
 mod wine;
 
 pub use assemble::ResolvedLaunch;
@@ -22,9 +23,7 @@ pub use command::wine_command;
 pub use env::{
     EnvPurpose, build_env, env_overrides, format_env_as_shell, proton_app_id, set_theme_colors,
 };
-pub use prefix::{
-    effective_prefix, prefix_path_for, prepare_epic_prefix, resolve_prefix, wineserver_alive,
-};
+pub use prefix::{effective_prefix, prefix_path_for, resolve_prefix, wineserver_alive};
 pub use wine::{
     ProtonVerb, WineVariant, find_umu_run, missing_component, resolve_wine_exe, umu_system_path,
 };
@@ -105,32 +104,24 @@ pub fn error_text(e: &anyhow::Error) -> Text {
     }
 }
 
-pub fn prepare_launch(game: &Game) -> Result<ResolvedLaunch> {
+pub fn start(game: &Game) -> Result<ProcessId> {
     let mut game = options::applied(game).into_owned();
-    if game.wine.map_mount_drive
-        && game.runner.runner_type.is_wine()
-        && let Err(e) = prefixes::map_mount_drive(&resolve_prefix(&game), &game.metadata.exe)
-    {
-        tracing::warn!("mount drive for {}: {e:#}", game.metadata.name);
-    }
-    if game.source.kind == SourceKind::Gacha {
-        remote::wait_for_refresh();
-        let name = &game.metadata.name;
-        if let Err(e) = strategies::refresh_companion(&game) {
-            tracing::warn!("companion refresh for {name}: {e:#}");
-        }
-        match strategies::launch_params(&game) {
-            Ok(params) => params.apply_under(&mut game.launch),
-            Err(e) => tracing::warn!("launch params for {name}: {e:#}"),
-        }
-    }
+    setup::map_mount_drive(&game);
+    setup::apply_module_params(&mut game);
     let game = &game;
+
     let config = assemble_launch(game, EnvPurpose::Session)?;
     reject_slop_env(&config)?;
+
     run_pre_launch_script(game, &config);
     validate_exe(game)?;
     cloud_saves::before_launch(game)?;
-    Ok(config)
+    setup::set_up_wine(game, &config);
+
+    tracing::info!("launching '{}': {:?}", config.game_name, config.command);
+    Runtime::new()
+        .map_err(|e| Error::msg(Phrase::RuntimeFailed.with([e])))?
+        .block_on(process::manager().launch(game, &config))
 }
 
 pub fn build_launch(game: &Game) -> Result<ResolvedLaunch> {
