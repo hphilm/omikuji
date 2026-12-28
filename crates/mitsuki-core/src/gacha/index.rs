@@ -13,6 +13,12 @@ const SCHEMA_VERSION: u32 = 3;
 pub struct GachaIndex {
     schema_version: u32,
     pub gachas: Vec<String>,
+    #[serde(default = "unknown_commit")]
+    pub commit: String,
+}
+
+fn unknown_commit() -> String {
+    "unknown commit".to_string()
 }
 
 impl GachaIndex {

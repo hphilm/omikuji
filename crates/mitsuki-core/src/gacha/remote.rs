@@ -34,7 +34,11 @@ pub async fn ensure_all_fetched() -> Result<u32> {
         }
     };
     *fetched = 0;
-    *fetched = fetch_all().await?;
+    *fetched = fetch_all().await.inspect_err(|_| {
+        if let Some(index) = GachaIndex::saved() {
+            tracing::warn!("gacha assets: {} (saved copy)", index.commit);
+        }
+    })?;
     Ok(*fetched)
 }
 
@@ -68,7 +72,7 @@ async fn fetch_all() -> Result<u32> {
         .await;
 
     let wanted: HashSet<&String> = manifests.iter().flat_map(|m| &m.modules).collect();
-    let stored: HashSet<&String> = stream::iter(wanted)
+    let stored: HashSet<&String> = stream::iter(wanted.iter().copied())
         .map(|module| {
             fetch_module(client, &base, module)
                 .map(move |fetched| logged(module, fetched).map(|()| module))
@@ -78,11 +82,34 @@ async fn fetch_all() -> Result<u32> {
         .collect()
         .await;
 
-    let written = manifests
+    let saved: HashSet<&String> = manifests
         .iter()
-        .filter_map(|manifest| logged(&manifest.game, manifest.save(&stored)))
-        .count();
-    Ok(written as u32)
+        .filter_map(|manifest| {
+            logged(&manifest.game, manifest.save(&stored)).map(|()| &manifest.game)
+        })
+        .collect();
+
+    let failed: Vec<String> = index
+        .gachas
+        .iter()
+        .filter(|game| !saved.contains(game))
+        .cloned()
+        .chain(
+            wanted
+                .difference(&stored)
+                .map(|name| format!("{name}.wasm")),
+        )
+        .collect();
+    if failed.is_empty() {
+        tracing::info!("gacha assets: {}", index.commit);
+    } else {
+        tracing::warn!(
+            "gacha assets: {} (failed: {})",
+            index.commit,
+            failed.join(", ")
+        );
+    }
+    Ok(saved.len() as u32)
 }
 
 fn logged<T>(name: &str, result: Result<T>) -> Option<T> {
