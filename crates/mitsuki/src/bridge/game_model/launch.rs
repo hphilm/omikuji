@@ -4,7 +4,6 @@ use std::process::Command;
 
 use cxx_qt_lib::QString;
 
-use mitsuki_core::components_config::ArchiveSource;
 use mitsuki_core::i18n::Phrase;
 use mitsuki_core::launch::SaveConflict;
 use mitsuki_core::library::Game;
@@ -395,22 +394,6 @@ impl super::qobject::GameModel {
     }
 }
 
-fn pending_latest_runner(game: &Game) -> Option<ArchiveSource> {
-    if !game.uses_wine_prefix() {
-        return None;
-    }
-    let source = runners::latest_source(&game.wine.version)?;
-    (!runners::latest_dir(&source).exists()).then_some(source)
-}
-
-fn blocking_ensure_latest(source: &ArchiveSource) -> anyhow::Result<()> {
-    tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()?
-        .block_on(runners::ensure_latest(source))?;
-    Ok(())
-}
-
 fn do_spawn_launch(game: &Game) -> bool {
     if let Err(e) = launch::precheck_exe(game) {
         notify_launch_failed(game.metadata.id.clone(), &e);
@@ -423,20 +406,6 @@ fn do_spawn_launch(game: &Game) -> bool {
             &anyhow::anyhow!(Phrase::RunnerUpdating.with([&game.wine.version])),
         );
         return false;
-    }
-
-    if let Some(source) = pending_latest_runner(game) {
-        let game = game.clone();
-        std::thread::spawn(move || match blocking_ensure_latest(&source) {
-            Ok(()) => {
-                do_spawn_launch(&game);
-            }
-            Err(e) => {
-                tracing::error!("failed to install {}: {}", source.name, e);
-                notify_launch_failed(game.metadata.id.clone(), &e);
-            }
-        });
-        return true;
     }
 
     if game.runner.runner_type.is_steam() {

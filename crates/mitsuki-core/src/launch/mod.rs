@@ -6,6 +6,7 @@ use crate::fs_util::is_executable;
 use crate::i18n::{Phrase, Text};
 use crate::library::{Game, RunnerType};
 use crate::process::{self, ProcessId};
+use crate::runners;
 use crate::store::cloud_saves;
 use crate::template_vars::TemplateVars;
 
@@ -105,6 +106,11 @@ pub fn error_text(e: &anyhow::Error) -> Text {
 }
 
 pub fn start(game: &Game) -> Result<ProcessId> {
+    precheck_exe(game)?;
+    if game.uses_wine_prefix() {
+        runners::ensure_latest_blocking(&game.wine.version)?;
+    }
+
     let mut game = options::applied(game).into_owned();
     setup::map_mount_drive(&game);
     setup::apply_module_params(&mut game);

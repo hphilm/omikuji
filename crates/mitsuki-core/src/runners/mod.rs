@@ -2,6 +2,7 @@ use crate::app_settings::AppSettings;
 use crate::archive_source::{self, InstallChannel, RepoLink};
 use crate::components_config::{self, ArchiveSource, FoundInstall};
 use crate::fs_util::{copy_dir_all, find_dirs_two_levels};
+use crate::i18n::Phrase;
 use crate::store::steam::local as steam_local;
 use crate::system_info::gpu_select_list;
 use anyhow::{Result, anyhow};
@@ -169,11 +170,12 @@ pub fn ensure_latest_blocking(version: &str) -> Result<()> {
         return Ok(());
     };
     if is_latest_updating(version) {
-        anyhow::bail!("{version} is being updated right now, try again once it finishes");
+        anyhow::bail!(Phrase::RunnerUpdating.with([version]));
     }
     if latest_dir(&source).exists() {
         return Ok(());
     }
+    tracing::info!("installing {version}");
 
     std::thread::spawn(move || {
         tokio::runtime::Builder::new_current_thread()
