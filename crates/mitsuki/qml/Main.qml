@@ -93,7 +93,15 @@ ApplicationWindow {
     }
 
     property bool hiddenForLaunch: false
-    onVisibleChanged: if (visible) hiddenForLaunch = false
+    onVisibleChanged: {
+        if (visible) {
+            hiddenForLaunch = false
+            return
+        }
+        // this is basically placebo cuz most of it its just glibc arenas but hey, look matters
+        root.releaseResources()
+        root.trimHeapSoon()
+    }
 
     function quit() {
         trayBridge.quitApp()
@@ -631,8 +639,6 @@ ApplicationWindow {
         root.shell.releaseForLaunch()
         if (root.visible) root.hiddenForLaunch = true
         root.visible = false
-        root.releaseResources()
-        gameModel.trim_heap()
     }
 
     function trimHeapSoon() {
