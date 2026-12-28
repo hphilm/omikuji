@@ -148,38 +148,20 @@ Item {
                 icon: "sync"
                 width: parent.width
 
-                GridLayout {
-                    columns: 2
-                    columnSpacing: 96
-                    rowSpacing: 12
+                LabeledSwitch {
+                    label: qsTr("NTSync")
+                    enabled: root.isProtonWine
+                    checked: root.config["wine.ntsync"] === true
+                    onToggled: (val) => root.updateField("wine.ntsync", val)
+                }
 
-                    LabeledSwitch {
-                        label: qsTr("Esync")
-                        checked: root.config["wine.esync"] === true
-                        onToggled: (val) => root.updateField("wine.esync", val)
-                    }
-
-                    LabeledSwitch {
-                        label: qsTr("Fsync")
-                        checked: root.config["wine.fsync"] === true
-                        onToggled: (val) => root.updateField("wine.fsync", val)
-                    }
-
-                    LabeledSwitch {
-                        label: qsTr("NTSync")
-                        enabled: root.isProtonWine
-                        checked: root.config["wine.ntsync"] === true
-                        onToggled: (val) => root.updateField("wine.ntsync", val)
-                    }
-
-                    Text {
-                        text: qsTr("NTSync is only applied when the selected Wine version is Proton.")
-                        color: Theme.textSubtle
-                        font.pixelSize: Theme.type.label.size
-                        visible: !root.isProtonWine
-                        Layout.columnSpan: 2
-                        wrapMode: Text.WordWrap
-                    }
+                Text {
+                    width: parent.width
+                    text: qsTr("NTSync is only applied when the selected Wine version is Proton.")
+                    color: Theme.textSubtle
+                    font.pixelSize: Theme.type.label.size
+                    visible: !root.isProtonWine
+                    wrapMode: Text.WordWrap
                 }
             }
 

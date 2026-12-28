@@ -9,8 +9,6 @@ QtObject {
         case "wine.version":                       return qsTr("Version")
         case "wine.prefix":                        return qsTr("Prefix")
         case "wine.prefix_arch":                   return qsTr("Architecture")
-        case "wine.esync":                         return qsTr("Esync")
-        case "wine.fsync":                         return qsTr("Fsync")
         case "wine.ntsync":                        return qsTr("NTSync")
         case "wine.dxvk":                          return "DXVK"
         case "wine.dxvk_version":                  return qsTr("DXVK version")

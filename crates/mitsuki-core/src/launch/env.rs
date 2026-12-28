@@ -99,14 +99,8 @@ pub fn build_env(
         }
     }
 
-    env.insert(
-        "WINEESYNC".to_string(),
-        if game.wine.esync { "1" } else { "0" }.to_string(),
-    );
-    env.insert(
-        "WINEFSYNC".to_string(),
-        if game.wine.fsync { "1" } else { "0" }.to_string(),
-    );
+    env.insert("WINEESYNC".to_string(), "1".to_string());
+    env.insert("WINEFSYNC".to_string(), "1".to_string());
 
     if variant == WineVariant::Proton {
         let ntsync = game.wine.ntsync;

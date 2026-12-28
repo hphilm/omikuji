@@ -250,8 +250,6 @@ Item {
             icon: "sync"
             width: parent.width
 
-            ToggleRow { fieldKey: "wine.esync" }
-            ToggleRow { fieldKey: "wine.fsync" }
             ToggleRow {
                 fieldKey: "wine.ntsync"
                 toggleDescription: !root.isProtonWine

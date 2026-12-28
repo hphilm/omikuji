@@ -202,8 +202,6 @@ example:
 [wine]
 version = "Proton-Cachyos-Latest"
 prefix = "${prefixes_path}/PrefixGE"
-esync = true
-fsync = true
 ntsync = true
 vkd3d = false
 dxvk_nvapi = false
