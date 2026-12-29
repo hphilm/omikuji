@@ -1,13 +1,10 @@
-// fresh runtime per op since nesting one under #[tokio::main] panics
-// also check drain_events
-
 use cxx_qt::Threading;
 use cxx_qt_lib::QString;
 use mitsuki_core::archive_source::{self, InstallChannel, ReleaseInfo};
 use mitsuki_core::components_config::{self, ArchiveSource, SourceCategory};
 use mitsuki_core::runners::{self, AdvisedRunner, PinnedRunner};
 use mitsuki_core::store::steam::local as steam_local;
-use mitsuki_core::{anyhow, archive};
+use mitsuki_core::{anyhow, archive, background};
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::thread;
@@ -261,9 +258,12 @@ fn resolve_advised(link: &str) -> Result<AdvisedRunner, String> {
     runners::resolve_advised(link).ok_or_else(|| format!("unusable runner link: {link}"))
 }
 
-fn resolve_release(link: &str) -> Result<(PinnedRunner, ReleaseInfo), String> {
+async fn resolve_release(link: &str) -> Result<(PinnedRunner, ReleaseInfo), String> {
     match resolve_advised(link)? {
-        AdvisedRunner::Pinned(pinned) => pinned_release(pinned),
+        AdvisedRunner::Pinned(pinned) => {
+            let release = pinned.release().await.map_err(|e| format!("{e:#}"))?;
+            Ok((pinned, release))
+        }
         AdvisedRunner::Latest(source) => Err(format!(
             "{} follows the latest release and installs at launch",
             source.name
@@ -271,29 +271,8 @@ fn resolve_release(link: &str) -> Result<(PinnedRunner, ReleaseInfo), String> {
     }
 }
 
-fn pinned_release(pinned: PinnedRunner) -> Result<(PinnedRunner, ReleaseInfo), String> {
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(|e| e.to_string())?;
-    let releases = rt
-        .block_on(archive_source::fetch_versions(&pinned.source))
-        .map_err(|e| format!("{:#}", e))?;
-    let release = match &pinned.tag {
-        Some(tag) => releases
-            .into_iter()
-            .find(|r| r.tag == *tag)
-            .ok_or_else(|| format!("no release tagged {tag}"))?,
-        None => releases
-            .into_iter()
-            .next()
-            .ok_or_else(|| format!("{} has no releases", pinned.source.name))?,
-    };
-    Ok((pinned, release))
-}
-
-fn advised_json(advised: AdvisedRunner) -> Result<serde_json::Value, String> {
-    let (pinned, release) = match advised {
+async fn advised_json(link: &str) -> Result<serde_json::Value, String> {
+    let pinned = match resolve_advised(link)? {
         AdvisedRunner::Latest(source) => {
             return Ok(serde_json::json!({
                 "tag": runners::latest_dir_name(&source),
@@ -301,8 +280,9 @@ fn advised_json(advised: AdvisedRunner) -> Result<serde_json::Value, String> {
                 "installed": runners::latest_dir(&source).exists(),
             }));
         }
-        AdvisedRunner::Pinned(pinned) => pinned_release(pinned)?,
+        AdvisedRunner::Pinned(pinned) => pinned,
     };
+    let release = pinned.release().await.map_err(|e| format!("{e:#}"))?;
     let stems: Vec<String> = release
         .assets
         .iter()
@@ -350,27 +330,12 @@ impl qobject::ArchiveManagerBridge {
             return;
         };
         let qt_thread = self.as_mut().qt_thread();
-        thread::spawn(move || {
-            let rt = match tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            {
-                Ok(rt) => rt,
-                Err(e) => {
-                    let err = format!("{}", e);
-                    let _ = qt_thread.queue(
-                        move |mut this: Pin<&mut qobject::ArchiveManagerBridge>| {
-                            this.as_mut().versions_failed(
-                                QString::from(&cat),
-                                QString::from(&name),
-                                QString::from(&err),
-                            );
-                        },
-                    );
-                    return;
-                }
-            };
-            let result = rt.block_on(archive_source::fetch_versions(&src));
+        let fetch = move || async move {
+            archive_source::fetch_versions(&src)
+                .await
+                .map_err(|e| format!("{e:#}"))
+        };
+        background::spawn(fetch, move |result| {
             let _ = qt_thread.queue(move |mut this: Pin<&mut qobject::ArchiveManagerBridge>| {
                 match result {
                     Ok(list) => {
@@ -385,7 +350,7 @@ impl qobject::ArchiveManagerBridge {
                         this.as_mut().versions_failed(
                             QString::from(&cat),
                             QString::from(&name),
-                            QString::from(&format!("{:#}", e)),
+                            QString::from(&e),
                         );
                     }
                 }
@@ -395,9 +360,11 @@ impl qobject::ArchiveManagerBridge {
 
     fn fetch_advised_runner(mut self: Pin<&mut Self>, link: QString) {
         let link_s = link.to_string();
+        let wanted = link_s.clone();
         let qt = self.as_mut().qt_thread();
-        thread::spawn(move || {
-            let (json, error) = match resolve_advised(&link_s).and_then(advised_json) {
+        let fetch = move || async move { advised_json(&wanted).await };
+        background::spawn(fetch, move |result| {
+            let (json, error) = match result {
                 Ok(json) => (json.to_string(), String::new()),
                 Err(e) => (String::new(), e),
             };
@@ -415,41 +382,30 @@ impl qobject::ArchiveManagerBridge {
         let link_s = link.to_string();
         let wanted = asset_name.to_string();
         let qt = self.as_mut().qt_thread();
-        thread::spawn(move || {
-            let (advised, mut release) = match resolve_release(&link_s) {
-                Ok(v) => v,
-                Err(e) => {
-                    let _ = qt.queue(move |bridge| {
-                        bridge.install_failed(
-                            QString::from(InstallChannel::Runners.as_str()),
-                            QString::from(""),
-                            QString::from(""),
-                            QString::from(&e),
-                        );
-                    });
-                    return;
-                }
-            };
-            if !wanted.is_empty()
-                && let Some(asset) = release.assets.iter().find(|a| a.name == wanted).cloned()
-            {
-                release.asset_name = asset.name;
-                release.asset_url = asset.url;
-                release.asset_size = asset.size;
-            }
-            let rt = match tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            {
-                Ok(rt) => rt,
-                Err(_) => return,
-            };
-            let _ = rt.block_on(archive_source::install_version(
+        let install = move || async move {
+            let (advised, mut release) = resolve_release(&link_s).await?;
+            release.select_asset(&wanted);
+            let _ = archive_source::install_version(
                 InstallChannel::Runners,
                 &advised.source,
                 &release,
                 &advised.dest_root(),
-            ));
+            )
+            .await;
+            Ok(())
+        };
+        background::spawn(install, move |result| {
+            let Err(e) = result else {
+                return;
+            };
+            let _ = qt.queue(move |bridge| {
+                bridge.install_failed(
+                    QString::from(InstallChannel::Runners.as_str()),
+                    QString::from(""),
+                    QString::from(""),
+                    QString::from(&e),
+                );
+            });
         });
     }
 
@@ -483,15 +439,16 @@ impl qobject::ArchiveManagerBridge {
             }
         };
 
-        thread::spawn(move || {
-            let rt = match tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-            {
-                Ok(rt) => rt,
-                Err(_) => return,
-            };
-            let _ = rt.block_on(category.install_version(&src, &release));
+        let install = move || async move {
+            category
+                .install_version(&src, &release)
+                .await
+                .map_err(|e| format!("{e:#}"))
+        };
+        background::spawn(install, |result| {
+            if let Err(e) = result {
+                tracing::error!("install failed: {e}");
+            }
         });
     }
 
@@ -584,15 +541,12 @@ impl qobject::ArchiveManagerBridge {
             return;
         };
         let qt_thread = self.as_mut().qt_thread();
-        thread::spawn(move || {
-            let result = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .map_err(|e| format!("{}", e))
-                .and_then(|rt| {
-                    rt.block_on(runners::ensure_latest(&src))
-                        .map_err(|e| format!("{:#}", e))
-                });
+        let install = move || async move {
+            runners::ensure_latest(&src)
+                .await
+                .map_err(|e| format!("{e:#}"))
+        };
+        background::spawn(install, move |result| {
             let Err(err) = result else {
                 return;
             };

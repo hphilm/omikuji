@@ -2,10 +2,9 @@ use cxx_qt::CxxQtType;
 use cxx_qt_lib::QString;
 use mitsuki_core::components as core_components;
 use mitsuki_core::i18n::Phrase;
-use mitsuki_core::notifications;
+use mitsuki_core::{background, notifications};
 use std::collections::HashMap;
 use std::pin::Pin;
-use std::thread;
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -95,6 +94,12 @@ fn spec_by_name(name: &str) -> Option<&'static core_components::ComponentSpec> {
     core_components::specs::all()
         .iter()
         .find(|s| s.name == name)
+}
+
+fn report_setup_failure(result: Result<(), String>) {
+    if let Err(e) = result {
+        core_components::push_fail_event("setup", &e);
+    }
 }
 
 fn is_busy(status: &str) -> bool {
@@ -193,7 +198,6 @@ impl qobject::ComponentsBridge {
         }
     }
 
-    // spawn an OS thread then block_on; we're inside #[tokio::main], so building a runtime directly would panic.
     fn spawn_install(
         mut self: Pin<&mut Self>,
         specs: Vec<&'static core_components::ComponentSpec>,
@@ -217,20 +221,13 @@ impl qobject::ComponentsBridge {
             }
         }
 
-        thread::spawn(move || {
-            let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build();
-            let Ok(rt) = rt else {
-                core_components::push_fail_event("setup", "couldn't build tokio runtime");
-                return;
-            };
-            rt.block_on(async {
-                for spec in specs {
-                    let _ = core_components::install_one(spec).await;
-                }
-            });
-        });
+        let install = move || async move {
+            for spec in specs {
+                let _ = core_components::install_one(spec).await;
+            }
+            Ok(())
+        };
+        background::spawn(install, report_setup_failure);
     }
 
     fn component_ready(&self, name: QString) -> bool {
@@ -257,20 +254,13 @@ impl qobject::ComponentsBridge {
         self.as_mut().set_checking(true);
         self.as_mut().rust_mut().get_mut().checks_pending = specs.len() as i32;
 
-        thread::spawn(move || {
-            let rt = tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build();
-            let Ok(rt) = rt else {
-                core_components::push_fail_event("setup", "couldn't build tokio runtime");
-                return;
-            };
-            rt.block_on(async {
-                for spec in specs {
-                    core_components::check_update(spec).await;
-                }
-            });
-        });
+        let check = move || async move {
+            for spec in specs {
+                core_components::check_update(spec).await;
+            }
+            Ok(())
+        };
+        background::spawn(check, report_setup_failure);
     }
 
     fn install_component(mut self: Pin<&mut Self>, name: QString) {

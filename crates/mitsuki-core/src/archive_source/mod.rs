@@ -27,6 +27,16 @@ pub struct ReleaseInfo {
     pub assets: Vec<AssetInfo>,
 }
 
+impl ReleaseInfo {
+    pub fn select_asset(&mut self, name: &str) {
+        if let Some(asset) = self.assets.iter().find(|a| a.name == name).cloned() {
+            self.asset_name = asset.name;
+            self.asset_url = asset.url;
+            self.asset_size = asset.size;
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AssetInfo {
     pub name: String,

@@ -1,5 +1,6 @@
 use crate::app_settings::AppSettings;
 use crate::archive_source::{self, InstallChannel, RepoLink};
+use crate::background;
 use crate::components_config::{self, ArchiveSource, FoundInstall};
 use crate::fs_util::{copy_dir_all, find_dirs_two_levels};
 use crate::i18n::Phrase;
@@ -177,15 +178,37 @@ pub fn ensure_latest_blocking(version: &str) -> Result<()> {
     }
     tracing::info!("installing {version}");
 
-    std::thread::spawn(move || {
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()?
-            .block_on(ensure_latest(&source))
-    })
-    .join()
-    .map_err(|_| anyhow!("runner install thread panicked"))?
-    .map(|_| ())
+    background::block_on(move || async move { ensure_latest(&source).await })
+        .map_err(|e| anyhow!(e))?
+        .map(|_| ())
+}
+
+pub async fn refresh_latest(
+    sources: Vec<ArchiveSource>,
+    on_queued: impl FnOnce(&[&str]),
+    on_done: impl Fn(&str),
+) {
+    let mut pending = Vec::new();
+    for source in sources {
+        match latest_update(&source).await {
+            Ok(Some(release)) => pending.push((source, release)),
+            Ok(None) => {}
+            Err(e) => tracing::warn!("couldn't check {}: {e}", latest_dir_name(&source)),
+        }
+    }
+    if pending.is_empty() {
+        return;
+    }
+
+    let names: Vec<_> = pending.iter().map(|(s, _)| s.name.as_str()).collect();
+    on_queued(&names);
+
+    for (source, release) in &pending {
+        if let Err(e) = install_latest_release(source, release).await {
+            tracing::warn!("couldn't refresh {}: {e}", latest_dir_name(source));
+        }
+        on_done(&source.name);
+    }
 }
 
 pub fn latest_options() -> Vec<(String, String, String)> {
@@ -233,6 +256,20 @@ impl PinnedRunner {
             source_root(&self.source)
         } else {
             runners_dir()
+        }
+    }
+
+    pub async fn release(&self) -> Result<archive_source::ReleaseInfo> {
+        let mut releases = archive_source::fetch_versions(&self.source)
+            .await?
+            .into_iter();
+        match &self.tag {
+            Some(tag) => releases
+                .find(|r| r.tag == *tag)
+                .ok_or_else(|| anyhow!("no release tagged {tag}")),
+            None => releases
+                .next()
+                .ok_or_else(|| anyhow!("{} has no releases", self.source.name)),
         }
     }
 }
