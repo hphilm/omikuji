@@ -44,14 +44,21 @@ DialogCard {
 
     function readingLine(reason) {
         switch (reason) {
+            case "funnyNumber": return qsTr("Ahah funny number. IMMATURE!")
             case "untrodden": return qsTr("Never once started it. What, you forgot this exists? Tsk.")
             case "turnedBack": return qsTr("Bounced off in under half an hour. Do better.")
             case "noRecord": return qsTr("Hours played. No idea when though.")
             case "aYearGone": return qsTr("Untouched for over a year. You know it's like cheating, right...? 💢")
+            case "beyondHelp": return qsTr("Genuinely get help. Stop playing this.")
+            case "nothingElse": return qsTr("You should like, try new games, y'know.")
+            case "addicted": return qsTr("You're getting addicted, aren't you??")
             case "wellWorn": return qsTr("A hundred hours deep. Touch grass, really.")
             case "seasonsPassed": return qsTr("It's been months. You've forgotten the controls, dummy.")
             case "awhileBack": return qsTr("Two weeks off. Don't drop it.")
-            case "justHere": return qsTr("You literally just played this. Greedy.")
+            case "justHere": return qsTr("Again? Whatever, it's not like I need attention.")
+            case "growingHabit": return qsTr("Reminder that addiction grows over time.")
+            case "fallingInLove": return qsTr("Are you falling in love?")
+            case "barelyStarted": return qsTr("You're gonna drop this, 100%.")
         }
         return ""
     }
