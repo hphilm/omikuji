@@ -215,6 +215,7 @@ pub struct BehaviorSettings {
     pub desktop_shortcut_on_add: bool,
     pub menu_shortcut_on_add: bool,
     pub steam_shortcut_on_add: bool,
+    pub desktop_command: String,
 }
 
 impl BehaviorSettings {
@@ -244,6 +245,7 @@ impl Default for BehaviorSettings {
             desktop_shortcut_on_add: false,
             menu_shortcut_on_add: false,
             steam_shortcut_on_add: false,
+            desktop_command: String::new(),
         }
     }
 }

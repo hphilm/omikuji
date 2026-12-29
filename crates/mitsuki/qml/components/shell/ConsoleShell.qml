@@ -184,7 +184,7 @@ Item {
             duration: 1000000000
             loops: Animation.Infinite
             running: root.visible && shaderBackground.visible
-            paused: !root.Window.active
+            paused: running && !root.Window.active
         }
     }
 

@@ -103,6 +103,27 @@ Item {
         }
 
         SettingsSection {
+            label: qsTr("Console Mode")
+            width: parent.width
+
+            SettingsRow {
+                settingId: "desktop_command"
+                label: qsTr("Switch to desktop")
+                description: qsTr("Command for the power menu")
+                labelWidth: root.rowLabelWidth
+                width: parent.width
+                contentRightMargin: 74
+
+                M3TextField {
+                    width: Theme.scaled(280)
+                    placeholder: "steamosctl switch-to-desktop"
+                    text: appSettings ? appSettings.desktopCommand : ""
+                    onTextEdited: (t) => appSettings.applyDesktopCommand(t)
+                }
+            }
+        }
+
+        SettingsSection {
             label: qsTr("Shortcuts for new games")
             width: parent.width
 

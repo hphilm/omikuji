@@ -96,8 +96,8 @@ Rectangle {
         Loader {
             id: loader
 
-            readonly property rect placed: Framing.place(layer.frame,
-                Qt.size(implicitWidth, implicitHeight), Qt.size(layer.width, layer.height))
+            readonly property size artSize: item ? Qt.size(item.implicitWidth, item.implicitHeight) : Qt.size(0, 0)
+            readonly property rect placed: Framing.place(layer.frame, artSize, Qt.size(layer.width, layer.height))
 
             x: placed.x
             y: placed.y

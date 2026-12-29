@@ -267,6 +267,7 @@ fn main() {
         .prop_at("desktop_shortcut_on_add", kushi::Kind::Bool, "behavior.desktop_shortcut_on_add")
         .prop_at("menu_shortcut_on_add", kushi::Kind::Bool, "behavior.menu_shortcut_on_add")
         .prop_at("steam_shortcut_on_add", kushi::Kind::Bool, "behavior.steam_shortcut_on_add")
+        .prop_at("desktop_command", kushi::Kind::QString, "behavior.desktop_command")
         .prop_at("bandwidth_mb_per_sec", kushi::Kind::F64, "download.bandwidth_mb_per_sec")
         .prop_at("epic_workers", kushi::Kind::I32, "download.epic.workers")
         .prop_at("epic_shared_memory_mb", kushi::Kind::I32, "download.epic.shared_memory_mb")

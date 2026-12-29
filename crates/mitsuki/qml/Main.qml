@@ -107,11 +107,35 @@ ApplicationWindow {
         trayBridge.quitApp()
     }
 
+    readonly property string desktopCommand: appSettings.desktopCommand
+        || (consoleLocked ? powerBridge.detectDesktopCommand() : "")
+
     readonly property var powerActions: [
-        { text: qsTr("Restart"), action: "reboot", danger: true, question: qsTr("Restart?"), failure: qsTr("Couldn't restart"),
-          available: () => powerBridge.canReboot(), run: () => powerBridge.reboot() },
-        { text: qsTr("Power off"), action: "power_off", danger: true, question: qsTr("Power off?"), failure: qsTr("Couldn't power off"),
-          available: () => powerBridge.canPowerOff(), run: () => powerBridge.powerOff() }
+        {
+            text: qsTr("Switch to desktop"),
+            action: "switch_to_desktop",
+            question: qsTr("Switch to desktop?"),
+            available: () => root.desktopCommand !== "",
+            run: () => powerBridge.switchToDesktop(root.desktopCommand)
+        },
+        {
+            text: qsTr("Restart"),
+            action: "reboot",
+            danger: true,
+            question: qsTr("Restart?"),
+            failure: qsTr("Couldn't restart"),
+            available: () => powerBridge.canReboot(),
+            run: () => powerBridge.reboot()
+        },
+        {
+            text: qsTr("Power off"),
+            action: "power_off",
+            danger: true,
+            question: qsTr("Power off?"),
+            failure: qsTr("Couldn't power off"),
+            available: () => powerBridge.canPowerOff(),
+            run: () => powerBridge.powerOff()
+        }
     ]
 
     function availablePowerActions() {
@@ -137,7 +161,7 @@ ApplicationWindow {
 
     function _runPowerAction(picked) {
         const err = picked.run()
-        if (err !== "") toastManager.show("error", picked.failure, err)
+        if (err) toastManager.show("error", picked.failure, err)
     }
 
     function showFromTray() {
@@ -306,7 +330,10 @@ ApplicationWindow {
 
     PathsBridge { id: pathsBridge }
 
-    PowerBridge { id: powerBridge }
+    PowerBridge {
+        id: powerBridge
+        onDesktopSwitchFailed: (error) => toastManager.show("error", qsTr("Couldn't switch to desktop"), error)
+    }
 
     property var archiveActiveInstalls: ({})
 

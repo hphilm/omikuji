@@ -1,4 +1,8 @@
+use cxx_qt::Threading;
 use cxx_qt_lib::QString;
+use mitsuki_core::desktop_session;
+use std::pin::Pin;
+use std::thread;
 
 use crate::dbus::login1;
 
@@ -30,7 +34,21 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "powerOff"]
         fn power_off(self: &PowerBridge) -> QString;
+
+        #[qinvokable]
+        #[cxx_name = "detectDesktopCommand"]
+        fn detect_desktop_command(self: &PowerBridge) -> QString;
+
+        #[qinvokable]
+        #[cxx_name = "switchToDesktop"]
+        fn switch_to_desktop(self: Pin<&mut PowerBridge>, command: &QString);
+
+        #[qsignal]
+        #[cxx_name = "desktopSwitchFailed"]
+        fn desktop_switch_failed(self: Pin<&mut PowerBridge>, error: &QString);
     }
+
+    impl cxx_qt::Threading for PowerBridge {}
 }
 
 #[derive(Default)]
@@ -55,5 +73,22 @@ impl qobject::PowerBridge {
 
     fn power_off(&self) -> QString {
         error_text(login1::power_off())
+    }
+
+    fn detect_desktop_command(&self) -> QString {
+        QString::from(desktop_session::detect_switch_command().unwrap_or_default())
+    }
+
+    fn switch_to_desktop(self: Pin<&mut Self>, command: &QString) {
+        let command = command.to_string();
+        let qt_thread = self.qt_thread();
+        thread::spawn(move || {
+            if let Err(e) = desktop_session::run_switch_command(&command) {
+                tracing::error!("switch to desktop: {e:#}");
+                let _ = qt_thread.queue(move |bridge: Pin<&mut qobject::PowerBridge>| {
+                    bridge.desktop_switch_failed(&QString::from(&format!("{e:#}")));
+                });
+            }
+        });
     }
 }

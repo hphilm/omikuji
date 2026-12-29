@@ -10,6 +10,7 @@ pub mod components_config;
 pub mod config_root;
 pub mod defaults;
 pub mod desktop;
+pub mod desktop_session;
 pub mod discord;
 pub mod dll_packs;
 pub mod downloads;
