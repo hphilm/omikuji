@@ -6,6 +6,7 @@ import "../lib/Nav.js" as Nav
 Item {
     id: root
 
+    property var app: null
     property var appSettings: null
     property var componentsBridge: null
     property var archiveManager: null
@@ -173,6 +174,7 @@ Item {
         Tab {
             kind: "defaults"
             sourceComponent: TabGlobalDefaults {
+                app: root.app
                 defaults: root.defaults
                 gameModel: root.gameModel
                 appSettings: root.appSettings

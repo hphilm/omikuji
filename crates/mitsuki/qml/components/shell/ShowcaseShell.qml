@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import mitsuki 1.0
+import "../lib/Framing.js" as Framing
 import "../lib/Nav.js" as Nav
 
 Item {
@@ -84,6 +85,7 @@ Item {
         app: root.app
         custom: strip.currentBackground
         banner: strip.currentBanner
+        frame: Framing.parse(strip.currentFrame)
         active: root.inLibrary
     }
 

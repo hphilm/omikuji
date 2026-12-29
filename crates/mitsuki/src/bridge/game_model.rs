@@ -941,6 +941,7 @@ const ROLE_RUNNER_TYPE: i32 = 0x010C;
 const ROLE_HIDDEN: i32 = 0x010D;
 const ROLE_SHOWCASE_BACKGROUND: i32 = 0x010E;
 const ROLE_VERSION: i32 = 0x010F;
+const ROLE_SHOWCASE_FRAME: i32 = 0x0110;
 
 #[derive(Clone, Copy, PartialEq, Default)]
 enum SortMode {
@@ -1214,6 +1215,7 @@ game_fields! {
     "meta.coverart" => str, metadata.coverart,
     "meta.icon" => str, metadata.icon,
     "meta.showcase_background" => str, metadata.showcase_background,
+    "meta.showcase_frame" => json, metadata.showcase_frame,
     "meta.favourite" => bool, metadata.favourite,
     "meta.hidden" => bool, metadata.hidden,
     "meta.categories" => json, metadata.categories,
@@ -1436,6 +1438,10 @@ impl qobject::GameModel {
                 );
                 QVariant::from(&QString::from(&*path))
             }
+            ROLE_SHOWCASE_FRAME => {
+                let json = serde_json::to_string(&game.metadata.showcase_frame).unwrap_or_default();
+                QVariant::from(&QString::from(&json))
+            }
             ROLE_FAVOURITE => QVariant::from(&game.metadata.favourite),
             ROLE_HIDDEN => QVariant::from(&game.metadata.hidden),
             ROLE_VERSION => QVariant::from(&QString::from(self.card_version(game))),
@@ -1469,6 +1475,7 @@ impl qobject::GameModel {
             &ROLE_SHOWCASE_BACKGROUND,
             &QByteArray::from("showcaseBackground"),
         );
+        hash.insert_clone(&ROLE_SHOWCASE_FRAME, &QByteArray::from("showcaseFrame"));
         hash
     }
 

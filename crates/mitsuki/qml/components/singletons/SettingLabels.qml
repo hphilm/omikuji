@@ -47,6 +47,7 @@ QtObject {
         case "system.pulse_latency":               return qsTr("Reduce Pulse Latency")
         case "system.prevent_sleep":               return qsTr("Prevent Sleep")
         case "system.discord_rpc":                 return qsTr("Discord Rich Presence")
+        case "meta.showcase_frame":                return qsTr("Showcase Position")
         }
         return key
     }
@@ -69,6 +70,7 @@ QtObject {
         case "audio":              return qsTr("Audio")
         case "power":              return qsTr("Power")
         case "discord":            return qsTr("Discord")
+        case "showcase":           return qsTr("Showcase")
         }
         return group
     }

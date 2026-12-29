@@ -12,6 +12,15 @@ Item {
     property var defaults: null
     property var gameModel: null
     property var appSettings: null
+    property var app: null
+
+    readonly property int sampleIndex: app ? app.gameActionsRef.selectedIndex : -1
+    readonly property var sample: gameModel && sampleIndex >= 0 ? gameModel.get_game_config(sampleIndex) : ({})
+    readonly property string sampleId: sample["meta.id"] || ""
+
+    function sampleArt(kind) {
+        return sampleId !== "" ? gameModel.resolve_media(sampleId, sample["meta." + kind] || "", kind) : ""
+    }
 
     signal applyToExistingRequested()
 
@@ -639,6 +648,27 @@ Item {
             width: parent.width
 
             ToggleRow { fieldKey: "system.discord_rpc"; toggleDescription: qsTr("show the game on your Discord profile while it runs") }
+        }
+
+        SettingsSection {
+            label: SettingLabels.groupTitle("showcase")
+            icon: "image"
+            width: parent.width
+
+            FieldRow {
+                settingId: "meta.showcase_frame"
+                keywords: qsTr("zoom background")
+
+                ShowcaseFrameField {
+                    width: parent.width
+                    app: root.app
+                    gameId: root.sampleId
+                    custom: root.sampleArt("showcase_background")
+                    banner: root.sampleArt("banner") || "qrc:/qt/qml/mitsuki/qml/icons/app.png"
+                    value: root.cfg["meta.showcase_frame"] || ""
+                    onEdited: (value) => root.update("meta.showcase_frame", value)
+                }
+            }
         }
     }
 }

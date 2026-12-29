@@ -5,6 +5,7 @@ import "../lib/RunnerGrouping.js" as RG
 Item {
     id: root
 
+    property var app: null
     property var gameModel: null
     property var downloadModel: null
     property int gameIndex: -1
@@ -160,6 +161,7 @@ Item {
             active: root.draftLoaded && root.currentKind === "info"
             visible: active
             sourceComponent: TabGameInfo {
+                app: root.app
                 config: root.config
                 updateField: root.updateField
                 gameModel: root.gameModel

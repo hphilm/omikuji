@@ -10,6 +10,8 @@ Item {
     property var updateField: function(key, value) {}
     property var gameModel: null
     property string gameId: ""
+    property var app: null
+    property var resolvedArt: ({})
 
     readonly property bool canRefetchMedia: gameId !== ""
 
@@ -140,6 +142,7 @@ Item {
                     gameModel: root.gameModel
                     config: root.config
                     updateField: root.updateField
+                    onResolvedChanged: root.resolvedArt = Object.assign({}, root.resolvedArt, { [kind]: resolved })
                     onPreviewRequested: (src, caption) => root.previewImageRequested(src, caption)
                     onPickRequested: (kind) => root.pickMediaRequested(root.gameId, kind)
                 }
@@ -152,6 +155,20 @@ Item {
                 text: qsTr("Refetch art")
                 enabled: root.canRefetchMedia
                 onClicked: root.refetchMediaRequested()
+            }
+
+            Loader {
+                width: parent.width
+                active: root.app !== null && root.gameId !== ""
+                visible: active && item.hasArt
+                sourceComponent: ShowcaseFrameField {
+                    app: root.app
+                    gameId: root.gameId
+                    custom: root.resolvedArt.showcase_background || ""
+                    banner: root.resolvedArt.banner || ""
+                    value: root.config["meta.showcase_frame"] || ""
+                    onEdited: (value) => root.updateField("meta.showcase_frame", value)
+                }
             }
 
             M3TextField {

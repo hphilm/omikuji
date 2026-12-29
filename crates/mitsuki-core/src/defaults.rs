@@ -2,7 +2,7 @@
 
 use crate::config_root;
 use crate::launch;
-use crate::library::{Game, GraphicsConfig, LaunchConfig, SystemConfig, WineConfig};
+use crate::library::{Game, GraphicsConfig, LaunchConfig, ShowcaseFrame, SystemConfig, WineConfig};
 use crate::template_vars::TemplateVars;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -14,10 +14,18 @@ pub struct Defaults {
     // since im a lazy ass this is purely for the default install dir for the install dialogs so it just seeds without trying to copy in a game's config
     #[serde(skip_serializing_if = "Option::is_none")]
     pub install_dir: Option<String>,
+    pub metadata: MetadataDefaults,
     pub wine: WineDefaults,
     pub launch: LaunchDefaults,
     pub graphics: GraphicsDefaults,
     pub system: SystemDefaults,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct MetadataDefaults {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub showcase_frame: Option<ShowcaseFrame>,
 }
 
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
@@ -129,7 +137,13 @@ pub struct SystemDefaults {
 }
 
 #[derive(Debug, Clone, Default)]
+pub struct StockMetadata {
+    pub showcase_frame: ShowcaseFrame,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct ConfigSections {
+    pub metadata: StockMetadata,
     pub wine: WineConfig,
     pub launch: LaunchConfig,
     pub graphics: GraphicsConfig,
@@ -236,6 +250,8 @@ macro_rules! with_default_fields {
             "system.pulse_latency" => bool, audio, system.pulse_latency,
             "system.prevent_sleep" => bool, power, system.prevent_sleep,
             "system.discord_rpc" => bool, discord, system.discord_rpc,
+
+            "meta.showcase_frame" => json, showcase, metadata.showcase_frame,
         }
     };
 }

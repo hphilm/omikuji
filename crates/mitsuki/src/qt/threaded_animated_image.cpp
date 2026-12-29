@@ -110,6 +110,7 @@ void ThreadedAnimatedImage::showLatest() {
         m_frame = std::exchange(m_latest, {});
     }
     m_frameChanged = true;
+    setImplicitSize(m_frame.width(), m_frame.height());
     update();
     setStatus(Status::Ready);
 }

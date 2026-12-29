@@ -9,6 +9,8 @@ ShowcaseBackground {
     property string custom: ""
     property string banner: ""
     property bool active: true
+    property bool publisherVideo: true
+    property alias gameId: feed.gameId
 
     readonly property bool customVideo: Artwork.isVideo(custom)
     readonly property var banners: feed.banners
@@ -21,6 +23,7 @@ ShowcaseBackground {
         { file: feed.background, moving: false },
         { file: banner, moving: false }
     ]
+    settled: feed.upToDate
     playing: active && (Window.active || !app.gameActionsRef.anyRunning)
     onMovingUnloaded: app.trimHeapSoon()
 
@@ -29,6 +32,6 @@ ShowcaseBackground {
         gameModel: root.app.gameModelRef
         gameId: root.app.gameActionsRef.selectedGameId
         language: root.app.appSettingsRef.language
-        animated: !Theme.reducedMotion && root.custom === ""
+        animated: root.publisherVideo && !Theme.reducedMotion && root.custom === ""
     }
 }

@@ -14,6 +14,9 @@ Item {
     property var banners: []
     property var tabs: []
 
+    property string shownId: ""
+    readonly property bool upToDate: shownId === gameId
+
     readonly property string locale: (language === "system" ? Qt.locale() : Qt.locale(language)).name
 
     function _show() {
@@ -22,6 +25,7 @@ Item {
         root.video = root.animated && saved.background ? saved.background.video || "" : ""
         root.banners = saved.news.banners
         root.tabs = saved.news.tabs
+        root.shownId = root.gameId
         if (root.animated && root.video === "") root.gameModel.fetch_gacha_video(root.gameId, root.locale)
     }
 

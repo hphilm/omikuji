@@ -210,6 +210,11 @@ macro_rules! defaults_get {
             QVariant::from(&($v.unwrap_or($base) as i32)),
         );
     };
+    (json, $m:ident, $key:literal, $v:expr, $base:expr) => {
+        if let Ok(json) = serde_json::to_string(&$v.unwrap_or($base)) {
+            $m.insert(QString::from($key), QVariant::from(&QString::from(&*json)));
+        }
+    };
     (map, $m:ident, $key:literal, $v:expr, $base:expr) => {
         if let Ok(json) = serde_json::to_string(&$v) {
             $m.insert(QString::from($key), QVariant::from(&QString::from(&*json)));
@@ -240,6 +245,15 @@ macro_rules! defaults_set {
         if $key == $lit {
             if let Ok(parsed) = serde_json::from_str($value) {
                 $d.$($path).+ = parsed;
+                return true;
+            }
+            return false;
+        }
+    };
+    (json, $d:ident, $key:ident, $value:ident, $lit:literal, $($path:ident).+) => {
+        if $key == $lit {
+            if let Ok(parsed) = serde_json::from_str($value) {
+                $d.$($path).+ = Some(parsed);
                 return true;
             }
             return false;

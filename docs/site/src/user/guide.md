@@ -186,6 +186,8 @@ The rest of Game Info (name, artwork, color) is optional and self-explanatory.
 
 `Showcase Background` is used by the [Showcase](#showcase) interface and by the `Showcase` background of the console one. It takes an image, a gif, a webp or a video (`mp4`, `webm`, `mkv`, `mov`).
 
+`Showcase Position` moves and zooms that art. The outline in the preview is the window. It also works on the publisher's background and on the banner.
+
 ### Runner (Wine)
 
 Wine/proton config. Only shown for Wine games. (we'll see the settings per header)

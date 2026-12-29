@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 
 import mitsuki 1.0
+import "../lib/Framing.js" as Framing
 import "../lib/Nav.js" as Nav
 import "../lib/PlayState.js" as PlayState
 
@@ -214,6 +215,7 @@ Item {
             app: root.app
             custom: cardRow.focusedBackground
             banner: cardRow.focusedBanner
+            frame: Framing.parse(cardRow.focusedFrame)
             active: root.page === "library"
 
             Vignette {

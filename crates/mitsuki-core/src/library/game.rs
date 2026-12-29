@@ -66,6 +66,32 @@ pub struct Metadata {
     pub hidden: bool,
     #[serde(default)]
     pub categories: Vec<String>,
+    #[serde(default, skip_serializing_if = "ShowcaseFrame::is_default")]
+    pub showcase_frame: ShowcaseFrame,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct ShowcaseFrame {
+    pub x: f64,
+    pub y: f64,
+    pub zoom: f64,
+}
+
+impl Default for ShowcaseFrame {
+    fn default() -> Self {
+        Self {
+            x: 0.5,
+            y: 0.5,
+            zoom: 1.0,
+        }
+    }
+}
+
+impl ShowcaseFrame {
+    fn is_default(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 fn default_color() -> String {
@@ -101,6 +127,7 @@ impl Metadata {
             favourite: false,
             hidden: false,
             categories: Vec::new(),
+            showcase_frame: ShowcaseFrame::default(),
         }
     }
 

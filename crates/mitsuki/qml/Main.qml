@@ -1373,6 +1373,7 @@ property real cardZoom: appSettings.cardZoom
         onCloseRequested: { if (pageItem) pageItem.closeAction(); root.activeModal = "" }
         pageComponent: Component {
             GameSettingsPage {
+                app: root
                 gameModel: root.gameModelRef
                 downloadModel: root.downloadModelRef
                 viewportHeight: gameSettingsModal.viewportHeight
@@ -1442,6 +1443,7 @@ property real cardZoom: appSettings.cardZoom
         onCloseRequested: root.activeModal = ""
         pageComponent: Component {
             GlobalSettingsPage {
+                app: root
                 appSettings: root.appSettingsRef
                 componentsBridge: root.componentsBridgeRef
                 archiveManager: root.archiveManagerRef

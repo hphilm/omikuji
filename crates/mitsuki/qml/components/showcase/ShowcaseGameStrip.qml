@@ -27,6 +27,7 @@ ShowcasePanel {
     readonly property bool reorderActive: appSettings.cardSort === "custom"
     readonly property string currentBanner: list.currentItem ? list.currentItem.banner : ""
     readonly property string currentBackground: list.currentItem ? list.currentItem.background : ""
+    readonly property string currentFrame: list.currentItem ? list.currentItem.frame : ""
 
     signal addClicked()
     signal menuRequested(int index, real x, real y)
@@ -236,6 +237,7 @@ ShowcasePanel {
             readonly property string gameId: model.gameId
             readonly property string banner: model.banner
             readonly property string background: model.showcaseBackground
+            readonly property string frame: model.showcaseFrame
             readonly property bool held: keyReorder.lifted && root._group.includes(gameId)
             readonly property bool batched: root._batched(gameId)
             readonly property bool lit: !held && (ListView.isCurrentItem || batched || area.containsMouse)

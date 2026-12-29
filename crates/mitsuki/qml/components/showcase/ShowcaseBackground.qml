@@ -3,11 +3,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import mitsuki 1.0
 import "../lib/Artwork.js" as Artwork
+import "../lib/Framing.js" as Framing
 
 Rectangle {
     id: root
 
     property var choices: []
+    property var frame: Framing.parse("")
+    property bool settled: true
     property bool playing: true
     readonly property int fadeDuration: Theme.motion(400)
 
@@ -27,25 +30,33 @@ Rectangle {
     color: Theme.surface
 
     function _advance() {
-        if (fade.running) return
-        if (root.front.shows(root.wanted)) root.back.clear()
-        else root.back.show(root.wanted)
+        if (fade.running || !root.settled) return
+        if (root.front.shows(root.wanted)) {
+            root.front.frame = root.frame
+            root.back.clear()
+        } else {
+            root.back.show(root.wanted)
+        }
     }
 
     onChoicesChanged: broken = []
     onWantedChanged: Qt.callLater(root._advance)
+    onFrameChanged: Qt.callLater(root._advance)
+    onSettledChanged: Qt.callLater(root._advance)
 
     component Layer: Rectangle {
         id: layer
 
         property string file: ""
         property bool moving: false
+        property var frame: Framing.parse("")
+        property alias placed: loader.placed
         readonly property bool ready: loader.item !== null && loader.item.ready
         readonly property bool failed: loader.status === Loader.Error
             || (loader.item !== null && loader.item.failed)
 
         anchors.fill: parent
-        color: file === "" ? Theme.surface : "transparent"
+        color: Theme.surface
         opacity: root.front === layer ? 1 : 0
         z: root.front === layer ? 0 : 1
 
@@ -64,6 +75,7 @@ Rectangle {
                 fade.start()
                 return
             }
+            layer.frame = root.frame
             if (layer.shows(choice) && !layer.failed) return
             layer.file = choice.file
             layer.moving = choice.moving
@@ -83,7 +95,14 @@ Rectangle {
 
         Loader {
             id: loader
-            anchors.fill: parent
+
+            readonly property rect placed: Framing.place(layer.frame,
+                Qt.size(implicitWidth, implicitHeight), Qt.size(layer.width, layer.height))
+
+            x: placed.x
+            y: placed.y
+            width: placed.width
+            height: placed.height
         }
     }
 
