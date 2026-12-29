@@ -1,3 +1,4 @@
+pub mod account;
 pub mod cache;
 pub mod cloud_saves;
 pub mod dlc;
@@ -38,6 +39,14 @@ fn cached_banner(games: Vec<StoreGame>, app_id: &str) -> Option<String> {
         .into_iter()
         .find(|g| g.app_name == app_id)
         .and_then(|g| g.banner)
+}
+
+fn login_code<'a>(pasted: &'a str, param: &str) -> &'a str {
+    let pasted = pasted.trim();
+    pasted
+        .split(['?', '&', '#'])
+        .find_map(|part| part.strip_prefix(param)?.strip_prefix('='))
+        .unwrap_or(pasted)
 }
 
 pub fn library_game(kind: SourceKind, app_id: &str, name: &str) -> Result<Game> {

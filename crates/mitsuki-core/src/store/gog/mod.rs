@@ -55,7 +55,7 @@ impl GogStore {
     }
 
     pub async fn login(&mut self, code: &str) -> Result<String> {
-        gogdl_output(&["auth", "--code", code.trim()]).await?;
+        gogdl_output(&["auth", "--code", store::login_code(code, "code")]).await?;
         tracing::info!("{STORE}: logged in");
 
         if let Err(e) = self.refresh_user_data().await {

@@ -39,7 +39,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         visible: panel.toolReady
         text: qsTr("Open login page")
-        onClicked: Qt.openUrlExternally(panel.login.url())
+        onClicked: Qt.openUrlExternally(panel.storeModel.loginUrl)
     }
 
     M3TextField {

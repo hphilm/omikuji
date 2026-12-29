@@ -354,11 +354,7 @@ impl NileStore {
     }
 
     fn auth_code_from(input: &str) -> &str {
-        let trimmed = input.trim();
-        match trimmed.split("openid.oa2.authorization_code=").nth(1) {
-            Some(rest) => rest.split('&').next().unwrap_or(rest),
-            None => trimmed,
-        }
+        store::login_code(input, "openid.oa2.authorization_code")
     }
 
     pub async fn login(&mut self, code: &str) -> Result<String> {

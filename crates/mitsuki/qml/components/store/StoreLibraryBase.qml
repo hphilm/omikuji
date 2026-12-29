@@ -214,7 +214,7 @@ Item {
         iconName: root.iconName
         title: root.login ? root.login.title : ""
         description: root.login ? root.login.description : ""
-        loginUrl: root.login ? root.login.url() : ""
+        loginUrl: root.login ? root.storeModel.loginUrl : ""
         toolName: root.login ? root.login.tool : ""
         toolReady: root.storeModel && root.storeModel.toolReady
         toolInstalling: root.storeModel && root.storeModel.toolInstalling

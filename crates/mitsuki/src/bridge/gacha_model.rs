@@ -1,4 +1,4 @@
-use super::store_model::{self, Role};
+use super::store_rows::{self, Role};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QByteArray, QList, QModelIndex, QString, QVariant};
 use mitsuki_core::gacha::manifest::{self, GachaManifest};
@@ -87,7 +87,7 @@ pub mod qobject {
 }
 
 enum ExtraRole {
-    AppIdPrefix = store_model::FIRST_EXTRA_ROLE as isize,
+    AppIdPrefix = store_rows::FIRST_EXTRA_ROLE as isize,
     Letter,
 }
 
@@ -106,7 +106,7 @@ impl qobject::GachaModel {
     }
 
     pub fn role_names(&self) -> qobject::QHash_i32_QByteArray {
-        let mut roles = store_model::role_names();
+        let mut roles = store_rows::role_names();
         for (role, name) in [
             (ExtraRole::AppIdPrefix, "appIdPrefix"),
             (ExtraRole::Letter, "letter"),
@@ -118,11 +118,11 @@ impl qobject::GachaModel {
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
         let rust = self.rust();
-        let is_own = role >= store_model::FIRST_EXTRA_ROLE
+        let is_own = role >= store_rows::FIRST_EXTRA_ROLE
             || role == Role::DownloadKey as i32
             || role == Role::CardState as i32;
         if !is_own {
-            return store_model::role_data(&rust.games, &HashMap::new(), index.row(), role);
+            return store_rows::role_data(&rust.games, &HashMap::new(), index.row(), role);
         }
         let Some(m) = usize::try_from(index.row())
             .ok()

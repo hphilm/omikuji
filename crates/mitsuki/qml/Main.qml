@@ -184,22 +184,19 @@ ApplicationWindow {
           login: {
               title: qsTr("Login to Epic Games"),
               description: qsTr("To sync your Epic library, you need to provide an authorization code from Epic's website."),
-              tool: "Legendary",
-              url: () => "https://legendary.gl/epiclogin"
+              tool: "Legendary"
           } },
         { name: "GOG", label: "GOG", icon: "gog", shown: appSettings.showGog, model: gogModel, controller: gogController,
           login: {
               title: qsTr("Login to GOG"),
               description: qsTr("To sync your GOG library, sign in on gog.com and paste the authorization code from the redirect URL."),
-              tool: "gogdl",
-              url: () => gogModel.get_login_url()
+              tool: "gogdl"
           } },
         { name: "Nile", label: qsTr("Amazon"), icon: "amazon", shown: appSettings.showNile, model: nileModel, controller: nileController,
           login: {
               title: qsTr("Login to Amazon Games"),
               description: qsTr("To sync your Amazon Games library, sign in on amazon.com. When the page finishes redirecting, paste the whole address bar contents here."),
-              tool: "nile",
-              url: () => nileModel.loginUrl
+              tool: "nile"
           } },
         { name: "HoYo", label: qsTr("Gachas"), icon: "local_activity", shown: appSettings.showGachas, model: gachaModel, controller: gachaController }
     ]
@@ -516,11 +513,11 @@ ApplicationWindow {
         function onRowsRemoved() { root.pushTrayRecent() }
     }
 
-    EpicModel { id: epicModel }
+    StoreModel { id: epicModel; store: "epic" }
 
-    GogModel { id: gogModel }
+    StoreModel { id: gogModel; store: "gog" }
 
-    NileModel { id: nileModel }
+    StoreModel { id: nileModel; store: "nile" }
 
     GachaModel { id: gachaModel }
 

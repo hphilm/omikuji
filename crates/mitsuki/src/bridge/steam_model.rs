@@ -1,4 +1,4 @@
-use super::store_model;
+use super::store_rows;
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QModelIndex, QVariant};
 use mitsuki_core::library::{Library, SourceKind};
@@ -72,11 +72,11 @@ impl qobject::SteamModel {
     }
 
     pub fn role_names(&self) -> qobject::QHash_i32_QByteArray {
-        store_model::role_names()
+        store_rows::role_names()
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
-        store_model::role_data(
+        store_rows::role_data(
             &self.rust().games,
             &self.rust().library_ids,
             index.row(),
