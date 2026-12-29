@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import mitsuki 1.0
-import "../lib/Artwork.js" as Artwork
 import "../lib/Nav.js" as Nav
 
 Item {
@@ -79,30 +78,13 @@ Item {
         else trap.handleKey(event)
     }
 
-    ShowcaseFeed {
-        id: feed
-        gameModel: root.app.gameModelRef
-        gameId: root.actions.selectedGameId
-        language: root.app.appSettingsRef.language
-        animated: !Theme.reducedMotion && strip.currentBackground === ""
-    }
-
-    ShowcaseBackground {
+    ShowcaseArt {
         id: background
-
-        readonly property string custom: strip.currentBackground
-        readonly property bool customVideo: Artwork.isVideo(custom)
-
         anchors.fill: parent
-        choices: [
-            { file: custom, moving: customVideo || Artwork.isAnimation(custom) },
-            { file: customVideo ? "" : custom, moving: false },
-            { file: feed.video, moving: true },
-            { file: feed.background, moving: false },
-            { file: strip.currentBanner, moving: false }
-        ]
-        playing: root.inLibrary && (root.Window.active || !root.actions.anyRunning)
-        onMovingUnloaded: root.app.trimHeapSoon()
+        app: root.app
+        custom: strip.currentBackground
+        banner: strip.currentBanner
+        active: root.inLibrary
     }
 
     Loader {
@@ -304,8 +286,8 @@ Item {
             zoom: root.app.appSettingsRef.showcaseNewsZoom
             availableWidth: playButton.x - root.edge - x
             availableHeight: parent.height - appButtons.y - appButtons.height - root.edge * 2
-            banners: root.app.appSettingsRef.showcaseNews ? feed.banners : []
-            tabs: root.app.appSettingsRef.showcaseNews ? feed.tabs : []
+            banners: root.app.appSettingsRef.showcaseNews ? background.banners : []
+            tabs: root.app.appSettingsRef.showcaseNews ? background.tabs : []
         }
     }
 

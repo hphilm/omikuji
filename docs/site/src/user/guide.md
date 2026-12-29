@@ -184,7 +184,7 @@ On the Game Info tab, the runner type decides how the game launches:
 
 The rest of Game Info (name, artwork, color) is optional and self-explanatory.
 
-`Showcase Background` is only used by the [Showcase](#showcase) interface. It takes an image, a gif, a webp or a video (`mp4`, `webm`, `mkv`, `mov`).
+`Showcase Background` is used by the [Showcase](#showcase) interface and by the `Showcase` background of the console one. It takes an image, a gif, a webp or a video (`mp4`, `webm`, `mkv`, `mov`).
 
 ### Runner (Wine)
 
@@ -510,7 +510,7 @@ Mitsuki has three interfaces. They share the same process, so it shouldn't be a 
 
 \- **Showcase**: one game at a time with its artwork as the background.
 
-\- **Console**: fullscreen and made for controllers. It also opens from the `Console Mode` button in the other two. `Esc` or `B` in its library goes back to the previous interface. Running `mitsuki console` starts mitsuki locked in it: there's no way back to the other interfaces and the quick settings menu has a `Quit` button.
+\- **Console**: fullscreen and made for controllers. It also opens from the `Console Mode` button in the other two. `Esc` or `B` in its library goes back to the previous interface. Running `mitsuki console` starts mitsuki locked in it: there's no way back to the other interfaces and the power button at the top right has `Restart`, `Power off` and `Quit`.
 
 ### Showcase
 

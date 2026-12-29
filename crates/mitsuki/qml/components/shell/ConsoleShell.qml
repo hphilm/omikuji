@@ -25,7 +25,7 @@ Item {
     readonly property string backdrop: !appSettings.consoleShaderBackgrounds ? "plain"
         : page === "store" ? "starfall"
         : background
-    readonly property bool proceduralBackdrop: backdrop !== "hero" && backdrop !== "plain"
+    readonly property bool proceduralBackdrop: !["hero", "showcase", "plain"].includes(backdrop)
     readonly property Item pageItem: ({ library: cardRow, downloads: downloadsPage, store: storePage })[page]
     readonly property Item focusOwner: Nav.navigableOwner(root.Window.activeFocusItem, root)
     readonly property bool inTopBar: Nav.contains(topBar, root.Window.activeFocusItem)
@@ -187,32 +187,39 @@ Item {
         }
     }
 
-    Item {
+    component Vignette: ShaderEffect {
+        anchors.fill: parent
+        fragmentShader: "qrc:/qt/qml/mitsuki/qml/components/consolemode/shaders/vignette.frag.qsb"
+    }
+
+    Image {
         id: heroBackground
         anchors.fill: parent
         visible: root.backdrop === "hero" && root.page !== "downloads"
+        source: root.backdrop === "hero" ? cardRow.focusedBanner : ""
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
 
-        Image {
-            id: heroImage
-            anchors.fill: parent
-            source: root.backdrop === "hero" ? cardRow.focusedBanner : ""
-            asynchronous: true
-            cache: true
-            visible: false
-        }
+        Vignette { visible: heroBackground.status === Image.Ready }
+    }
 
-        ShaderEffect {
-            anchors.fill: parent
-            property variant src: heroImage
-            property point cropScale: {
-                const art = heroImage.implicitWidth / Math.max(heroImage.implicitHeight, 1)
-                const view = width / Math.max(height, 1)
-                return art > view ? Qt.point(view / art, 1) : Qt.point(1, art / view)
+    Loader {
+        anchors.fill: parent
+        active: root.appSettings.consoleShaderBackgrounds && root.background === "showcase"
+        visible: root.backdrop === "showcase" && root.page === "library"
+        onActiveChanged: if (!active) root.app.trimHeapSoon()
+
+        sourceComponent: ShowcaseArt {
+            id: art
+            app: root.app
+            custom: cardRow.focusedBackground
+            banner: cardRow.focusedBanner
+            active: root.page === "library"
+
+            Vignette {
+                z: 2
+                visible: !art.empty
             }
-            fragmentShader: root.backdrop === "hero"
-                ? "qrc:/qt/qml/mitsuki/qml/components/consolemode/shaders/hero.frag.qsb"
-                : ""
-            visible: heroImage.status === Image.Ready
         }
     }
 

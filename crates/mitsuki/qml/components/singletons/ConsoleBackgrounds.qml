@@ -11,7 +11,8 @@ QtObject {
             { label: qsTr("Aurora"), value: "aurora" },
             { label: qsTr("Sakura"), value: "sakura" },
             { label: qsTr("Lantern river"), value: "lantern" },
-            { label: qsTr("Hero"), value: "hero" }
+            { label: qsTr("Hero"), value: "hero" },
+            { label: qsTr("Showcase"), value: "showcase" }
         ]
     }
 }

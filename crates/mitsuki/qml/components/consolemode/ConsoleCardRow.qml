@@ -17,6 +17,7 @@ Item {
     property string controllerKind: ""
 
     readonly property url focusedBanner: listView.currentItem ? listView.currentItem.bannerSource : ""
+    readonly property string focusedBackground: listView.currentItem ? listView.currentItem.showcaseBackground : ""
     readonly property Item list: listView
 
     readonly property real sideMargin: 64
@@ -271,6 +272,7 @@ Item {
             readonly property string runnerType: model.runnerType
             readonly property string runnerLabel: model.runner
             readonly property string version: model.version
+            readonly property string showcaseBackground: model.showcaseBackground
 
             height: row.cardHeight
             restingWidth: row.restingWidth
