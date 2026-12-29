@@ -13,7 +13,7 @@ use crate::gacha::strategies::{self, GachaUpdateInfo};
 use crate::launch;
 use crate::library::{Game, SourceKind};
 use crate::media::{self, MediaType};
-use crate::process::{UpdateKind, UpdateNotification};
+use crate::process::{self, UpdateKind, UpdateNotification};
 use crate::store::{self, UpdateInfo, epic, gog, nile};
 
 #[derive(Default)]
@@ -59,6 +59,16 @@ pub fn pre_launch_check(game: &Game) -> Option<UpdateNotification> {
         SourceKind::Gog if behavior().auto_check_gog_updates_on_launch => find_update(game),
         _ => None,
     }
+}
+
+pub fn hold_for_update(game: &Game) -> bool {
+    let Some(info) = pre_launch_check(game) else {
+        return false;
+    };
+    process::clear_launching(game.id());
+    process::release_exit_waiters(game.id());
+    process::notify_update_required(info);
+    true
 }
 
 pub fn boot(games: &[Game]) -> Option<ScanCounts> {

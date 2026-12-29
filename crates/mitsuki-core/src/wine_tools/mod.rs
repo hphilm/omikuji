@@ -1,10 +1,13 @@
+use crate::i18n::{Phrase, Text};
 use crate::launch::{
-    EnvPurpose, ProtonVerb, WineVariant, build_env, resolve_prefix, resolve_wine_exe, wine_command,
+    EnvPurpose, ProtonVerb, WineVariant, build_env, build_launch, error_text, resolve_prefix,
+    resolve_wine_exe, wine_command,
 };
 use crate::library::Game;
+use crate::process::{self, ErrorAction, ErrorNotification};
 use crate::store::steam::local::with_steam_wine;
 use crate::template_vars::TemplateVars;
-use crate::{process, runners};
+use crate::{notifications, runners};
 use anyhow::{Result, anyhow, bail};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -115,6 +118,24 @@ impl RunTarget {
         }
     }
 
+    pub fn game(&self, runner_version: &str, prefix: &str) -> Game {
+        let exe = match self {
+            Self::Exe(path) => path.clone(),
+            Self::Uri(_) => PathBuf::new(),
+        };
+        Game::new(self.label(), exe)
+            .with_prefix(prefix)
+            .with_runner_version(runner_version)
+    }
+
+    pub fn command(&self, runner_version: &str, prefix: &str) -> Result<Command> {
+        let game = self.game(runner_version, prefix);
+        match self {
+            Self::Exe(_) => build_launch(&game)?.to_command(),
+            Self::Uri(_) => build_wine_command(&game, &self.tool()),
+        }
+    }
+
     pub fn tool(&self) -> WineTool {
         match self {
             Self::Exe(path) => WineTool::RunExe(path.clone()),
@@ -146,6 +167,58 @@ pub fn invoke(game: &Game, tool: WineTool) -> Result<Invoked> {
         return Ok(Invoked::StoppedPrefix);
     }
     run(game, tool).map(|_| Invoked::Spawned)
+}
+
+pub fn prefix_host(game: &Game) -> Option<Game> {
+    match with_steam_wine(game) {
+        Ok(Some(steam)) => Some(steam),
+        Ok(None) if game.uses_wine_prefix() => Some(game.clone()),
+        _ => None,
+    }
+}
+
+// prefix-init and umu-run startup can be slow, detach so the ui doesnt block
+pub fn open(game: Game, name: &str) {
+    let Some(tool) = WineTool::from_name(name) else {
+        tracing::warn!("unknown tool '{name}'");
+        return;
+    };
+    let label = name.to_string();
+    let title = game.metadata.name.clone();
+    let Some(guard) = try_start(game.id(), name) else {
+        notifications::warning(title, Phrase::ToolStarting.with([label]));
+        return;
+    };
+    std::thread::spawn(move || {
+        let _guard = guard;
+        match invoke(&game, tool) {
+            Ok(Invoked::Spawned) => notifications::info(title, Phrase::ToolOpened.with([label])),
+            Ok(Invoked::StoppedPrefix) => notifications::info(title, Phrase::PrefixStopped),
+            Err(e) => report_failure(&game, Phrase::ToolFailed.with([label]), error_text(&e)),
+        }
+    });
+}
+
+pub fn open_exe(game: Game, exe: PathBuf) {
+    let target = RunTarget::Exe(exe);
+    let label = target.label();
+    std::thread::spawn(move || match run(&game, target.tool()) {
+        Ok(_) => notifications::info(game.metadata.name.clone(), Phrase::ExeRunning.with([label])),
+        Err(e) => report_failure(
+            &game,
+            Phrase::ExeRunFailed.into(),
+            Phrase::ExeFailed.with([label, e.to_string()]),
+        ),
+    });
+}
+
+fn report_failure(game: &Game, title: Text, message: Text) {
+    process::notify_error(ErrorNotification {
+        game_id: game.id().to_string(),
+        title,
+        message,
+        action: ErrorAction::OpenGameSettings,
+    });
 }
 
 pub fn run_streamed<F: FnMut(&str)>(game: &Game, tool: WineTool, mut on_line: F) -> Result<()> {

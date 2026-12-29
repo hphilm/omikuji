@@ -1,7 +1,7 @@
 use crate::app_settings::AppSettings;
 use crate::fs_util::{subdirs, walk};
 use crate::library::{Game, id_from_slug_id};
-use crate::process;
+use crate::{game_logs, process};
 use std::cmp::Reverse;
 use std::path::{Path, PathBuf};
 
@@ -44,6 +44,16 @@ pub fn next_log_path(dir: &Path, stem: &str) -> std::io::Result<PathBuf> {
         "{stem}_{}.log",
         chrono::Local::now().format("%Y%m%d_%H%M%S")
     )))
+}
+
+pub fn save_game_log(game: &Game) -> std::io::Result<Option<PathBuf>> {
+    let body = game_logs::get_log(game.id());
+    if body.is_empty() {
+        return Ok(None);
+    }
+    let file = next_log_path(&game_logs_dir(game), &game.slug())?;
+    fs_err::write(&file, body)?;
+    Ok(Some(file))
 }
 
 pub fn clear_closed() -> u64 {

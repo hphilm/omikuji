@@ -16,6 +16,7 @@ pub mod companion;
 mod env;
 pub mod options;
 mod prefix;
+pub mod session;
 mod setup;
 mod wine;
 

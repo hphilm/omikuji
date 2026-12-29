@@ -4,18 +4,13 @@ use std::process::Command;
 
 use cxx_qt_lib::QString;
 
-use mitsuki_core::i18n::Phrase;
-use mitsuki_core::launch::SaveConflict;
+use mitsuki_core::launch::session;
 use mitsuki_core::library::Game;
 use mitsuki_core::media::{self, MediaType};
-use mitsuki_core::process::{self, ErrorAction};
 use mitsuki_core::store::cloud_saves::{self, SaveSide};
-use mitsuki_core::store::steam::local::with_steam_wine;
 use mitsuki_core::template_vars::TemplateVars;
-use mitsuki_core::wine_tools::{self, Invoked, RunTarget, WineTool};
-use mitsuki_core::{
-    anyhow, game_logs, launch, log_files, notifications, prefixes, runners, updates,
-};
+use mitsuki_core::wine_tools::{self, RunTarget, WineTool};
+use mitsuki_core::{anyhow, game_logs, launch, log_files, prefixes, process, updates};
 
 use crate::bridge::path_qstring;
 use crate::inhibit;
@@ -28,24 +23,16 @@ impl super::qobject::GameModel {
             return false;
         };
 
-        if refuse_if_busy(&game) {
+        if !session::claim(&game) {
             return false;
         }
 
-        process::mark_launching(&game.metadata.id);
-
         let qt = self.as_mut().qt_thread();
         std::thread::spawn(move || {
-            if let Some(info) = updates::pre_launch_check(&game) {
-                process::clear_launching(&game.metadata.id);
-                process::release_exit_waiters(&game.metadata.id);
-                process::notify_update_required(info);
-                return;
-            }
-            if do_spawn_launch(&game) {
-                let gid = game.metadata.id.clone();
+            let id = game.id().to_string();
+            if !updates::hold_for_update(&game) && spawn_launch(game) {
                 let _ = qt.queue(move |mut obj: Pin<&mut super::qobject::GameModel>| {
-                    obj.as_mut().launch_proceeding(&QString::from(&gid));
+                    obj.as_mut().launch_proceeding(&QString::from(&id));
                 });
             }
         });
@@ -57,7 +44,7 @@ impl super::qobject::GameModel {
             tracing::warn!("launch_game_force: invalid index {}", index);
             return false;
         };
-        self.try_spawn_launch(&game)
+        session::claim(&game) && spawn_launch(game)
     }
 
     pub fn launch_keeping_save(&self, index: i32, option: &QString, side: &QString) -> bool {
@@ -69,19 +56,15 @@ impl super::qobject::GameModel {
             tracing::warn!("launch_keeping_save: unknown side '{}'", side);
             return false;
         };
-        if refuse_if_busy(&game) {
+        if !session::claim(&game) {
             return false;
         }
 
-        process::mark_launching(&game.metadata.id);
         std::thread::spawn(move || match cloud_saves::resolve(&game, side) {
             Ok(()) => {
-                do_spawn_launch(&game);
+                spawn_launch(game);
             }
-            Err(e) => {
-                tracing::error!("couldn't settle the save conflict: {e:#}");
-                notify_launch_failed(game.metadata.id.clone(), &e);
-            }
+            Err(e) => session::report_failure(&game, &e),
         });
         true
     }
@@ -123,12 +106,11 @@ impl super::qobject::GameModel {
     ) -> bool {
         let log_id = target.to_string();
         let target = RunTarget::parse(&log_id);
-        let game = adhoc_game(&target, runner, prefix);
-        let cmd = match target {
-            RunTarget::Exe(_) => launch::build_launch(&game).and_then(|c| c.to_command()),
-            RunTarget::Uri(_) => wine_tools::build_wine_command(&game, &target.tool()),
-        };
-        run_detached(cmd, &target.label(), show_logs.then_some(&log_id))
+        run_detached(
+            target.command(&runner.to_string(), &prefix.to_string()),
+            &target.label(),
+            show_logs.then_some(&log_id),
+        )
     }
 
     pub fn exe_needs_prefix_prep(
@@ -138,7 +120,7 @@ impl super::qobject::GameModel {
         prefix: &QString,
     ) -> bool {
         let target = RunTarget::parse(&target.to_string());
-        prefixes::prefix_needs_bootstrap(&adhoc_game(&target, runner, prefix))
+        prefixes::prefix_needs_bootstrap(&target.game(&runner.to_string(), &prefix.to_string()))
     }
 
     pub fn prepare_exe_prefix(
@@ -148,7 +130,7 @@ impl super::qobject::GameModel {
         prefix: &QString,
     ) {
         let target = RunTarget::parse(&target.to_string());
-        self.bootstrap_in_background(adhoc_game(&target, runner, prefix));
+        self.bootstrap_in_background(target.game(&runner.to_string(), &prefix.to_string()));
     }
 
     pub fn launch_exe_in_game(&self, target: &QString, game_id: &QString, show_logs: bool) -> bool {
@@ -176,11 +158,7 @@ impl super::qobject::GameModel {
             .game
             .iter()
             .filter_map(|g| {
-                let host = match with_steam_wine(g) {
-                    Ok(Some(steam)) => steam,
-                    Ok(None) if g.uses_wine_prefix() => g.clone(),
-                    _ => return None,
-                };
+                let host = wine_tools::prefix_host(g)?;
                 Some(serde_json::json!({
                     "id": g.metadata.id,
                     "title": g.metadata.name,
@@ -201,15 +179,6 @@ impl super::qobject::GameModel {
         unsafe { libc::_exit(0) }
     }
 
-    fn try_spawn_launch(&self, game: &Game) -> bool {
-        if refuse_if_busy(game) {
-            return false;
-        }
-
-        process::mark_launching(&game.metadata.id);
-        do_spawn_launch(game)
-    }
-
     pub fn stop_game(&self, game_id: &QString) {
         let id = game_id.to_string();
         tracing::info!("requesting stop for game '{}'", id);
@@ -218,44 +187,11 @@ impl super::qobject::GameModel {
 
     pub fn run_wine_tool(&self, game_id: &QString, tool: &QString) {
         let id = game_id.to_string();
-        let tool_name = tool.to_string();
         let Some(game) = self.library.game(&id).cloned() else {
             tracing::warn!("game '{}' not found", id);
             return;
         };
-        let Some(t) = WineTool::from_name(&tool_name) else {
-            tracing::warn!("unknown tool '{}'", tool_name);
-            return;
-        };
-        let display_name = game.metadata.name.clone();
-        let game_id_owned = game.metadata.id.clone();
-        let tool_label = tool_name.clone();
-
-        let Some(guard) = wine_tools::try_start(&id, &tool_name) else {
-            notifications::warning(display_name, Phrase::ToolStarting.with([tool_label]));
-            return;
-        };
-
-        // prefix-init and umu-run startup can be slow, detach so the ui doesnt block
-        std::thread::spawn(move || {
-            let _guard = guard;
-            match wine_tools::invoke(&game, t) {
-                Ok(Invoked::Spawned) => {
-                    notifications::info(display_name, Phrase::ToolOpened.with([tool_label]));
-                }
-                Ok(Invoked::StoppedPrefix) => {
-                    notifications::info(display_name, Phrase::PrefixStopped);
-                }
-                Err(e) => {
-                    process::notify_error(process::ErrorNotification {
-                        game_id: game_id_owned,
-                        title: Phrase::ToolFailed.with([tool_label]),
-                        message: launch::error_text(&e),
-                        action: ErrorAction::OpenGameSettings,
-                    });
-                }
-            }
-        });
+        wine_tools::open(game, &tool.to_string());
     }
 
     pub fn run_wine_command(mut self: Pin<&mut Self>, game_id: &QString, command: &QString) {
@@ -322,28 +258,7 @@ impl super::qobject::GameModel {
             tracing::warn!("game '{}' not found", id);
             return;
         };
-        let display_name = game.metadata.name.clone();
-        let game_id_owned = game.metadata.id.clone();
-        let path = PathBuf::from(&exe);
-        let file_label = path
-            .file_name()
-            .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_else(|| exe.clone());
-        std::thread::spawn(
-            move || match wine_tools::run(&game, WineTool::RunExe(path)) {
-                Ok(_child) => {
-                    notifications::info(display_name, Phrase::ExeRunning.with([file_label]));
-                }
-                Err(e) => {
-                    process::notify_error(process::ErrorNotification {
-                        game_id: game_id_owned,
-                        title: Phrase::ExeRunFailed.into(),
-                        message: Phrase::ExeFailed.with([file_label, e.to_string()]),
-                        action: ErrorAction::OpenGameSettings,
-                    });
-                }
-            },
-        );
+        wine_tools::open_exe(game, PathBuf::from(exe));
     }
 
     pub fn check_exited_games(mut self: Pin<&mut Self>) {
@@ -369,47 +284,22 @@ impl super::qobject::GameModel {
     }
 
     pub fn save_game_log(&self, game_id: &QString) -> QString {
-        let id = game_id.to_string();
-        let body = game_logs::get_log(&id);
-        if body.is_empty() {
-            return QString::from("");
-        }
-        let Some(game) = self.library.game(&id) else {
-            return QString::from("");
+        let Some(game) = self.library.game(&game_id.to_string()) else {
+            return QString::default();
         };
-        let file = match log_files::next_log_path(&log_files::game_logs_dir(game), &game.slug()) {
-            Ok(file) => file,
-            Err(e) => {
-                tracing::error!("{e}");
-                return QString::from("");
-            }
-        };
-        match fs_err::write(&file, body) {
-            Ok(_) => path_qstring(&file),
-            Err(e) => {
-                tracing::error!("{e}");
-                QString::from("")
-            }
-        }
+        log_files::save_game_log(game)
+            .inspect_err(|e| tracing::error!("{e}"))
+            .ok()
+            .flatten()
+            .map(|file| path_qstring(&file))
+            .unwrap_or_default()
     }
 }
 
-fn do_spawn_launch(game: &Game) -> bool {
-    if let Err(e) = launch::precheck_exe(game) {
-        notify_launch_failed(game.metadata.id.clone(), &e);
+fn spawn_launch(game: Game) -> bool {
+    if let Err(e) = session::check_ready(&game) {
+        session::report_failure(&game, &e);
         return false;
-    }
-
-    if runners::is_latest_updating(&game.wine.version) {
-        notify_launch_failed(
-            game.metadata.id.clone(),
-            &anyhow::anyhow!(Phrase::RunnerUpdating.with([&game.wine.version])),
-        );
-        return false;
-    }
-
-    if game.runner.runner_type.is_steam() {
-        notifications::info(game.metadata.name.clone(), Phrase::SteamLaunch);
     }
 
     if game.system.prevent_sleep {
@@ -419,70 +309,12 @@ fn do_spawn_launch(game: &Game) -> bool {
         );
     }
 
-    let game = game.clone();
-    std::thread::spawn(move || {
-        let name = &game.metadata.name;
-        match launch::start(&game) {
-            Ok(proc_id) => {
-                process::clear_launching(&game.metadata.id);
-                tracing::info!("game '{name}' launched, process id: {proc_id:?}");
-                tracing::debug!("logs: {}", mitsuki_core::logs_dir().display());
-            }
-            Err(e) => {
-                tracing::error!("failed to launch '{name}': {e}");
-                notify_launch_failed(game.metadata.id.clone(), &e);
-            }
-        }
-    });
+    session::spawn(game);
     true
-}
-
-fn adhoc_game(target: &RunTarget, runner: &QString, prefix: &QString) -> Game {
-    let exe = match target {
-        RunTarget::Exe(path) => path.clone(),
-        RunTarget::Uri(_) => PathBuf::new(),
-    };
-    Game::new(target.label(), exe)
-        .with_prefix(prefix.to_string())
-        .with_runner_version(runner.to_string())
 }
 
 fn run_detached(cmd: anyhow::Result<Command>, name: &str, follow_as: Option<&String>) -> bool {
     cmd.and_then(|cmd| process::spawn_detached(cmd, name, follow_as.map(String::as_str)))
         .inspect_err(|e| tracing::error!("run-exe failed: {e:#}"))
         .is_ok()
-}
-
-fn refuse_if_busy(game: &Game) -> bool {
-    let id = &game.metadata.id;
-    if !process::is_launching(id) && !process::launch_blocked(id) {
-        return false;
-    }
-
-    tracing::warn!(
-        "game '{}' is already running or launching",
-        game.metadata.name
-    );
-    process::notify_error(process::ErrorNotification {
-        game_id: id.clone(),
-        title: Phrase::LaunchFailed.into(),
-        message: Phrase::GameBusy.into(),
-        action: ErrorAction::None,
-    });
-    true
-}
-
-fn notify_launch_failed(game_id: String, e: &anyhow::Error) {
-    process::notify_game_exited(&game_id);
-    if let Some(conflict) = e.downcast_ref::<SaveConflict>() {
-        process::notify_save_conflict(conflict.clone());
-        return;
-    }
-    let action = ErrorAction::for_launch_error(e);
-    process::notify_error(process::ErrorNotification {
-        game_id,
-        title: Phrase::LaunchFailed.into(),
-        message: launch::error_text(e),
-        action,
-    });
 }
