@@ -153,22 +153,10 @@ Item {
             hint: qsTr("open the store to install games, or add one yourself with the + button")
         }
 
-        Component {
-            id: blindfoldSpirit
-            BlindfoldSpirit { animated: background.playing && background.onScreen }
-        }
-
-        EmptyState {
+        ShowcaseEmpty {
             anchors.fill: parent
-            visible: opacity > 0
-            opacity: root.actions.hasSelection && background.empty ? 1 : 0
-            artComponent: blindfoldSpirit
-            text: qsTr("this game has no showcase art!")
-            hint: qsTr("add a banner or a background in its settings")
-
-            Behavior on opacity {
-                NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard }
-            }
+            background: background
+            shown: root.actions.hasSelection
         }
 
         ButtonPanel {

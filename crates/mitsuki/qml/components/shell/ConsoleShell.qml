@@ -220,6 +220,17 @@ Item {
                 z: 2
                 visible: !art.empty
             }
+
+            ShowcaseEmpty {
+                z: 2
+                anchors.fill: parent
+                anchors.topMargin: cardRow.y + cardRow.list.y + cardRow.list.height
+                anchors.bottomMargin: root.hintInset
+                background: art
+                shown: root.actions.hasSelection
+                textSize: Theme.consoleType.title.size
+                hintSize: Theme.consoleType.caption.size
+            }
         }
     }
 
