@@ -21,10 +21,16 @@ Item {
     readonly property Item list: listView
 
     readonly property real sideMargin: 64
-    readonly property real cardHeight: 370
-    readonly property real restingWidth: cardHeight * 2 / 3
-    readonly property real grownWidth: cardHeight * 920 / 430
-    readonly property real cardGap: 14
+    readonly property bool tiles: appSettingsRef.consoleCarouselStyle === "tiles"
+    readonly property real textMargin: tiles ? 36 : sideMargin
+    readonly property real bannerHeight: 370
+    readonly property real coverWidth: bannerHeight * 2 / 3
+    readonly property real restingWidth: tiles ? coverWidth * 0.58 : coverWidth
+    readonly property real grownWidth: tiles ? restingWidth * 1.6 : bannerHeight * 920 / 430
+    readonly property real cardHeight: tiles ? grownWidth : bannerHeight
+    readonly property real cardGap: tiles ? 8 : 14
+    readonly property int playtimeSize: tiles ? Theme.consoleType.display.size : Theme.consoleType.subtitle.size
+    readonly property int runnerSize: tiles ? Theme.consoleType.headline.size : Theme.consoleType.label.size
     readonly property real cardBleed: 28
 
     implicitHeight: cardHeight + 220
@@ -187,7 +193,7 @@ Item {
 
     ConsoleTabRow {
         id: categoryBar
-        x: row.sideMargin
+        x: row.textMargin
         labels: row._categories.map(c => CategoryLabels.label(c) || qsTr("Library"))
         currentIndex: row._categoryIndex
         controllerKind: row.controllerKind
@@ -274,13 +280,16 @@ Item {
             readonly property string version: model.version
             readonly property string showcaseBackground: model.showcaseBackground
 
-            height: row.cardHeight
+            height: row.tiles ? width : row.cardHeight
+            square: row.tiles
             restingWidth: row.restingWidth
             grownWidth: row.grownWidth
+            titleRoom: row.width - row.sideMargin * 2 - row.grownWidth
             bleed: row.cardBleed
             title: model.name
             bannerSource: model.banner
             coverartSource: model.coverart
+            iconSource: model.icon
             tint: model.color.length > 0 ? model.color : Theme.accent
             focused: ListView.isCurrentItem
             lit: focused && listView.activeFocus
@@ -315,15 +324,16 @@ Item {
 
     Column {
         anchors.top: listView.bottom
-        anchors.topMargin: 36
+        anchors.topMargin: row.tiles ? 72 : 36
         anchors.left: parent.left
-        anchors.leftMargin: row.sideMargin
+        anchors.leftMargin: row.textMargin
         spacing: 10
 
         opacity: listView.count > 0 ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard } }
 
         ShadowedText {
+            visible: !row.tiles
             text: listView.currentItem ? listView.currentItem.title : ""
             color: Theme.accent
             font.pixelSize: Theme.consoleType.hero.size
@@ -336,7 +346,7 @@ Item {
             ShadowedText {
                 text: listView.currentItem ? listView.currentItem.version : ""
                 color: Theme.text
-                font.pixelSize: Theme.consoleType.subtitle.size
+                font.pixelSize: row.playtimeSize
                 font.weight: Theme.weight.demiBold
                 visible: text.length > 0
             }
@@ -347,7 +357,7 @@ Item {
                     return h !== "" ? qsTr("%1 hrs").arg(h) : ""
                 }
                 color: Theme.text
-                font.pixelSize: Theme.consoleType.subtitle.size
+                font.pixelSize: row.playtimeSize
                 font.weight: Theme.weight.demiBold
                 visible: text.length > 0
             }
@@ -358,7 +368,7 @@ Item {
                     return d !== "" ? qsTr("Last played %1").arg(d) : qsTr("Never played")
                 }
                 color: Theme.textMuted
-                font.pixelSize: Theme.consoleType.subtitle.size
+                font.pixelSize: row.playtimeSize
                 font.weight: Theme.weight.medium
             }
         }
@@ -370,7 +380,7 @@ Item {
             SvgIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 name: listView.currentItem ? RG.runnerIcon(listView.currentItem.runnerType) : ""
-                size: Theme.consoleType.subtitle.size
+                size: row.tiles ? row.runnerSize : row.playtimeSize
                 color: Theme.textMuted
             }
 
@@ -379,7 +389,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: listView.currentItem ? listView.currentItem.runnerLabel : ""
                 color: Theme.textMuted
-                font.pixelSize: Theme.consoleType.label.size
+                font.pixelSize: row.runnerSize
                 font.weight: Theme.weight.medium
             }
         }

@@ -305,6 +305,7 @@ fn main() {
         .prop_at("showcase_window_buttons", kushi::Kind::Bool, "showcase.window_buttons")
         .prop_at("console_background", kushi::Kind::QString, "console_mode.background")
         .prop_at("console_shader_backgrounds", kushi::Kind::Bool, "console_mode.shader_backgrounds")
+        .prop_at("console_carousel_style", kushi::Kind::QString, "console_mode.carousel_style")
         .prop_custom_apply("console_zoom", kushi::Kind::F64, "console_mode.zoom")
         .prop_custom_apply("follow_system_colors", kushi::Kind::Bool, "theme.follow_system_colors")
         .prop_custom_apply("follow_system_font", kushi::Kind::Bool, "theme.follow_system_font")

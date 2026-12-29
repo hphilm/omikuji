@@ -417,6 +417,7 @@ impl Default for ShowcaseSettings {
 pub struct ConsoleModeSettings {
     pub background: String,
     pub shader_backgrounds: bool,
+    pub carousel_style: String,
     #[serde(rename = "active", skip_serializing)]
     legacy_active: bool,
     pub zoom: f64,
@@ -427,6 +428,7 @@ impl Default for ConsoleModeSettings {
         Self {
             background: "wave".into(),
             shader_backgrounds: true,
+            carousel_style: "banner".into(),
             legacy_active: false,
             zoom: 1.0,
         }

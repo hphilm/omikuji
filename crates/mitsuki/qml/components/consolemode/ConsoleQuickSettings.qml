@@ -33,6 +33,7 @@ Item {
         return [
             quick._choice(qsTr("Sort by"), CardSorts.options(), s.cardSort, "sort"),
             { text: qsTr("Show hidden games"), action: "show_hidden", toggle: true, checked: s.showHidden, keepOpen: true },
+            quick._choice(qsTr("Carousel"), CarouselStyles.options(), s.consoleCarouselStyle, "carousel"),
             { text: qsTr("Shader backgrounds"), action: "shader_backgrounds", toggle: true, checked: s.consoleShaderBackgrounds, keepOpen: true },
             Object.assign(quick._choice(qsTr("Background"), ConsoleBackgrounds.options(), s.consoleBackground || "wave", "background"),
                 { disabled: !s.consoleShaderBackgrounds }),
@@ -49,6 +50,7 @@ Item {
             switch (action) {
             case "sort": s.applyCardSort(value); break
             case "show_hidden": s.applyShowHidden(!s.showHidden); break
+            case "carousel": s.applyConsoleCarouselStyle(value); break
             case "shader_backgrounds": s.applyConsoleShaderBackgrounds(!s.consoleShaderBackgrounds); break
             case "background": s.applyConsoleBackground(value); break
             case "zoom": s.applyConsoleZoom(value / 100); break

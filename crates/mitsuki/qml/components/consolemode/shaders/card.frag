@@ -21,6 +21,7 @@ layout(std140, binding = 0) uniform buf {
     float viewBottom;
     float fadeTop;
     float fadeBottom;
+    float contour;
     vec4 surface;
 } ubuf;
 
@@ -40,6 +41,11 @@ const float GLINT_SPAN = 1.6;
 const float GLINT_CYCLE = 9.0;
 const float SCRIM_START = 0.4;
 const float SCRIM_DEPTH = 0.85;
+const float TAU = 6.2831853;
+const int RING_TAPS = 32;
+const int SHADOW_TAPS = 12;
+const int SHADOW_RINGS = 5;
+const float SHADOW_STEP = 4.0;
 
 float roundedBox(vec2 point, vec2 extent, float rounding) {
     rounding = min(rounding, min(extent.x, extent.y));
@@ -74,29 +80,76 @@ float glintAt(vec2 point, vec2 size) {
     return exp(-offset * offset / 450.0) * 0.5 + exp(-offset * offset / 14000.0) * 0.16;
 }
 
+float silhouette(vec2 local, vec2 halfSize, float pixel) {
+    float inside = clamp(0.5 - roundedBox(local, halfSize, ubuf.radius) / pixel, 0.0, 1.0);
+    return inside * texture(cover, coverUv(local, halfSize, ubuf.coverAspect)).a;
+}
+
+vec2 direction(int tap, int taps, float twist) {
+    float angle = (float(tap) + twist) * TAU / float(taps);
+    return vec2(cos(angle), sin(angle));
+}
+
+float grown(vec2 local, vec2 halfSize, float pixel, float reach) {
+    float widest = silhouette(local, halfSize, pixel);
+    for (int tap = 0; tap < RING_TAPS; tap++) {
+        widest = max(widest, silhouette(local + direction(tap, RING_TAPS, 0.0) * reach, halfSize, pixel));
+    }
+    return widest;
+}
+
+float contourRing(vec2 local, vec2 halfSize, float pixel) {
+    return grown(local, halfSize, pixel, RING_OFFSET + RING_HALF_WIDTH)
+        - grown(local, halfSize, pixel, RING_OFFSET - RING_HALF_WIDTH);
+}
+
+float contourShade(vec2 local, vec2 halfSize, float pixel) {
+    float shade = 0.0;
+    float total = 0.0;
+    for (int ring = 1; ring <= SHADOW_RINGS; ring++) {
+        float reach = float(ring) * SHADOW_STEP;
+        float weight = exp(-reach / SHADOW_REACH);
+        for (int tap = 0; tap < SHADOW_TAPS; tap++) {
+            shade += weight * silhouette(local + direction(tap, SHADOW_TAPS, 0.5 * float(ring)) * reach, halfSize, pixel);
+            total += weight;
+        }
+    }
+    return min(2.0 * shade / total, 1.0);
+}
+
 void main() {
     vec2 halfSize = ubuf.cardSize * 0.5;
     vec2 local = (qt_TexCoord0 - 0.5) * ubuf.itemSize;
     float edge = roundedBox(local, halfSize, ubuf.radius);
     float fill = coverage(edge);
 
-    vec3 art = ubuf.artless > 0.5 ? ubuf.surface.rgb : mix(
-        texture(cover, coverUv(local, halfSize, ubuf.coverAspect)).rgb,
-        texture(banner, coverUv(local, halfSize, ubuf.bannerAspect)).rgb,
+    vec4 image = ubuf.artless > 0.5 ? vec4(0.0) : mix(
+        texture(cover, coverUv(local, halfSize, ubuf.coverAspect)),
+        texture(banner, coverUv(local, halfSize, ubuf.bannerAspect)),
         smoothstep(0.1, 0.9, ubuf.expand)
     );
+    bool contoured = ubuf.contour > 0.5 && ubuf.artless < 0.5;
+    float body = contoured ? image.a : 1.0;
+    vec3 art = image.rgb + ubuf.surface.rgb * (body - image.a);
     float depth = (local.y + halfSize.y) / ubuf.cardSize.y;
     art *= ubuf.brightness * (1.0 - ubuf.scrim * SCRIM_DEPTH * smoothstep(SCRIM_START, 1.0, depth));
 
     float glint = ubuf.ring * glintAt(local + halfSize, ubuf.cardSize);
-    art += glint;
+    art += glint * body;
 
     float ringShape = coverage(abs(edge - RING_OFFSET) - RING_HALF_WIDTH);
+    float shade = exp(-max(edge, 0.0) / SHADOW_REACH);
+    if (contoured) {
+        float pixel = max(fwidth(local.x), 1e-4);
+        bool open = fill * body < 1.0;
+        ringShape = open && ubuf.ring > 0.0 ? contourRing(local, halfSize, pixel) : 0.0;
+        shade = open ? contourShade(local, halfSize, pixel) : 0.0;
+    }
     float ringAlpha = ubuf.ring * ringShape * min(ringOpacity(local) + glint, 1.0);
-    float shade = SHADOW * exp(-max(edge, 0.0) / SHADOW_REACH);
+    shade *= SHADOW;
 
     vec3 color = art * fill * (1.0 - ringAlpha) + ringAlpha;
-    float alpha = fill * (1.0 - ringAlpha) + ringAlpha;
+    float alpha = fill * body * (1.0 - ringAlpha) + ringAlpha;
     float y = local.y + halfSize.y;
     float edges = smoothstep(ubuf.viewTop, ubuf.viewTop + max(ubuf.fadeTop, 0.001), y)
         * (1.0 - smoothstep(ubuf.viewBottom - max(ubuf.fadeBottom, 0.001), ubuf.viewBottom, y));

@@ -307,6 +307,22 @@ Item {
 
             SettingsRow {
                 visible: root.consoleShell
+                settingId: "console_carousel"
+                label: qsTr("Carousel")
+                labelWidth: root.rowLabelWidth
+                width: parent.width
+                contentRightMargin: 74
+
+                M3Dropdown {
+                    width: Theme.scaled(200)
+                    options: CarouselStyles.options()
+                    selectedValue: appSettings ? appSettings.consoleCarouselStyle : "banner"
+                    onSelected: (value) => appSettings.applyConsoleCarouselStyle(value)
+                }
+            }
+
+            SettingsRow {
+                visible: root.consoleShell
                 settingId: "shader_backgrounds"
                 label: qsTr("Shader backgrounds")
                 labelWidth: root.rowLabelWidth

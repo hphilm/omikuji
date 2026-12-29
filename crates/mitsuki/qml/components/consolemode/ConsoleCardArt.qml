@@ -11,6 +11,8 @@ Item {
     property url bannerSource: ""
     property url coverartSource: ""
     property real expand: 0
+    property real sourceHeight: height
+    property bool contour: false
     property color tint: Theme.accent
     property real radius: Theme.radius.lg
     property real bleed: 28
@@ -55,7 +57,7 @@ Item {
     Image {
         id: coverImage
         source: art.coverartSource
-        sourceSize.height: art.height * 2
+        sourceSize.height: art.sourceHeight * 2
         asynchronous: true
         cache: true
         visible: false
@@ -64,7 +66,7 @@ Item {
     Image {
         id: bannerImage
         source: art.bannerSource
-        sourceSize.height: art.height * 2
+        sourceSize.height: art.sourceHeight * 2
         asynchronous: true
         cache: true
         visible: false
@@ -88,6 +90,7 @@ Item {
         readonly property real viewBottom: art.viewBottom
         readonly property real fadeTop: art.fadeTop
         readonly property real fadeBottom: art.fadeBottom
+        readonly property real contour: art.contour ? 1 : 0
         readonly property color surface: Qt.darker(art.tint, 2.8)
 
         anchors.fill: parent
