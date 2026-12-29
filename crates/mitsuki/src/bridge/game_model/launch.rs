@@ -13,7 +13,7 @@ use mitsuki_core::wine_tools::{self, RunTarget, WineTool};
 use mitsuki_core::{anyhow, game_logs, launch, log_files, prefixes, process, updates};
 
 use crate::bridge::path_qstring;
-use crate::inhibit;
+use crate::dbus::inhibit;
 
 impl super::qobject::GameModel {
     pub fn launch_game(mut self: Pin<&mut Self>, index: i32, option: &QString) -> bool {

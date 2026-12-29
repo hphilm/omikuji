@@ -1,12 +1,10 @@
 mod app_log;
 mod bridge;
 mod cli;
+mod dbus;
 mod hot_reload;
 mod i18n;
-mod inhibit;
 mod log_fmt;
-mod login1;
-mod notify;
 mod qml_tree;
 mod relaunch;
 mod single_instance;

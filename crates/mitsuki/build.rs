@@ -450,7 +450,7 @@ fn main() {
         .files(staged_bridges)
         .file(app_settings_bridge)
         .file(download_model_bridge)
-        .cpp_file("src/threaded_animated_image.h");
+        .cpp_file("src/qt/threaded_animated_image.h");
 
     // link QtSvg, QIcon uses the image plugin system to load SVGs.
     // cxx-qt-build's qt_module("Svg") sets include paths but doesn't always add the shared lib to the runtime link
@@ -473,18 +473,18 @@ fn main() {
     println!("cargo:rustc-link-lib=Qt6DBus");
 
     const CPP_SOURCES: [&str; 12] = [
-        "src/app_icon.cpp",
-        "src/app_font.cpp",
-        "src/tray_native.cpp",
-        "src/i18n.cpp",
-        "src/hot_reload.cpp",
-        "src/notify.cpp",
-        "src/inhibit.cpp",
-        "src/input.cpp",
-        "src/login1.cpp",
-        "src/qt_log.cpp",
-        "src/quick_item.cpp",
-        "src/threaded_animated_image.cpp",
+        "src/dbus/inhibit.cpp",
+        "src/dbus/login1.cpp",
+        "src/dbus/notify.cpp",
+        "src/qt/app_font.cpp",
+        "src/qt/app_icon.cpp",
+        "src/qt/hot_reload.cpp",
+        "src/qt/i18n.cpp",
+        "src/qt/input.cpp",
+        "src/qt/qt_log.cpp",
+        "src/qt/quick_item.cpp",
+        "src/qt/threaded_animated_image.cpp",
+        "src/qt/tray_native.cpp",
     ];
     let qt_private_includes = qt_private_include_dirs();
     write_clangd_flags(&qt_private_includes);

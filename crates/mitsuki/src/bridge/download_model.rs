@@ -13,7 +13,7 @@ use mitsuki_core::gacha::strategies;
 use mitsuki_core::store::nile;
 
 use super::{csv_ids, path_qstring};
-use crate::notify;
+use crate::dbus::notify;
 
 include!(concat!(env!("OUT_DIR"), "/download_model_bridge.rs"));
 

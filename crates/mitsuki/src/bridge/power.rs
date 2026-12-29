@@ -1,6 +1,6 @@
 use cxx_qt_lib::QString;
 
-use crate::login1;
+use crate::dbus::login1;
 
 #[cxx_qt::bridge]
 pub mod qobject {

@@ -35,7 +35,7 @@ for lang in "${langs[@]}"; do
     ts_args+=("-ts" "$I18N/mitsuki_$lang.ts")
 done
 
-"$lupdate_bin" "$CRATE/qml" "$CRATE/src/tray_native.cpp" "$SCRIPT_DIR/../crates/mitsuki-core/src/i18n.rs" "${ts_args[@]}"
+"$lupdate_bin" "$CRATE/qml" "$CRATE/src/qt/tray_native.cpp" "$SCRIPT_DIR/../crates/mitsuki-core/src/i18n.rs" "${ts_args[@]}"
 
 for lang in "${langs[@]}"; do
     "$lrelease_bin" "$I18N/mitsuki_$lang.ts" -qm "$I18N/mitsuki_$lang.qm"
