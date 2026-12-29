@@ -5,6 +5,7 @@ pub mod dlc;
 pub mod epic;
 pub mod game;
 pub mod gog;
+pub mod install;
 pub mod nile;
 pub mod playtime;
 pub mod registry;

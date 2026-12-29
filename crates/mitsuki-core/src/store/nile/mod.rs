@@ -4,6 +4,7 @@ pub mod updates;
 
 use crate::components::{self, SettingsKey};
 use crate::fs_util::dir_size;
+use crate::store::install::InstallSize;
 use crate::store::{self, StoreGame};
 use anyhow::{Result, anyhow};
 use serde::Deserialize;
@@ -269,10 +270,6 @@ pub fn post_install_summary(install_root: &Path) -> Option<String> {
     (!names.is_empty()).then(|| names.join(", "))
 }
 
-pub struct InstallSize {
-    pub download_bytes: u64,
-}
-
 #[derive(Deserialize)]
 struct InfoOutput {
     download_size: u64,
@@ -295,6 +292,8 @@ pub async fn fetch_install_size(app_id: &str) -> Result<InstallSize> {
     let info: InfoOutput = serde_json::from_slice(&output.stdout)?;
     Ok(InstallSize {
         download_bytes: info.download_size,
+        install_bytes: info.download_size,
+        ..InstallSize::default()
     })
 }
 

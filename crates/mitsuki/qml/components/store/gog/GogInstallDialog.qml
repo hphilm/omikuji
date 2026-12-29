@@ -12,7 +12,7 @@ DialogCard {
     id: root
 
     property var gameModel: null
-    property var gogModel: null
+    property var storeModel: null
 
     property int runnersVersion: 0
     onRunnersVersionChanged: if (root.shown) loadRunners()
@@ -72,7 +72,7 @@ DialogCard {
 
     function enqueueInstall() {
         let runner = runnerOptions.length > 0 ? runnerOptions[runnerIndex].value : ""
-        return gogModel.enqueue_install(
+        return storeModel.enqueue_install(
             gameIndex,
             resolvedInstallPath,
             prefixPath,
@@ -94,7 +94,7 @@ DialogCard {
 
     function _existing(app, path) {
         let out = {}
-        try { out = JSON.parse(gameModel.gog_check_existing_install(app, path) || "{}") || {} }
+        try { out = JSON.parse(gameModel.store_check_existing_install(storeModel.store, app, path) || "{}") || {} }
         catch (e) { out = {} }
         return out
     }
@@ -104,7 +104,7 @@ DialogCard {
             existingInstallBytes = 0; hasResumeState = false; _directUntracked = false; return
         }
         let rawPath = (installPath || "").trim()
-        if (!isImportMode && rawPath !== "" && gameModel.gog_dir_has_game(gameData.appName, rawPath)) {
+        if (!isImportMode && rawPath !== "" && gameModel.store_dir_has_game(storeModel.store, gameData.appName, "", rawPath)) {
             let d = _existing(gameData.appName, rawPath)
             existingInstallBytes = parseInt(d.bytes) || 0
             hasResumeState = d.hasResume === true
@@ -129,7 +129,7 @@ DialogCard {
         sizeError = ""
         let id = "gog-" + Date.now().toString(36) + "-" + Math.random().toString(36).substring(2, 8)
         _sizeRequestId = id
-        gameModel.fetch_gog_install_size(id, gameData.appName)
+        gameModel.fetch_store_install_size(id, storeModel.store, gameData.appName)
     }
 
     Connections {
@@ -182,13 +182,13 @@ DialogCard {
     }
 
     function show() {
-        if (!gogModel || gameIndex < 0) return
+        if (!storeModel || gameIndex < 0) return
         resetState()
-        gameData = gogModel.get_game_at(gameIndex)
+        gameData = storeModel.get_game_at(gameIndex)
         if (gameData && gameData.appName) {
             let did = "gogd-" + Date.now().toString(36) + "-" + Math.random().toString(36).substring(2, 8)
             _detailsRequestId = did
-            gameModel.fetch_gog_game_details(did, gameData.appName)
+            gameModel.fetch_store_game_details(did, storeModel.store, gameData.appName)
         }
         if (gameData && gameData.appName && gameModel && gameData.isInstalled === true) {
             try {

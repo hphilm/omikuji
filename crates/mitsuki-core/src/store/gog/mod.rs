@@ -10,6 +10,7 @@ use crate::components::{self, SettingsKey};
 use crate::fs_util;
 use crate::http::{self, ResponseExt};
 use crate::launch::options::LaunchOption;
+use crate::store::install::InstallSize;
 use crate::store::{self, Dlc, StoreGame};
 use anyhow::{Result, anyhow};
 use futures_util::{StreamExt, future, stream};
@@ -351,13 +352,6 @@ async fn fetch_dlc_art(app_name: &str) -> HashMap<String, String> {
     out
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct InstallSize {
-    pub download_bytes: u64,
-    pub install_bytes: u64,
-    pub dlcs: Vec<Dlc>,
-}
-
 fn extract_dlcs(v: &serde_json::Value) -> Vec<Dlc> {
     let Some(list) = v.get("dlcs").and_then(|d| d.as_array()) else {
         return Vec::new();
@@ -423,6 +417,7 @@ pub async fn fetch_install_size(app_name: &str) -> Result<InstallSize> {
         download_bytes,
         install_bytes,
         dlcs,
+        ..InstallSize::default()
     })
 }
 

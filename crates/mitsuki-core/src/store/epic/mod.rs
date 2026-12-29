@@ -10,6 +10,7 @@ use crate::fs_util::find_executable_in_paths;
 use crate::launch::options::LaunchOption;
 use crate::launch::{ComponentMissing, build_launch};
 use crate::library::Game;
+use crate::store::install::InstallSize;
 use crate::store::{self, Dlc, StoreGame};
 use crate::{downloads, fs_util, http, shell_args};
 use anyhow::{Result, anyhow};
@@ -374,14 +375,6 @@ fn dlc_art(meta: &serde_json::Value) -> HashMap<String, String> {
         .iter()
         .filter_map(|e| Some((dlc_id(e)?.to_string(), dlc_image(e)?.to_string())))
         .collect()
-}
-
-#[derive(Debug, Clone)]
-pub struct InstallSize {
-    pub download_bytes: u64,
-    pub install_bytes: u64,
-    pub launch_exe: String,
-    pub dlcs: Vec<Dlc>,
 }
 
 fn extract_dlcs(v: &serde_json::Value, art: &HashMap<String, String>) -> Vec<Dlc> {

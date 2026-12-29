@@ -5,13 +5,12 @@ mod cloud_saves;
 mod drains;
 mod epic;
 mod gacha;
-mod gog;
 mod launch;
-mod nile;
 mod register;
 mod scripts;
 mod shortcuts;
 mod steam;
+mod store_install;
 mod updates;
 mod versions;
 
@@ -635,9 +634,10 @@ pub mod qobject {
         fn is_tmpfs(self: &GameModel, path: &QString) -> bool;
 
         #[qinvokable]
-        fn epic_check_existing_install(
+        fn store_check_existing_install(
             self: &GameModel,
-            app_name: &QString,
+            store: &QString,
+            app_id: &QString,
             install_path: &QString,
         ) -> QString;
 
@@ -651,24 +651,28 @@ pub mod qobject {
         fn uninstall_store_game(self: &GameModel, game_id: &QString) -> bool;
 
         #[qinvokable]
-        fn epic_dir_has_game(
+        fn store_dir_has_game(
             self: &GameModel,
+            store: &QString,
+            app_id: &QString,
             launch_exe: &QString,
             install_path: &QString,
         ) -> bool;
 
         #[qinvokable]
-        fn fetch_epic_install_size(
+        fn fetch_store_install_size(
             self: Pin<&mut GameModel>,
             request_id: &QString,
-            app_name: &QString,
+            store: &QString,
+            app_id: &QString,
         );
 
         #[qinvokable]
-        fn fetch_epic_game_details(
+        fn fetch_store_game_details(
             self: Pin<&mut GameModel>,
             request_id: &QString,
-            app_name: &QString,
+            store: &QString,
+            app_id: &QString,
         );
 
         #[qinvokable]
@@ -685,73 +689,14 @@ pub mod qobject {
         fn register_game_json(self: Pin<&mut GameModel>, game_json: &QString) -> QString;
 
         #[qinvokable]
-        fn epic_import_after_install(
+        fn store_import_after_install(
             self: Pin<&mut GameModel>,
-            app_name: &QString,
+            store: &QString,
+            app_id: &QString,
             display_name: &QString,
             prefix_path: &QString,
             runner_version: &QString,
             dlcs: &QString,
-        ) -> QString;
-
-        #[qinvokable]
-        fn gog_check_existing_install(
-            self: &GameModel,
-            app_name: &QString,
-            install_path: &QString,
-        ) -> QString;
-
-        #[qinvokable]
-        fn gog_dir_has_game(self: &GameModel, app_id: &QString, install_path: &QString) -> bool;
-
-        #[qinvokable]
-        fn fetch_gog_install_size(
-            self: Pin<&mut GameModel>,
-            request_id: &QString,
-            app_name: &QString,
-        );
-
-        #[qinvokable]
-        fn fetch_gog_game_details(
-            self: Pin<&mut GameModel>,
-            request_id: &QString,
-            app_name: &QString,
-        );
-
-        #[qinvokable]
-        fn gog_import_after_install(
-            self: Pin<&mut GameModel>,
-            app_name: &QString,
-            display_name: &QString,
-            prefix_path: &QString,
-            runner_version: &QString,
-            dlcs: &QString,
-        ) -> QString;
-
-        #[qinvokable]
-        fn nile_check_existing_install(
-            self: &GameModel,
-            app_name: &QString,
-            install_path: &QString,
-        ) -> QString;
-
-        #[qinvokable]
-        fn nile_dir_has_game(self: &GameModel, app_id: &QString, install_path: &QString) -> bool;
-
-        #[qinvokable]
-        fn fetch_nile_install_size(
-            self: Pin<&mut GameModel>,
-            request_id: &QString,
-            app_name: &QString,
-        );
-
-        #[qinvokable]
-        fn nile_import_after_install(
-            self: Pin<&mut GameModel>,
-            app_name: &QString,
-            display_name: &QString,
-            prefix_path: &QString,
-            runner_version: &QString,
         ) -> QString;
 
         #[qinvokable]

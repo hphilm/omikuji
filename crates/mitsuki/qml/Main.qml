@@ -757,30 +757,33 @@ property real cardZoom: appSettings.cardZoom
         ConsoleShell { app: root }
     }
 
-    EpicController {
+    StoreController {
         id: epicController
+        storeModel: epicModel
+        installDialog: EpicInstallDialog {}
         gameModel: root.gameModelRef
-        epicModel: epicModel
         downloadModel: downloadModel
         defaults: defaultsBridge
         runnersVersion: root.runnersVersion
         onInstallEnqueued: root.openDownloads()
     }
 
-    GogController {
+    StoreController {
         id: gogController
+        storeModel: gogModel
+        installDialog: GogInstallDialog {}
         gameModel: root.gameModelRef
-        gogModel: gogModel
         downloadModel: downloadModel
         defaults: defaultsBridge
         runnersVersion: root.runnersVersion
         onInstallEnqueued: root.openDownloads()
     }
 
-    NileController {
+    StoreController {
         id: nileController
+        storeModel: nileModel
+        installDialog: NileInstallDialog {}
         gameModel: root.gameModelRef
-        nileModel: nileModel
         downloadModel: downloadModel
         defaults: defaultsBridge
         runnersVersion: root.runnersVersion

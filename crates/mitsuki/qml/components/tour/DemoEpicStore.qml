@@ -12,6 +12,7 @@ Item {
     ListModel {
         id: demoStore
 
+        readonly property string store: "epic"
         readonly property bool isLoggedIn: true
         readonly property bool isRefreshing: false
         readonly property bool toolReady: true
@@ -34,14 +35,14 @@ Item {
 
         signal game_details_result(string requestId, string payload)
 
-        function epic_check_existing_install(app, path) {
+        function store_check_existing_install(store, app, path) {
             return app === "demo-moyu" ? JSON.stringify({ bytes: 18400000000 }) : "{}"
         }
-        function epic_dir_has_game(exe, path) { return false }
+        function store_dir_has_game(store, app, exe, path) { return false }
         function installed_dlcs(app) { return "[]" }
-        function fetch_epic_game_details(requestId, app) {}
+        function fetch_store_game_details(requestId, store, app) {}
 
-        function fetch_epic_install_size(requestId, app) {
+        function fetch_store_install_size(requestId, store, app) {
             replySize(requestId, {
                 download: 2400000000,
                 install: 3100000000,
@@ -83,7 +84,7 @@ Item {
     EpicInstallDialog {
         id: dialog
         gameModel: demoBridge
-        epicModel: demoStore
+        storeModel: demoStore
         defaults: root.stage.defaults
         runnersVersion: root.stage.runnersVersion
         onCancelled: hide()

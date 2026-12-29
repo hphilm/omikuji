@@ -18,6 +18,7 @@ use crate::store::gog::playtime::GogPlaytime;
 use crate::store::{epic, gog};
 
 const MIN_SESSION_SECS: u64 = 60;
+const SYNCED_STORES: [SourceKind; 2] = [SourceKind::Epic, SourceKind::Gog];
 
 #[derive(Serialize, Deserialize)]
 pub struct PlaySession {
@@ -139,11 +140,15 @@ pub fn after_exit(game: &Game, started: DateTime<Utc>, ended: DateTime<Utc>) -> 
     queue.flush(store, &*connect(store)?)
 }
 
+pub fn is_synced(store: SourceKind) -> bool {
+    SYNCED_STORES.contains(&store)
+}
+
 pub fn sync(games: &[Game]) {
     if !is_enabled() {
         return;
     }
-    for store in [SourceKind::Epic, SourceKind::Gog] {
+    for store in SYNCED_STORES {
         let owned: Vec<&Game> = games.iter().filter(|g| g.source.kind == store).collect();
         if account(store).is_none() {
             continue;
