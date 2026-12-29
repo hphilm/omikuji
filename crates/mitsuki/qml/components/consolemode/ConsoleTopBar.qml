@@ -10,7 +10,6 @@ Rectangle {
     property bool downloadsActive: false
     property bool storesAvailable: true
     property bool drawAvailable: true
-    property bool powerAvailable: false
     readonly property string searchText: searchField.text
     readonly property Item searchInput: searchField
     readonly property Item searchButton: searchIcon
@@ -192,7 +191,6 @@ Rectangle {
         }
 
         ConsoleIconButton {
-            visible: bar.powerAvailable
             icon: "power_settings_new"
             iconColor: Theme.error
             hints: [{ button: "south", label: qsTr("Power") }]

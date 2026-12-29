@@ -274,7 +274,6 @@ Item {
         onStoreClicked: root._openPage(root.app.openFirstStore)
         storesAvailable: root.app.shownStores.length > 0
         drawAvailable: root.page === "library"
-        powerAvailable: root.app.consoleLocked
         onSearchSubmitted: root._focusContent()
         onSearchClosed: Nav.focusFirst(topBar.searchButton)
         onAppIconClicked: root.app.openGlobalSettings()

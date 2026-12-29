@@ -510,7 +510,7 @@ Mitsuki has three interfaces. They share the same process, so it shouldn't be a 
 
 \- **Showcase**: one game at a time with its artwork as the background.
 
-\- **Console**: fullscreen and made for controllers. It also opens from the `Console Mode` button in the other two. `Esc` or `B` in its library goes back to the previous interface. Running `mitsuki console` starts mitsuki locked in it: there's no way back to the other interfaces and the power button at the top right has `Restart`, `Power off` and `Quit`.
+\- **Console**: fullscreen and made for controllers. It also opens from the `Console Mode` button in the other two. `Esc` or `B` in its library goes back to the previous interface. The power button at the top right has `Restart`, `Power off` and `Quit`. Running `mitsuki console` starts mitsuki locked in it: there's no way back to the other interfaces.
 
 ### Showcase
 
