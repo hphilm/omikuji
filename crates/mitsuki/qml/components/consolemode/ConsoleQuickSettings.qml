@@ -6,12 +6,9 @@ Item {
 
     required property var appSettings
     property string controllerKind: "xbox"
-    property bool canQuit: false
 
     readonly property bool shown: sheet.shown
     readonly property var zoomPercents: [70, 80, 90, 100, 110, 125, 150, 175, 200]
-
-    signal quitRequested()
 
     function open() {
         sheet.open(quick._items)
@@ -39,8 +36,7 @@ Item {
             { text: qsTr("Shader backgrounds"), action: "shader_backgrounds", toggle: true, checked: s.consoleShaderBackgrounds, keepOpen: true },
             Object.assign(quick._choice(qsTr("Background"), ConsoleBackgrounds.options(), s.consoleBackground || "wave", "background"),
                 { disabled: !s.consoleShaderBackgrounds }),
-            quick._choice(qsTr("Zoom"), zooms, Math.round(s.consoleZoom * 100), "zoom"),
-            ...(quick.canQuit ? [{ separator: true }, { text: qsTr("Quit"), action: "quit", danger: true }] : [])
+            quick._choice(qsTr("Zoom"), zooms, Math.round(s.consoleZoom * 100), "zoom")
         ]
     }
 
@@ -56,7 +52,6 @@ Item {
             case "shader_backgrounds": s.applyConsoleShaderBackgrounds(!s.consoleShaderBackgrounds); break
             case "background": s.applyConsoleBackground(value); break
             case "zoom": s.applyConsoleZoom(value / 100); break
-            case "quit": quick.quitRequested(); break
             }
         }
     }

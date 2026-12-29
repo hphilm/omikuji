@@ -31,6 +31,7 @@ pub mod library_watcher;
 pub mod log_highlighter;
 pub mod ofuda;
 pub mod paths;
+pub mod power;
 pub mod rename_migration;
 pub mod saves;
 pub mod scripts;

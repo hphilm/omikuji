@@ -107,6 +107,39 @@ ApplicationWindow {
         trayBridge.quitApp()
     }
 
+    readonly property var powerActions: [
+        { text: qsTr("Restart"), action: "reboot", danger: true, question: qsTr("Restart?"), failure: qsTr("Couldn't restart"),
+          available: () => powerBridge.canReboot(), run: () => powerBridge.reboot() },
+        { text: qsTr("Power off"), action: "power_off", danger: true, question: qsTr("Power off?"), failure: qsTr("Couldn't power off"),
+          available: () => powerBridge.canPowerOff(), run: () => powerBridge.powerOff() }
+    ]
+
+    function availablePowerActions() {
+        return [...root.powerActions.filter(a => a.available()), { text: qsTr("Quit"), action: "quit", danger: true }]
+    }
+
+    function requestPowerAction(action) {
+        if (action === "quit") {
+            root.quit()
+            return
+        }
+        const picked = root.powerActions.find(a => a.action === action)
+        const busy = []
+        if (gameModel.is_any_running()) busy.push(qsTr("A game is still running."))
+        if (downloadModel.runningCount > 0) busy.push(qsTr("A download is still running."))
+        if (busy.length === 0) {
+            root._runPowerAction(picked)
+            return
+        }
+        powerConfirm.message = busy.join(" ")
+        powerConfirm.show(picked)
+    }
+
+    function _runPowerAction(picked) {
+        const err = picked.run()
+        if (err !== "") toastManager.show("error", picked.failure, err)
+    }
+
     function showFromTray() {
         if (root.consoleActive) root.showFullScreen()
         else root.visible = true
@@ -272,6 +305,8 @@ ApplicationWindow {
     ScriptsBridge { id: scriptsBridge }
 
     PathsBridge { id: pathsBridge }
+
+    PowerBridge { id: powerBridge }
 
     property var archiveActiveInstalls: ({})
 
@@ -820,6 +855,16 @@ property real cardZoom: appSettings.cardZoom
         cancelText: qsTr("Keep downloading")
         destructive: true
         onConfirmed: (id) => { if (downloadModel) downloadModel.pause(id) }
+    }
+
+    ConfirmDialog {
+        id: powerConfirm
+        anchors.fill: parent
+        title: payload ? payload.question : ""
+        confirmText: payload ? payload.text : ""
+        cancelText: qsTr("Cancel")
+        destructive: true
+        onConfirmed: (picked) => root._runPowerAction(picked)
     }
 
     ConfirmDialog {

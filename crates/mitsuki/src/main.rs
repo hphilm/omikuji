@@ -5,6 +5,7 @@ mod hot_reload;
 mod i18n;
 mod inhibit;
 mod log_fmt;
+mod login1;
 mod notify;
 mod qml_tree;
 mod relaunch;

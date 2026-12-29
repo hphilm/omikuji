@@ -409,6 +409,7 @@ fn main() {
             "src/bridge/components.rs",
             "src/bridge/ofuda.rs",
             "src/bridge/paths.rs",
+            "src/bridge/power.rs",
             "src/bridge/rename_migration.rs",
             "src/bridge/saves.rs",
             "src/bridge/scripts.rs",
@@ -470,7 +471,7 @@ fn main() {
     let builder = builder.qt_module("DBus");
     println!("cargo:rustc-link-lib=Qt6DBus");
 
-    const CPP_SOURCES: [&str; 11] = [
+    const CPP_SOURCES: [&str; 12] = [
         "src/app_icon.cpp",
         "src/app_font.cpp",
         "src/tray_native.cpp",
@@ -479,6 +480,7 @@ fn main() {
         "src/notify.cpp",
         "src/inhibit.cpp",
         "src/input.cpp",
+        "src/login1.cpp",
         "src/qt_log.cpp",
         "src/quick_item.cpp",
         "src/threaded_animated_image.cpp",

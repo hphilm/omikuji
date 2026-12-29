@@ -45,7 +45,7 @@ Item {
     readonly property bool canGoBack: !app.consoleLocked || inTopBar || topBar.searchExpanded || page !== "library"
     readonly property var backHint: canGoBack ? [{ button: "east", label: qsTr("Back") }] : []
     readonly property var versionHint: cardRow.canCycleVersion ? [{ button: "right_thumb", label: qsTr("Version") }] : []
-    readonly property bool overlayShown: app.consoleOverlayShown || quickSettings.shown || storePage.sheetShown
+    readonly property bool overlayShown: app.consoleOverlayShown || quickSettings.shown || powerMenu.shown || storePage.sheetShown
     readonly property real hintInset: hintBar.height + hintBar.anchors.bottomMargin * 2
 
     readonly property var hints: {
@@ -267,12 +267,17 @@ Item {
         onStoreClicked: root._openPage(root.app.openFirstStore)
         storesAvailable: root.app.shownStores.length > 0
         drawAvailable: root.page === "library"
+        powerAvailable: root.app.consoleLocked
         onSearchSubmitted: root._focusContent()
         onSearchClosed: Nav.focusFirst(topBar.searchButton)
         onAppIconClicked: root.app.openGlobalSettings()
         onQuickSettingsClicked: quickSettings.open()
         onAddClicked: root.app.openAddMenu()
         onDrawClicked: root.app.openOmikujiDraw()
+        onPowerClicked: {
+            const items = root.app.availablePowerActions()
+            powerMenu.open(() => items)
+        }
     }
 
     ConsoleQuickSettings {
@@ -281,8 +286,14 @@ Item {
         z: 10
         appSettings: root.appSettings
         controllerKind: root.app.gamepadRef.controllerKind
-        canQuit: root.app.consoleLocked
-        onQuitRequested: root.app.quit()
+    }
+
+    ConsoleActionSheet {
+        id: powerMenu
+        anchors.fill: parent
+        z: 10
+        controllerKind: root.app.gamepadRef.controllerKind
+        onItemClicked: (action) => root.app.requestPowerAction(action)
     }
 
     ConsoleHintBar {
