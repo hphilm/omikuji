@@ -19,7 +19,8 @@ QtObject {
             south: { icon: "close" },
             east: { icon: "circle" },
             west: { icon: "square" },
-            north: { icon: "change_history" },
+            // since triangles are stupid and their center is somewhere along the fucking not center
+            north: { icon: "change_history", lift: 0.06 },
             lt: { text: "L2" },
             lb: { text: "L1" },
             rb: { text: "R1" },

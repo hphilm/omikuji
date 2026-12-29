@@ -10,6 +10,7 @@ Rectangle {
     property bool downloadsActive: false
     property bool storesAvailable: true
     property bool drawAvailable: true
+    property string avatar: ""
     readonly property string searchText: searchField.text
     readonly property Item searchInput: searchField
     readonly property Item searchButton: searchIcon
@@ -176,16 +177,16 @@ Rectangle {
             onClicked: bar.appIconClicked()
 
             Image {
-                id: appImage
+                id: face
                 anchors.fill: parent
                 anchors.margins: 3
-                source: "qrc:/qt/qml/mitsuki/qml/icons/app.png"
-                fillMode: Image.PreserveAspectFit
+                source: bar.avatar !== "" ? "file://" + bar.avatar : "qrc:/qt/qml/mitsuki/qml/icons/app.png"
+                fillMode: Image.PreserveAspectCrop
                 mipmap: true
                 layer.enabled: true
                 layer.textureSize: Theme.layerTextureSize(width, height, Screen.devicePixelRatio)
                 layer.effect: RoundedRectMask {
-                    radius: Theme.radius.md - appImage.anchors.margins
+                    radius: Theme.radius.md - face.anchors.margins
                 }
             }
         }

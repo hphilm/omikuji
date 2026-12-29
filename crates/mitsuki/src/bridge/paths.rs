@@ -2,6 +2,7 @@ use cxx_qt_lib::QString;
 use mitsuki_core::{config_root, settings};
 
 use super::path_qstring;
+use crate::dbus::accounts;
 use crate::relaunch::relaunch;
 
 #[cxx_qt::bridge]
@@ -39,6 +40,9 @@ pub mod qobject {
         fn data_dir(self: &PathsBridge) -> QString;
 
         #[qinvokable]
+        fn avatar(self: &PathsBridge) -> QString;
+
+        #[qinvokable]
         #[cxx_name = "useXdgPaths"]
         fn use_xdg_paths(self: &PathsBridge) -> QString;
 
@@ -70,6 +74,10 @@ impl qobject::PathsBridge {
 
     fn data_dir(&self) -> QString {
         path_qstring(&mitsuki_core::data_dir())
+    }
+
+    fn avatar(&self) -> QString {
+        path_qstring(&accounts::avatar().unwrap_or_default())
     }
 
     fn use_xdg_paths(&self) -> QString {

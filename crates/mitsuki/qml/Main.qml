@@ -490,6 +490,7 @@ ApplicationWindow {
     readonly property var ofudaBridgeRef: ofudaBridge
     readonly property var savesBridgeRef: savesBridge
     readonly property var scriptsBridgeRef: scriptsBridge
+    readonly property var pathsBridgeRef: pathsBridge
     readonly property var gamepadRef: gamepad
     readonly property var gameActionsRef: gameActions
     readonly property var categoriesControllerRef: categoriesController

@@ -21,6 +21,7 @@ Rectangle {
 
     SvgIcon {
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -Math.round(size * (chip._glyph.lift || 0))
         visible: chip._icon !== ""
         name: chip._icon
         fillable: false

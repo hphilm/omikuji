@@ -472,7 +472,8 @@ fn main() {
     let builder = builder.qt_module("DBus");
     println!("cargo:rustc-link-lib=Qt6DBus");
 
-    const CPP_SOURCES: [&str; 12] = [
+    const CPP_SOURCES: [&str; 13] = [
+        "src/dbus/accounts.cpp",
         "src/dbus/inhibit.cpp",
         "src/dbus/login1.cpp",
         "src/dbus/notify.cpp",

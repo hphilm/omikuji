@@ -274,6 +274,7 @@ Item {
         onStoreClicked: root._openPage(root.app.openFirstStore)
         storesAvailable: root.app.shownStores.length > 0
         drawAvailable: root.page === "library"
+        avatar: root.app.pathsBridgeRef.avatar()
         onSearchSubmitted: root._focusContent()
         onSearchClosed: Nav.focusFirst(topBar.searchButton)
         onAppIconClicked: root.app.openGlobalSettings()
