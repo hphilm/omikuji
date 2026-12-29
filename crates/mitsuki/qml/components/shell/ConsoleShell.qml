@@ -265,7 +265,7 @@ Item {
         id: topBar
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: 28
+        anchors.topMargin: 28 - inset
         anchors.rightMargin: 36
         downloadsActive: root.downloadModel.activeCount > 0
 

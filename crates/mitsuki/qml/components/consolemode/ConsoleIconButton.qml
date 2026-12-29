@@ -9,7 +9,7 @@ Item {
     default property alias content: face.data
     readonly property bool hovered: mouse.containsMouse
     property var hints: []
-    property color faceColor: Theme.surface
+    property color faceColor: "transparent"
     property string icon: ""
     property real iconSize: 22
     property bool active: false

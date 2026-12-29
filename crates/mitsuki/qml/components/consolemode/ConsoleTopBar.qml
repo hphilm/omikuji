@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import mitsuki 1.0
 
-Row {
+Rectangle {
     id: bar
 
     property bool searchExpanded: false
@@ -14,8 +14,7 @@ Row {
     readonly property string searchText: searchField.text
     readonly property Item searchInput: searchField
     readonly property Item searchButton: searchIcon
-
-    spacing: 20
+    readonly property real inset: 6
 
     signal searchSubmitted()
     signal searchClosed()
@@ -44,126 +43,123 @@ Row {
         }
     }
 
-
     function submitSearch() {
         searchSubmitted()
         searchField.focus = false
     }
 
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: bar.drawAvailable
-        icon: "casino"
-        hints: [{ button: "south", label: qsTr("Draw a fortune") }]
-        onClicked: bar.drawClicked()
-    }
+    implicitWidth: items.implicitWidth + inset * 2
+    implicitHeight: items.implicitHeight + inset * 2
+    radius: Theme.radius.md + inset
+    color: Theme.surface
 
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        icon: "tune"
-        hints: [{ button: "south", label: qsTr("Quick settings") }]
-        onClicked: bar.quickSettingsClicked()
-    }
+    Row {
+        id: items
+        anchors.centerIn: parent
+        spacing: 8
 
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        icon: "download"
-        active: bar.downloadsActive
-        hints: [{ button: "south", label: qsTr("Downloads") }]
-        onClicked: bar.downloadsClicked()
+        ConsoleIconButton {
+            visible: bar.drawAvailable
+            icon: "casino"
+            hints: [{ button: "south", label: qsTr("Draw a fortune") }]
+            onClicked: bar.drawClicked()
+        }
+
+        ConsoleIconButton {
+            icon: "tune"
+            hints: [{ button: "south", label: qsTr("Quick settings") }]
+            onClicked: bar.quickSettingsClicked()
+        }
+
+        ConsoleIconButton {
+            icon: "download"
+            active: bar.downloadsActive
+            hints: [{ button: "south", label: qsTr("Downloads") }]
+            onClicked: bar.downloadsClicked()
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 5
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 14
+                height: 3
+                radius: height / 2
+                color: Theme.accent
+                visible: bar.downloadsActive
+            }
+        }
+
+        ConsoleIconButton {
+            visible: bar.storesAvailable
+            icon: "storefront"
+            hints: [{ button: "south", label: qsTr("Store") }]
+            onClicked: bar.storeClicked()
+        }
 
         Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 5
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: 14
-            height: 3
-            radius: height / 2
-            color: Theme.accent
-            visible: bar.downloadsActive
-        }
-    }
-
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: bar.storesAvailable
-        icon: "storefront"
-        hints: [{ button: "south", label: qsTr("Store") }]
-        onClicked: bar.storeClicked()
-    }
-
-    Rectangle {
-        id: searchBox
-        anchors.verticalCenter: parent.verticalCenter
-        width: bar.searchExpanded ? 320 : 0
-        height: 40
-        radius: Theme.radius.md
-        color: searchField.activeFocus ? Theme.fieldBgFocus : Theme.fieldBg
-        clip: true
-        visible: width > 1
-        opacity: bar.searchExpanded ? 1 : 0
-
-        Behavior on width { NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard } }
-        Behavior on opacity { NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard } }
-        Behavior on color { ColorAnimation { duration: Theme.dur.sm } }
-
-        TextInput {
-            id: searchField
-            anchors.fill: parent
-            anchors.leftMargin: 16
-            anchors.rightMargin: 16
-            verticalAlignment: TextInput.AlignVCenter
-            color: Theme.text
-            selectionColor: Theme.accent
-            selectedTextColor: Theme.accentOn
-            font.pixelSize: Theme.consoleType.caption.size
-            font.weight: Theme.weight.medium
+            id: searchBox
+            width: bar.searchExpanded ? 320 : 0
+            height: 40
+            radius: Theme.radius.md
+            color: searchField.activeFocus ? Theme.fieldBgFocus : Theme.fieldBg
             clip: true
-            selectByMouse: true
+            visible: width > 1
+            opacity: bar.searchExpanded ? 1 : 0
 
-            onAccepted: bar.submitSearch()
-            Keys.onEscapePressed: bar.toggleSearch()
+            Behavior on width { NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard } }
+            Behavior on opacity { NumberAnimation { duration: Theme.dur.lg; easing.type: Theme.ease.standard } }
+            Behavior on color { ColorAnimation { duration: Theme.dur.sm } }
+
+            TextInput {
+                id: searchField
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.text
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.accentOn
+                font.pixelSize: Theme.consoleType.caption.size
+                font.weight: Theme.weight.medium
+                clip: true
+                selectByMouse: true
+
+                onAccepted: bar.submitSearch()
+                Keys.onEscapePressed: bar.toggleSearch()
+            }
+
+            Text {
+                anchors.fill: searchField
+                verticalAlignment: Text.AlignVCenter
+                text: qsTr("Search")
+                color: Theme.textMuted
+                font: searchField.font
+                visible: searchField.text.length === 0 && !searchField.activeFocus
+            }
         }
 
-        Text {
-            anchors.fill: searchField
-            verticalAlignment: Text.AlignVCenter
-            text: qsTr("Search")
-            color: Theme.textMuted
-            font: searchField.font
-            visible: searchField.text.length === 0 && !searchField.activeFocus
+        ConsoleIconButton {
+            id: searchIcon
+            icon: "search"
+            active: bar.searchExpanded
+            hints: [{ button: "south", label: qsTr("Search") }]
+            onClicked: bar.searchClicked()
         }
-    }
 
-    ConsoleIconButton {
-        id: searchIcon
-        anchors.verticalCenter: parent.verticalCenter
-        icon: "search"
-        active: bar.searchExpanded
-        hints: [{ button: "south", label: qsTr("Search") }]
-        onClicked: bar.searchClicked()
-    }
-
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        icon: "add"
-        hints: [{ button: "south", label: qsTr("Add to library") }]
-        onClicked: bar.addClicked()
-    }
-
-    Rectangle {
-        anchors.verticalCenter: parent.verticalCenter
-        width: clock.implicitWidth + 28
-        height: 40
-        radius: Theme.radius.md
-        color: Theme.surface
+        ConsoleIconButton {
+            icon: "add"
+            hints: [{ button: "south", label: qsTr("Add to library") }]
+            onClicked: bar.addClicked()
+        }
 
         Text {
             id: clock
-            anchors.centerIn: parent
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 8
+            rightPadding: 8
             text: Qt.formatTime(_now, "HH:mm")
             color: Theme.text
-            font.pixelSize: Theme.consoleType.caption.size
+            font.pixelSize: Theme.consoleType.subtitle.size
             font.weight: Theme.weight.medium
 
             property date _now: new Date()
@@ -175,34 +171,32 @@ Row {
                 onTriggered: clock._now = new Date()
             }
         }
-    }
 
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        hints: [{ button: "south", label: qsTr("Settings") }]
-        onClicked: bar.appIconClicked()
+        ConsoleIconButton {
+            hints: [{ button: "south", label: qsTr("Settings") }]
+            onClicked: bar.appIconClicked()
 
-        Image {
-            id: appImage
-            anchors.fill: parent
-            anchors.margins: 3
-            source: "qrc:/qt/qml/mitsuki/qml/icons/app.png"
-            fillMode: Image.PreserveAspectFit
-            mipmap: true
-            layer.enabled: true
-            layer.textureSize: Theme.layerTextureSize(width, height, Screen.devicePixelRatio)
-            layer.effect: RoundedRectMask {
-                radius: Theme.radius.md - appImage.anchors.margins
+            Image {
+                id: appImage
+                anchors.fill: parent
+                anchors.margins: 3
+                source: "qrc:/qt/qml/mitsuki/qml/icons/app.png"
+                fillMode: Image.PreserveAspectFit
+                mipmap: true
+                layer.enabled: true
+                layer.textureSize: Theme.layerTextureSize(width, height, Screen.devicePixelRatio)
+                layer.effect: RoundedRectMask {
+                    radius: Theme.radius.md - appImage.anchors.margins
+                }
             }
         }
-    }
 
-    ConsoleIconButton {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: bar.powerAvailable
-        icon: "power_settings_new"
-        iconColor: Theme.error
-        hints: [{ button: "south", label: qsTr("Power") }]
-        onClicked: bar.powerClicked()
+        ConsoleIconButton {
+            visible: bar.powerAvailable
+            icon: "power_settings_new"
+            iconColor: Theme.error
+            hints: [{ button: "south", label: qsTr("Power") }]
+            onClicked: bar.powerClicked()
+        }
     }
 }
