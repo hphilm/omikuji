@@ -11,7 +11,7 @@ Item {
     required property var app
 
     readonly property Item pageArea: pages
-    readonly property var menuObstacles: [strip, playButton, appButtons, windowButtons]
+    readonly property var menuObstacles: [strip, playButton, configurePanel, appButtons, windowButtons]
     readonly property var actions: app.gameActionsRef
     readonly property bool inLibrary: app.currentView === "library"
     readonly property int edge: 20
@@ -61,7 +61,7 @@ Item {
         host: null
         scope: root
         active: true
-        sections: root.inLibrary ? [strip, playButton, news, appButtons, windowButtons] : [pageHeader, pages]
+        sections: root.inLibrary ? [strip, playButton, configurePanel, news, appButtons, windowButtons] : [pageHeader, pages]
     }
 
     Keys.onPressed: (event) => {
@@ -266,6 +266,23 @@ Item {
             onActivityClicked: root.app.openDownloads()
         }
 
+        ButtonPanel {
+            id: configurePanel
+            backdrop: blurLoader.item
+            x: playButton.x - width - Theme.space.md
+            y: playButton.y + Math.round((playButton.height - height) / 2)
+            padding: Theme.space.xs
+            visible: playButton.visible
+
+            IconButton {
+                icon: "settings"
+                size: 38
+                rounded: true
+                tooltip: qsTr("Configure")
+                onClicked: root.app.openGameSettings(root.actions.selectedIndex)
+            }
+        }
+
         ShowcaseNews {
             id: news
             backdrop: blurLoader.item
@@ -274,7 +291,7 @@ Item {
             anchors.bottomMargin: root.edge
             fadeDuration: background.fadeDuration
             zoom: root.app.appSettingsRef.showcaseNewsZoom
-            availableWidth: playButton.x - root.edge - x
+            availableWidth: configurePanel.x - root.edge - x
             availableHeight: parent.height - appButtons.y - appButtons.height - root.edge * 2
             banners: root.app.appSettingsRef.showcaseNews ? background.banners : []
             tabs: root.app.appSettingsRef.showcaseNews ? background.tabs : []
