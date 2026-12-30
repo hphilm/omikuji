@@ -9,7 +9,7 @@ Item {
     property color leatherColor: "#8a5a32"
     property color edgeColor: "#4f3119"
     property color claspColor: "#d4a843"
-    property color spiritColor: Theme.accent
+    property color spiritColor: Theme.accentFill
     property bool animated: true
 
     readonly property real designWidth: 130

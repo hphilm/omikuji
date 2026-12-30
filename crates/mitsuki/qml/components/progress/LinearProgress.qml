@@ -15,7 +15,7 @@ Item {
     property bool paused: false
     property bool animate: true
 
-    property color fillColor: Theme.accent
+    property color fillColor: Theme.accentFill
     property color trackColor: Theme.alpha(Theme.text, 0.18)
     property real trackWidth: 4
     property real handleWidth: 3

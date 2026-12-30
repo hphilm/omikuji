@@ -28,7 +28,8 @@ Item {
 
     readonly property color _accent: danger ? Theme.error
         : success ? Theme.success
-        : _tonal ? Theme.secondary : Theme.accent
+        : _tonal ? Theme.secondary
+        : _filled ? Theme.accentFill : Theme.accent
     readonly property bool _filled: variant === "filled"
     readonly property bool _tonal: variant === "tonal"
     readonly property bool _outlined: variant === "outlined"

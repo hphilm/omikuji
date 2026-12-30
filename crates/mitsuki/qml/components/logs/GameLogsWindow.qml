@@ -395,7 +395,7 @@ Window {
                 color: Theme.text
                 font.pixelSize: Theme.type.body.size
                 clip: true
-                selectionColor: Theme.accent
+                selectionColor: Theme.accentFill
                 selectedTextColor: Theme.accentText
                 selectByMouse: true
 

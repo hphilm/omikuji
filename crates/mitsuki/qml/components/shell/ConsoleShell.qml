@@ -168,9 +168,9 @@ Item {
 
         property real time: 0
         property size resolution: Qt.size(width, height)
-        property color accentColor: Theme.accent
+        property color accentColor: Theme.accentFill
         property color baseColor: Theme.surface
-        property color coreColor: Theme.coreTone(Theme.accent)
+        property color coreColor: Theme.coreTone(Theme.accentFill)
         property real moyuSize: 40
         property real period: 6.5
 

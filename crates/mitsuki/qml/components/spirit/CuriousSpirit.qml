@@ -4,7 +4,7 @@ import mitsuki 1.0
 Item {
     id: root
 
-    property color accentColor: Theme.accent
+    property color accentColor: Theme.accentFill
     property bool animated: true
 
     implicitWidth: 176

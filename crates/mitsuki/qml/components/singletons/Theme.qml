@@ -23,17 +23,33 @@ QtObject {
         return v ? v : fallback
     }
 
-    function readable(c) {
-        return Qt.hsla(Math.max(0, c.hslHue), c.hslSaturation,
-            bg.hslLightness > 0.5 ? Math.min(c.hslLightness, 0.38) : Math.max(c.hslLightness, 0.72), 1)
+    function _limitLightness(c, lightBgMax, darkBgMin) {
+        const lightness = lightBg ? Math.min(c.hslLightness, lightBgMax) : Math.max(c.hslLightness, darkBgMin)
+        const chroma = Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b)
+        const saturation = Math.min(1, chroma / Math.max(0.001, 1 - Math.abs(2 * lightness - 1)))
+        return Qt.hsla(Math.max(0, c.hslHue), saturation, lightness, 1)
+    }
+    function readable(c) { return _limitLightness(c, 0.38, 0.72) }
+    function visibleFill(c) { return _limitLightness(c, 0.9, 0.2) }
+    function inkOn(fill) { return _luminance(fill) > 0.179 ? "#000000" : "#ffffff" }
+
+    function _luminance(c) {
+        const linear = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)
+        return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+    function contrast(a, b) {
+        const [dark, light] = [_luminance(a), _luminance(b)].sort((x, y) => x - y)
+        return (light + 0.05) / (dark + 0.05)
     }
 
     readonly property color _accentResolved: _resolve("accent", active.highlight, "#bdc2ff")
     readonly property color _secondaryResolved: _resolve("secondary", accent, accent)
+    readonly property color _accentTextResolved: _resolve("accentText", active.highlightedText, "#1d2678")
 
     property color accent: readable(_accentResolved)
-    property color accentText: _resolve("accentText", active.highlightedText, "#1d2678")
-    property color accentOn: accent.hslLightness > 0.5 ? "#000000" : "#ffffff"
+    property color accentFill: visibleFill(_accentResolved)
+    property color accentText: contrast(_accentTextResolved, accentFill) >= 3 ? _accentTextResolved : accentOn
+    property color accentOn: inkOn(accentFill)
     property color secondary: readable(_secondaryResolved)
 
     property color bg: _resolve("bg", active.base, "#111111")
@@ -41,16 +57,16 @@ QtObject {
     property color surface: _resolve("surface", active.base, "#111111")
     property color surfaceBorder: Qt.rgba(text.r, text.g, text.b, 0.08)
 
-    property color text: _resolve("text", active.windowText, "#c5c6c6")
-    property real dimmedTextOpacity: 0.55
+    property color text: _resolve("text", _limitLightness(active.windowText, 0.08, 0.92), lightBg ? "#141414" : "#ebebeb")
+    property real dimmedTextOpacity: 0.65
     property color textMuted: Qt.rgba(text.r, text.g, text.b, dimmedTextOpacity)
-    property color textSubtle: Qt.rgba(text.r, text.g, text.b, dimmedTextOpacity * 0.35 / 0.55)
+    property color textSubtle: Qt.rgba(text.r, text.g, text.b, dimmedTextOpacity * 0.7)
     property color textFaint: Qt.rgba(text.r, text.g, text.b, dimmedTextOpacity * 0.2 / 0.55)
 
     property color navBg: bg
     property color navSeparator: Qt.rgba(text.r, text.g, text.b, 0.06)
 
-    readonly property color _cardBgDerived: Qt.lighter(surface, 1.08)
+    readonly property color _cardBgDerived: mix(surface, text, _raisedStrength / 2)
     property color cardBg: _resolve("cardBg", _cardBgDerived, _cardBgDerived)
     readonly property color consolePanel: Qt.darker(surface, 1.45)
     property color cardBorder: "transparent"
@@ -106,9 +122,11 @@ QtObject {
     property color stateHover: alpha(text, 0.06)
     property color statePressed: alpha(text, 0.11)
 
-    property color fieldBg: alpha(text, 0.06)
-    property color fieldBgFocus: alpha(text, 0.09)
-    readonly property color fieldLip: alpha(text, 0.03)
+    readonly property bool lightBg: bg.hslLightness > 0.5
+    readonly property real _raisedStrength: lightBg ? 0.1 : 0.06
+    property color fieldBg: alpha(text, _raisedStrength)
+    property color fieldBgFocus: alpha(text, lightBg ? 0.14 : 0.09)
+    readonly property color fieldLip: alpha(text, lightBg ? 0.06 : 0.03)
 
     property var fontSizes: ({})
     readonly property var fontDefaults: ({ micro: 12, caption: 12, label: 14, body: 14, subtitle: 16, title: 16, headline: 18, display: 22 })
@@ -224,7 +242,7 @@ QtObject {
 
     property QtObject _settings: null
 
-    readonly property string _sharedColors: Object.entries({ bg, text, accent, accent_text: accentOn, error })
+    readonly property string _sharedColors: Object.entries({ bg, text, accent, accent_text: Qt.color(inkOn(accent)), error })
         .map(([name, color]) => `${name}=${alpha(color, 1)}`).join(",")
     on_SharedColorsChanged: _shareColors()
     function _shareColors() { if (_settings) _settings.shareColors(_sharedColors) }

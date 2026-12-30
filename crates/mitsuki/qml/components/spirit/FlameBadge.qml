@@ -12,7 +12,7 @@ SpiritFlame {
     anchors.rightMargin: -10
     width: 20
     height: 26
-    color: Theme.accent
+    color: Theme.accentFill
     visible: shown
     scale: shown ? 1 : 0
     transformOrigin: Item.Bottom

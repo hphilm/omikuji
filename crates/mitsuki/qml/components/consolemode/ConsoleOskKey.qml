@@ -20,7 +20,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.radius.sm
-        color: key.isFocused ? Theme.accent
+        color: key.isFocused ? Theme.accentFill
             : key.latched ? Theme.alpha(Theme.accent, 0.35)
             : keyMouse.containsMouse ? Qt.darker(Theme.surface, 1.15)
             : Qt.darker(Theme.surface, 1.25)

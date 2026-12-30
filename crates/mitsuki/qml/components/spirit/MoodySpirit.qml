@@ -4,7 +4,7 @@ import mitsuki 1.0
 Item {
     id: root
 
-    property color accentColor: Theme.accent
+    property color accentColor: Theme.accentFill
     property color markColor: Theme.error
     property real lid: 0.25
     property real dread: 1

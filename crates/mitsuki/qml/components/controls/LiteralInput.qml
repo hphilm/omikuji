@@ -37,7 +37,7 @@ TextInput {
     verticalAlignment: TextInput.AlignVCenter
     font.pixelSize: Theme.type.body.size
     clip: true
-    selectionColor: Theme.accent
+    selectionColor: Theme.accentFill
     selectedTextColor: Theme.accentText
     cursorDelegate: inlined ? caret : null
 

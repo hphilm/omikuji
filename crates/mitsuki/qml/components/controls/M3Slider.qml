@@ -85,7 +85,7 @@ Item {
             x: 0
             width: Math.max(0, slider.handleX - root.gap)
             height: root.trackThickness
-            color: Theme.accent
+            color: Theme.accentFill
             topLeftRadius: root.outerRadius
             bottomLeftRadius: root.outerRadius
             topRightRadius: root.innerRadius
@@ -122,7 +122,7 @@ Item {
             width: slider.currentHandleWidth
             height: parent.height
             radius: width / 2
-            color: Theme.accent
+            color: Theme.accentFill
 
             Behavior on width {
                 NumberAnimation { duration: Theme.dur.xs; easing.type: Theme.ease.standard }

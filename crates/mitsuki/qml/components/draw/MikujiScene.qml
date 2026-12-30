@@ -8,7 +8,7 @@ Item {
 
     property color lineColor: Theme.text
     property color fillColor: Theme.surface
-    property color spiritColor: Theme.accent
+    property color spiritColor: Theme.accentFill
     property real shake: 0
     property real tilt: 0
     property real paperOut: 0

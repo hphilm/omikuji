@@ -141,7 +141,7 @@ Item {
                     to: 100
                     stepSize: 5
                     suffix: "%"
-                    value: root.appSettings ? Math.round(root.appSettings.dimmedTextOpacity * 100) : 55
+                    value: root.appSettings ? Math.round(root.appSettings.dimmedTextOpacity * 100) : 65
                     onMoved: (val) => root.appSettings.applyDimmedTextOpacity(val / 100)
                 }
             }

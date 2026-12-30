@@ -83,7 +83,7 @@ DialogCard {
                 Layout.preferredWidth: 88
                 Layout.preferredHeight: 76
                 Layout.alignment: Qt.AlignVCenter
-                spiritColor: Theme.accent
+                spiritColor: Theme.accentFill
             }
 
             Text {

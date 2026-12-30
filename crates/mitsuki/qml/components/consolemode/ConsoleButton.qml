@@ -21,7 +21,7 @@ Item {
         id: face
         anchors.fill: parent
         radius: Theme.radius.lg
-        color: mouse.containsMouse ? Qt.lighter(Theme.accent, 1.08) : Theme.accent
+        color: mouse.containsMouse ? Qt.lighter(Theme.accentFill, 1.08) : Theme.accentFill
         scale: mouse.containsPress ? 0.96 : 1.0
         Behavior on scale { NumberAnimation { duration: Theme.dur.sm; easing.type: Theme.ease.standard } }
     }

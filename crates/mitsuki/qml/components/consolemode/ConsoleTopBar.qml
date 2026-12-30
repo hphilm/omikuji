@@ -117,7 +117,7 @@ Rectangle {
                 anchors.rightMargin: 16
                 verticalAlignment: TextInput.AlignVCenter
                 color: Theme.text
-                selectionColor: Theme.accent
+                selectionColor: Theme.accentFill
                 selectedTextColor: Theme.accentOn
                 font.pixelSize: Theme.consoleType.caption.size
                 font.weight: Theme.weight.medium

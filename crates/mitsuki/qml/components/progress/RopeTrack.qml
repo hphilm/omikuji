@@ -9,7 +9,7 @@ Item {
     property real value: 0
     property bool paused: false
     property bool animate: true
-    property color spiritColor: Theme.accent
+    property color spiritColor: Theme.accentFill
     property color lineColor: Theme.mix(root.spiritColor, Theme.surface, 0.55)
     property color fillColor: Theme.mix(root.lineColor, Theme.surface, 0.7)
     property color trackColor: Theme.alpha(Theme.text, 0.18)

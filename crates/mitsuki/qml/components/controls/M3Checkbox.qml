@@ -23,9 +23,9 @@ Item {
         width: root._box
         height: root._box
         radius: root.round ? root._box / 2 : Math.max(2, Math.round(root._box * 0.14))
-        color: root._on ? Theme.accent : "transparent"
+        color: root._on ? Theme.accentFill : "transparent"
         border.width: 2
-        border.color: root._on ? Theme.accent : root._outlineOff
+        border.color: root._on ? Theme.accentFill : root._outlineOff
 
         Behavior on color { ColorAnimation { duration: Theme.dur.md } }
         Behavior on border.color { ColorAnimation { duration: Theme.dur.md } }

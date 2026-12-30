@@ -49,7 +49,7 @@ FieldSurface {
         color: Theme.text
         font.pixelSize: Theme.type.body.size
         clip: true
-        selectionColor: Theme.accent
+        selectionColor: Theme.accentFill
         selectedTextColor: Theme.accentText
 
         onTextChanged: if (text !== root.text) root.textEdited(text)

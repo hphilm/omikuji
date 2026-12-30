@@ -9,7 +9,7 @@ Rectangle {
     height: label.implicitHeight + Theme.space.xs * 2
     width: Math.max(height, label.implicitWidth + Theme.space.md)
     radius: Theme.radius.pill
-    color: Theme.accent
+    color: Theme.accentFill
 
     Text {
         id: label

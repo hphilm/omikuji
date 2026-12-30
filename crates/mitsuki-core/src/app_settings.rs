@@ -324,7 +324,7 @@ impl Default for DisplaySettings {
             shell: "desktop".into(),
             scale: 1.0,
             muted_icons: false,
-            dimmed_text_opacity: 0.55,
+            dimmed_text_opacity: 0.65,
             filled_icons: false,
             reduced_motion: false,
             progress_style: "rope".into(),

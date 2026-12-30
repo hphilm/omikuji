@@ -6,7 +6,7 @@ Item {
 
     property string text: ""
     property bool running: false
-    property color color: Theme.accent
+    property color color: Theme.accentFill
     property color coreColor: Theme.coreTone(root.color)
     property int supersample: 3
     property int spiritWidth: 136
