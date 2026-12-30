@@ -106,7 +106,7 @@ Item {
         property bool badge: false
 
         size: 34
-        rounded: true
+        radius: parent ? parent.buttonRadius : 0
 
         Item {
             anchors.centerIn: parent
@@ -124,6 +124,8 @@ Item {
     }
 
     component ButtonPanel: ShowcasePanel {
+        id: buttonPanel
+
         default property alias buttons: buttonRow.data
         property alias spacing: buttonRow.spacing
 
@@ -132,6 +134,7 @@ Item {
 
         Row {
             id: buttonRow
+            readonly property real buttonRadius: buttonPanel.buttonRadius
             spacing: Theme.space.xs
         }
     }
@@ -277,7 +280,7 @@ Item {
             IconButton {
                 icon: "settings"
                 size: 38
-                rounded: true
+                radius: configurePanel.buttonRadius
                 tooltip: qsTr("Configure")
                 onClicked: root.app.openGameSettings(root.actions.selectedIndex)
             }
@@ -318,7 +321,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "arrow_back"
                 size: 34
-                rounded: true
+                radius: Theme.radius.md
                 onClicked: root.app.showLibrary()
             }
 

@@ -89,7 +89,7 @@ Item {
             id: drawBtn
             icon: "casino"
             size: 32
-            rounded: true
+            radius: Theme.radius.md
             anchors.verticalCenter: parent.verticalCenter
             visible: root.showDrawButton
             onClicked: root.drawClicked()
@@ -105,7 +105,7 @@ Item {
             id: consoleBtn
             icon: "sports_esports"
             size: 32
-            rounded: true
+            radius: Theme.radius.md
             anchors.verticalCenter: parent.verticalCenter
             visible: root.showConsoleButton
             onClicked: root.consoleModeClicked()
@@ -121,7 +121,7 @@ Item {
             id: displayBtn
             icon: "tune"
             size: 32
-            rounded: true
+            radius: Theme.radius.md
             anchors.verticalCenter: parent.verticalCenter
             visible: root.showDisplayOptions
             onClicked: displayPopup.visible ? displayPopup.close() : displayPopup.open()
@@ -137,7 +137,7 @@ Item {
             id: addBtn
             icon: "add"
             size: 32
-            rounded: true
+            radius: Theme.radius.md
             anchors.verticalCenter: parent.verticalCenter
             visible: root.showAddButton
             onClicked: root.addClicked()

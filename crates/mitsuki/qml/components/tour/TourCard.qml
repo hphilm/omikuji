@@ -122,7 +122,7 @@ Item {
             IconButton {
                 icon: "close"
                 size: 28
-                rounded: true
+                radius: Theme.radiusOn(surface.radius)
                 onClicked: root.closeClicked()
             }
         }

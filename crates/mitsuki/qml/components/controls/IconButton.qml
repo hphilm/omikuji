@@ -8,11 +8,10 @@ Item {
 
     property string icon: ""
     property int size: 28
-    property bool rounded: false
     property bool danger: false
     property bool tonal: false
-    property bool squircle: false
-    property real radius: rounded ? _size / 2 : (squircle ? Theme.radius.md : 8)
+    property real radius: Theme.radius.sm
+    property alias smoothing: face.smoothing
     property string tooltip: ""
     // blocked: looks disabled and swallows clicks but still hovers, Item.enabled would kill hover events
     property bool blocked: false
@@ -53,20 +52,9 @@ Item {
             NumberAnimation { duration: Theme.dur.xs; easing.type: Theme.ease.standard }
         }
 
-        Rectangle {
-            anchors.fill: parent
-            visible: !btn.squircle
-            radius: btn.radius
-            color: btn.fill
-
-            Behavior on color {
-                ColorAnimation { duration: Theme.dur.xs }
-            }
-        }
-
         Squircle {
+            id: face
             anchors.fill: parent
-            visible: btn.squircle
             radius: btn.radius
             fillColor: btn.fill
 

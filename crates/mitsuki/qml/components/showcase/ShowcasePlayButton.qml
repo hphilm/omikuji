@@ -109,6 +109,7 @@ Item {
             icon: "menu"
             size: 42
             radius: Math.max(0, button.cornerRadius - menuButton.x)
+            smoothing: 0
             onClicked: {
                 const p = menuButton.mapToItem(null, 0, 0)
                 root.menuRequested(root.actions.selectedIndex, p.x, p.y)

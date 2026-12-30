@@ -359,7 +359,7 @@ Item {
                                 blocked: runtimeRow.busyState
                                 icon: "sync"
                                 tonal: true
-                                squircle: true
+                                radius: Theme.radius.md
                                 tooltip: qsTr("Reinstall")
                                 onClicked: runtimeRow.install()
                             }

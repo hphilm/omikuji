@@ -7,6 +7,7 @@ Item {
 
     property int padding: Theme.space.sm
     property int radius: Theme.radius.lg
+    readonly property real buttonRadius: Theme.radiusOn(radius)
     property ShowcaseBlur backdrop: null
     default property alias content: inner.data
 

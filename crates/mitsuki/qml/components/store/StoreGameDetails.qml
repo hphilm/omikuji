@@ -98,7 +98,7 @@ ColumnLayout {
             IconButton {
                 size: 36
                 icon: "open_in_new"
-                squircle: true
+                radius: Theme.radius.md
                 tonal: true
                 onClicked: Qt.openUrlExternally(
                     "https://www.protondb.com/search?q=" + encodeURIComponent(root.title))

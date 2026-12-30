@@ -365,6 +365,7 @@ ShowcasePanel {
 
     ShowcaseCategoryButton {
         id: categoryButton
+        radius: root.buttonRadius
         anchors.horizontalCenter: parent.horizontalCenter
         visible: useful
         appSettings: root.appSettings
@@ -431,7 +432,7 @@ ShowcasePanel {
         anchors.horizontalCenter: parent.horizontalCenter
         icon: "add_bold"
         size: 36
-        rounded: true
+        radius: root.buttonRadius
         tooltip: qsTr("Add")
         onClicked: root.addClicked()
     }

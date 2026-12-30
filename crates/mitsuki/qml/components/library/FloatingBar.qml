@@ -242,6 +242,7 @@ Item {
 
         Row {
             id: rightCluster
+            readonly property real buttonRadius: Theme.radiusOn(bar.radius)
             anchors.right: parent.right
             anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
@@ -251,7 +252,7 @@ Item {
                 id: wineToolsBtn
                 icon: "wine"
                 size: 40
-                rounded: true
+                radius: rightCluster.buttonRadius
                 visible: !root.displayedGame || RG.usesPrefix(root.displayedGame.runnerType)
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: root.wineToolsClicked()
@@ -260,7 +261,7 @@ Item {
             IconButton {
                 icon: "settings"
                 size: 40
-                rounded: true
+                radius: rightCluster.buttonRadius
                 anchors.verticalCenter: parent.verticalCenter
                 onClicked: root.settingsClicked()
             }

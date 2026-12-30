@@ -144,7 +144,7 @@ DialogCard {
                     anchors.verticalCenter: parent.verticalCenter
                     size: 36
                     icon: "open_in_new"
-                    squircle: true
+                    radius: Theme.radius.md
                     tonal: true
                     onClicked: {
                         for (let i = 0; i < root.runners.length; i++) {

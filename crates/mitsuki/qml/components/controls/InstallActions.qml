@@ -42,7 +42,6 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             icon: "close"
             size: 28
-            rounded: false
             danger: true
             onClicked: root.deleteRequested()
         }

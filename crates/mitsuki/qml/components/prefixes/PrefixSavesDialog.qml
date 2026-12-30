@@ -342,7 +342,7 @@ DialogCard {
                 anchors.verticalCenter: parent.verticalCenter
                 icon: "delete"
                 size: 32
-                squircle: true
+                radius: Theme.radius.md
                 danger: true
                 tooltip: qsTr("Delete snapshot")
                 blocked: root.working

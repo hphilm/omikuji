@@ -198,7 +198,7 @@ DialogCard {
                         icon: "steam"
                         size: 32
                         tonal: true
-                        squircle: true
+                        radius: Theme.radius.md
                         onClicked: root.steamActionRequested(rr.modelData.name,
                                                             rr.modelData.path,
                                                             rr.modelData.steam_action)
@@ -208,7 +208,6 @@ DialogCard {
                         anchors.verticalCenter: parent.verticalCenter
                         icon: "close"
                         size: 28
-                        rounded: false
                         danger: true
                         onClicked: root.deleteRequested(root.category, rr.modelData.name, rr.modelData.path)
                     }

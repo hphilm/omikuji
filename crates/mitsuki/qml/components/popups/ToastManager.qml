@@ -205,7 +205,7 @@ Item {
                 id: closeBtn
                 icon: "close"
                 size: 28
-                rounded: true
+                radius: Theme.radiusOn(toast.radius)
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 8

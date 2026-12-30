@@ -215,7 +215,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     icon: "close"
                     size: 38
-                    rounded: true
+                    radius: Theme.radiusOn(Theme.radius.xxl)
                     onClicked: root.closeRequested()
                 }
             }

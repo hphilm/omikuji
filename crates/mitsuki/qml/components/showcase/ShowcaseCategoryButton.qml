@@ -17,7 +17,6 @@ IconButton {
     readonly property bool useful: categories.length > 1
 
     size: 36
-    rounded: true
     icon: current.icon
 
     function _load(key) {

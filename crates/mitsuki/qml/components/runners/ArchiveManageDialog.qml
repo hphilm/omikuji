@@ -418,7 +418,7 @@ DialogCard {
                         icon: "steam"
                         size: 32
                         tonal: true
-                        squircle: true
+                        radius: Theme.radius.md
                         onClicked: root.moveToSteamRequested(root.sourceName, root.latestName)
                     }
 
@@ -510,7 +510,7 @@ DialogCard {
                         icon: "steam"
                         size: 32
                         tonal: true
-                        squircle: true
+                        radius: Theme.radius.md
                         onClicked: root.moveToSteamRequested(root.sourceName, versionRow.assetStems[versionRow.assetIndex])
                     }
 

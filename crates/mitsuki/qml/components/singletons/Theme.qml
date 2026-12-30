@@ -157,6 +157,10 @@ QtObject {
         readonly property int pill: theme._radPx("pill")
     }
 
+    function radiusOn(surfaceRadius) {
+        return surfaceRadius > 0 ? surfaceRadius : radius.md
+    }
+
     readonly property QtObject space: QtObject {
         readonly property int xs: 4
         readonly property int sm: 8
