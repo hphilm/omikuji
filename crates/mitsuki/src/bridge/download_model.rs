@@ -22,11 +22,7 @@ fn status_label(s: &DownloadStatus) -> &'static str {
 }
 
 fn error_text(s: &DownloadStatus) -> String {
-    if let DownloadStatus::Failed(e) = s {
-        e.clone()
-    } else {
-        String::new()
-    }
+    if let DownloadStatus::Failed(e) = s { e.clone() } else { String::new() }
 }
 
 fn kind_label(k: &DownloadKind) -> &'static str {
@@ -100,11 +96,7 @@ fn recompute(entries: &[DownloadEntry], prev_hero: &str) -> Counts {
         hero_id: entries
             .iter()
             .find(|e| e.status.is_running())
-            .or_else(|| {
-                entries
-                    .iter()
-                    .find(|e| e.id == prev_hero && e.status == DownloadStatus::Paused)
-            })
+            .or_else(|| entries.iter().find(|e| e.id == prev_hero && e.status == DownloadStatus::Paused))
             .or_else(|| {
                 entries
                     .iter()
@@ -160,17 +152,9 @@ impl qobject::DownloadModel {
             owned.target(),
             csv_ids(packs_csv),
             PathBuf::from(install_path.to_string()),
-            if prefix.is_empty() {
-                None
-            } else {
-                Some(PathBuf::from(prefix))
-            },
+            if prefix.is_empty() { None } else { Some(PathBuf::from(prefix)) },
             runner_version.to_string(),
-            if temp.trim().is_empty() {
-                None
-            } else {
-                Some(PathBuf::from(temp))
-            },
+            if temp.trim().is_empty() { None } else { Some(PathBuf::from(temp)) },
         );
         req.options = csv_ids(options_csv);
         req.merge_with = merge_with.to_string();
@@ -242,8 +226,7 @@ impl qobject::DownloadModel {
                 DownloadEvent::Added(id) => {
                     if let Some(entry) = downloads::manager().get(&id) {
                         let row = self.entries.len() as i32;
-                        self.as_mut()
-                            .begin_insert_rows(&QModelIndex::default(), row, row);
+                        self.as_mut().begin_insert_rows(&QModelIndex::default(), row, row);
                         self.as_mut().rust_mut().get_mut().entries.push(entry);
                         let new_count = self.entries.len() as i32;
                         self.as_mut().set_count(new_count);
@@ -289,20 +272,13 @@ impl qobject::DownloadModel {
                     let app_id = QString::from(&done.app_id);
                     let name = QString::from(&done.display_name);
                     let path = path_qstring(&done.install_path);
-                    let prefix = done
-                        .prefix_path
-                        .as_deref()
-                        .map(path_qstring)
-                        .unwrap_or_default();
+                    let prefix = done.prefix_path.as_deref().map(path_qstring).unwrap_or_default();
                     let runner = QString::from(&done.runner_version);
-                    let dlcs = QString::from(
-                        &serde_json::to_string(&done.dlcs).unwrap_or_else(|_| "[]".to_string()),
-                    );
+                    let dlcs = QString::from(&serde_json::to_string(&done.dlcs).unwrap_or_else(|_| "[]".to_string()));
                     let options = QString::from(&done.options.join(","));
                     let packs = QString::from(&done.packs.join(","));
                     self.as_mut().download_completed(
-                        &id, &source, &app_id, &name, &path, &prefix, &runner, &dlcs, &options,
-                        &packs,
+                        &id, &source, &app_id, &name, &path, &prefix, &runner, &dlcs, &options, &packs,
                     );
                     if done.kind.creates_install() {
                         self.as_mut().install_created(
@@ -326,8 +302,7 @@ impl qobject::DownloadModel {
                         entry.status = DownloadStatus::Failed(err.clone());
                         self.as_mut().notify_row_changed(idx as i32);
                     }
-                    self.as_mut()
-                        .download_failed(&QString::from(&id), &QString::from(&err));
+                    self.as_mut().download_failed(&QString::from(&id), &QString::from(&err));
                 }
                 DownloadEvent::Renamed(id, name) => {
                     if let Some(idx) = self.entries.iter().position(|e| e.id == id) {
@@ -337,9 +312,7 @@ impl qobject::DownloadModel {
                     }
                 }
                 DownloadEvent::Reordered { id, target } => {
-                    if let Some((from, to)) =
-                        downloads::reorder_positions(&self.entries, &id, &target)
-                    {
+                    if let Some((from, to)) = downloads::reorder_positions(&self.entries, &id, &target) {
                         self.as_mut().move_row(from, to);
                     }
                 }
@@ -352,8 +325,7 @@ impl qobject::DownloadModel {
                 DownloadEvent::Removed(id) => {
                     if let Some(idx) = self.entries.iter().position(|e| e.id == id) {
                         let row = idx as i32;
-                        self.as_mut()
-                            .begin_remove_rows(&QModelIndex::default(), row, row);
+                        self.as_mut().begin_remove_rows(&QModelIndex::default(), row, row);
                         self.as_mut().rust_mut().get_mut().entries.remove(idx);
                         let new_count = self.entries.len() as i32;
                         self.as_mut().set_count(new_count);

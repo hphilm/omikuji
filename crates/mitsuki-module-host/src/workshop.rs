@@ -27,10 +27,7 @@ impl Workshop {
     }
 
     pub(crate) fn read_at(&mut self, file: u32, offset: u64, buf: &mut [u8]) -> Result<usize> {
-        let input = self
-            .inputs
-            .get_mut(file as usize)
-            .context("no such input")?;
+        let input = self.inputs.get_mut(file as usize).context("no such input")?;
         input.seek(SeekFrom::Start(offset))?;
         Ok(input.read(buf)?)
     }
@@ -46,18 +43,12 @@ impl Workshop {
     }
 
     pub(crate) fn read_stream(&mut self, stream: u32, buf: &mut [u8]) -> Result<usize> {
-        let stream = self
-            .streams
-            .get_mut(stream as usize)
-            .context("no such stream")?;
+        let stream = self.streams.get_mut(stream as usize).context("no such stream")?;
         Ok(stream.read(buf)?)
     }
 
     pub(crate) fn write(&mut self, output: u32, data: &[u8]) -> Result<()> {
-        let (file, left) = self
-            .outputs
-            .get_mut(output as usize)
-            .context("no such output")?;
+        let (file, left) = self.outputs.get_mut(output as usize).context("no such output")?;
         let Some(rest) = left.checked_sub(data.len() as u64) else {
             bail!("wrote more than planned into {}", file.path().display());
         };

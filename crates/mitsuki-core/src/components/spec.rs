@@ -26,9 +26,13 @@ pub enum SettingsKey {
 
 #[derive(Debug, Clone, Copy)]
 pub enum Source {
-    GithubRelease { asset_matcher: fn(&str) -> bool },
+    GithubRelease {
+        asset_matcher: fn(&str) -> bool,
+    },
     // marker is a static sentinel so teh version check can distinguish installed vs missing
-    DirectUrl { marker: &'static str },
+    DirectUrl {
+        marker: &'static str,
+    },
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -42,18 +46,23 @@ pub enum ExtractStrategy {
 
 #[derive(Debug, Clone)]
 pub enum ComponentStatus {
-    Installed { version: String, path: PathBuf },
-    Custom { path: PathBuf },
-    System { path: PathBuf },
+    Installed {
+        version: String,
+        path: PathBuf,
+    },
+    Custom {
+        path: PathBuf,
+    },
+    System {
+        path: PathBuf,
+    },
     Missing,
 }
 
 impl ComponentStatus {
     pub fn into_path(self) -> Option<PathBuf> {
         match self {
-            Self::Installed { path, .. } | Self::Custom { path } | Self::System { path } => {
-                Some(path)
-            }
+            Self::Installed { path, .. } | Self::Custom { path } | Self::System { path } => Some(path),
             Self::Missing => None,
         }
     }

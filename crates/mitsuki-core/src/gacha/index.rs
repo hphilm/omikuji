@@ -25,11 +25,7 @@ impl GachaIndex {
     pub fn parse(body: &str) -> Result<Self> {
         let index: Self = toml::from_str(body)?;
         if index.schema_version != SCHEMA_VERSION {
-            bail!(
-                "gacha index schema_version {} not supported (expected {})",
-                index.schema_version,
-                SCHEMA_VERSION
-            );
+            bail!("gacha index schema_version {} not supported (expected {})", index.schema_version, SCHEMA_VERSION);
         }
         Ok(index)
     }

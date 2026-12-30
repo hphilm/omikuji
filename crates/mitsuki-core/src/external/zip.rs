@@ -6,12 +6,7 @@ use anyhow::{Context, Result, bail};
 
 use crate::downloads::io_stats::track_child;
 
-pub fn extract(
-    first_part: &Path,
-    dest: &Path,
-    password: Option<&str>,
-    mut on_percent: impl FnMut(f64),
-) -> Result<()> {
+pub fn extract(first_part: &Path, dest: &Path, password: Option<&str>, mut on_percent: impl FnMut(f64)) -> Result<()> {
     fs_err::create_dir_all(dest)?;
     let whole_zip = first_part.extension().is_some_and(|ext| ext == "zip");
     if whole_zip && let Ok(unzip) = which::which("unzip") {
@@ -81,9 +76,7 @@ fn last_percent(text: &str) -> Option<f64> {
         .rev()
         .skip(1)
         .find_map(|before| {
-            let start = before
-                .rfind(|c: char| !(c.is_ascii_digit() || c == '.'))
-                .map_or(0, |at| at + 1);
+            let start = before.rfind(|c: char| !(c.is_ascii_digit() || c == '.')).map_or(0, |at| at + 1);
             before[start..].parse::<f64>().ok()
         })
         .filter(|percent| (0.0..=100.0).contains(percent))

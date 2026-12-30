@@ -17,12 +17,8 @@ pub fn desktop_dir() -> PathBuf {
 
 // flatpak points the xdg folders into its sandbox where the desktop never looks
 fn host_dir(in_home: &str, xdg: Option<PathBuf>) -> PathBuf {
-    if in_flatpak() {
-        dirs::home_dir().map(|home| home.join(in_home))
-    } else {
-        xdg
-    }
-    .unwrap_or_else(|| PathBuf::from("."))
+    if in_flatpak() { dirs::home_dir().map(|home| home.join(in_home)) } else { xdg }
+        .unwrap_or_else(|| PathBuf::from("."))
 }
 
 pub fn applications_dir() -> PathBuf {
@@ -66,11 +62,7 @@ fn steam_icon_path(game: &Game) -> Option<PathBuf> {
 
 pub fn browse_files(path: &Path) -> Result<()> {
     let path_str = path.to_string_lossy();
-    let url = if path_str.starts_with("file://") {
-        path_str.to_string()
-    } else {
-        format!("file://{}", path_str)
-    };
+    let url = if path_str.starts_with("file://") { path_str.to_string() } else { format!("file://{}", path_str) };
 
     Command::new("xdg-open")
         .arg(&url)
@@ -101,11 +93,7 @@ fn desktop_filename(slug: &str, id: &str) -> String {
 
 pub fn launch_argv(game: &Game) -> Vec<String> {
     let mut argv = Packaging::detect().host_invocation();
-    argv.extend([
-        "run".into(),
-        game.metadata.id.clone(),
-        "--notify-gui".into(),
-    ]);
+    argv.extend(["run".into(), game.metadata.id.clone(), "--notify-gui".into()]);
     argv
 }
 
@@ -197,9 +185,7 @@ fn shortcuts_in(game: &Game, dir: &Path) -> Vec<PathBuf> {
     entries
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|ext| ext == "desktop"))
-        .filter(|p| {
-            fs::read_to_string(p).is_ok_and(|entry| exec_launches(&entry, &game.metadata.id))
-        })
+        .filter(|p| fs::read_to_string(p).is_ok_and(|entry| exec_launches(&entry, &game.metadata.id)))
         .collect()
 }
 
@@ -290,10 +276,7 @@ mod tests {
 
     #[test]
     fn test_desktop_filename() {
-        assert_eq!(
-            desktop_filename("elden-ring", "abc123"),
-            "mitsuki.elden-ring-abc123.desktop"
-        );
+        assert_eq!(desktop_filename("elden-ring", "abc123"), "mitsuki.elden-ring-abc123.desktop");
     }
 
     #[test]

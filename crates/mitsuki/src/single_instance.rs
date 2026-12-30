@@ -18,9 +18,7 @@ fn send_game_message(prefix: &[u8], game_id: &str) -> Option<BlockingUnixStream>
     use std::io::Write;
 
     let mut stream = BlockingUnixStream::connect(socket_path()).ok()?;
-    stream
-        .write_all(&[prefix, game_id.as_bytes()].concat())
-        .ok()?;
+    stream.write_all(&[prefix, game_id.as_bytes()].concat()).ok()?;
     stream.shutdown(std::net::Shutdown::Write).ok()?;
     Some(stream)
 }
@@ -136,9 +134,7 @@ pub async fn check(silent: bool) -> bool {
                 Ok((mut stream, _)) => {
                     tokio::spawn(async move {
                         let mut buf = Vec::new();
-                        let read =
-                            tokio::time::timeout(HANDOFF_TIMEOUT, stream.read_to_end(&mut buf))
-                                .await;
+                        let read = tokio::time::timeout(HANDOFF_TIMEOUT, stream.read_to_end(&mut buf)).await;
 
                         match read {
                             Ok(Ok(n)) if n > 0 => dispatch_message(&buf).await,

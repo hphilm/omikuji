@@ -54,10 +54,7 @@ impl ManifestFile {
     }
 }
 
-fn merge_editions(
-    shared: &Table,
-    editions: IndexMap<String, Table>,
-) -> Result<IndexMap<String, Table>> {
+fn merge_editions(shared: &Table, editions: IndexMap<String, Table>) -> Result<IndexMap<String, Table>> {
     let mut resolved: IndexMap<String, Table> = IndexMap::new();
     for (id, own) in editions {
         let base = match own.get(EXTENDS) {
@@ -97,12 +94,10 @@ fn fields_missing_from(understood: &Table, written: &Table) -> Vec<String> {
         .iter()
         .flat_map(|(key, value)| match (understood.get(key), value) {
             (None, _) => vec![key.clone()],
-            (Some(Value::Table(understood)), Value::Table(written)) => {
-                fields_missing_from(understood, written)
-                    .into_iter()
-                    .map(|field| format!("{key}.{field}"))
-                    .collect()
-            }
+            (Some(Value::Table(understood)), Value::Table(written)) => fields_missing_from(understood, written)
+                .into_iter()
+                .map(|field| format!("{key}.{field}"))
+                .collect(),
             _ => Vec::new(),
         })
         .collect()
@@ -204,11 +199,7 @@ impl ManifestEdition {
             .find(|companion| companion.exe_path() == exe)
     }
 
-    pub fn apply_options(
-        &self,
-        accepted: &[String],
-        launch: &mut LaunchConfig,
-    ) -> Option<&ManifestCompanion> {
+    pub fn apply_options(&self, accepted: &[String], launch: &mut LaunchConfig) -> Option<&ManifestCompanion> {
         let mut companion = None;
         for opt in self
             .options
@@ -237,9 +228,7 @@ fn default_true() -> bool {
     true
 }
 
-fn options_by_id<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Vec<ManifestOption>, D::Error> {
+fn options_by_id<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<ManifestOption>, D::Error> {
     let options = IndexMap::<String, ManifestOption>::deserialize(deserializer)?;
     Ok(options
         .into_iter()
@@ -300,10 +289,7 @@ pub struct LaunchEffect {
 
 impl From<Effect> for LaunchEffect {
     fn from(effect: Effect) -> Self {
-        Self {
-            args: effect.args,
-            env: effect.env,
-        }
+        Self { args: effect.args, env: effect.env }
     }
 }
 
@@ -319,18 +305,10 @@ impl LaunchEffect {
     }
 
     pub fn apply_under(&self, launch: &mut LaunchConfig) {
-        let args: Vec<String> = self
-            .args
-            .iter()
-            .filter(|arg| !launch.args.contains(arg))
-            .cloned()
-            .collect();
+        let args: Vec<String> = self.args.iter().filter(|arg| !launch.args.contains(arg)).cloned().collect();
         launch.args.splice(0..0, args);
         for (key, value) in &self.env {
-            launch
-                .env
-                .entry(key.clone())
-                .or_insert_with(|| value.clone());
+            launch.env.entry(key.clone()).or_insert_with(|| value.clone());
         }
     }
 
@@ -340,24 +318,24 @@ impl LaunchEffect {
                 launch.args.push(arg.clone());
             }
         }
-        launch
-            .env
-            .extend(self.env.iter().map(|(k, v)| (k.clone(), v.clone())));
+        launch.env.extend(self.env.iter().map(|(k, v)| (k.clone(), v.clone())));
     }
 
     pub fn strip(&self, launch: &mut LaunchConfig) {
         launch.args.retain(|a| !self.args.contains(a));
-        launch
-            .env
-            .retain(|k, v| self.env.get(k).is_none_or(|ours| ours != v));
+        launch.env.retain(|k, v| self.env.get(k).is_none_or(|ours| ours != v));
     }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum CompanionSource {
-    Release { repo: String },
-    Assets { file: String },
+    Release {
+        repo: String,
+    },
+    Assets {
+        file: String,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -396,10 +374,9 @@ impl ManifestCompanion {
         let installed = archive_source::stored_revision(&exe, &revision_file);
         let fresh = match &self.source {
             CompanionSource::Release { repo } => {
-                let link = archive_source::RepoLink::parse(repo)
-                    .ok_or_else(|| anyhow!("unusable repo link: {repo}"))?;
-                let (tag, url) =
-                    archive_source::latest_asset(&link.releases_api_url(), &self.exe).await?;
+                let link =
+                    archive_source::RepoLink::parse(repo).ok_or_else(|| anyhow!("unusable repo link: {repo}"))?;
+                let (tag, url) = archive_source::latest_asset(&link.releases_api_url(), &self.exe).await?;
                 if installed.as_deref() == Some(tag.as_str()) {
                     None
                 } else {

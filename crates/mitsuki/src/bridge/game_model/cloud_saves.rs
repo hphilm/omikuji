@@ -14,10 +14,7 @@ impl super::qobject::GameModel {
     pub fn set_cloud_saves(mut self: Pin<&mut Self>, game_id: &QString, enable: bool) -> bool {
         let id = game_id.to_string();
         // persist the flag first; only look for the folder if save_path is still empty
-        let Some(game) = self
-            .as_mut()
-            .update_game(&id, |g| g.source.cloud_saves = enable)
-        else {
+        let Some(game) = self.as_mut().update_game(&id, |g| g.source.cloud_saves = enable) else {
             return false;
         };
         if !enable || !game.source.save_path.is_empty() {
@@ -26,19 +23,13 @@ impl super::qobject::GameModel {
 
         let qt_thread = self.as_mut().qt_thread();
         std::thread::spawn(move || {
-            notifications::info(
-                Phrase::CloudSaves,
-                Phrase::SavePathDiscovering.with([&game.metadata.name]),
-            );
+            notifications::info(Phrase::CloudSaves, Phrase::SavePathDiscovering.with([&game.metadata.name]));
 
             match cloud_saves::discover(&game) {
                 Ok(paths) if !paths.is_empty() => {
                     let shown: Vec<_> = paths.iter().map(|p| p.to_string_lossy()).collect();
                     let shown = shown.join("\n");
-                    notifications::success(
-                        Phrase::CloudSaves,
-                        Phrase::SavePathResolved.with([&shown]),
-                    );
+                    notifications::success(Phrase::CloudSaves, Phrase::SavePathResolved.with([&shown]));
                     if game.is_epic() {
                         let _ = qt_thread.queue(move |obj: Pin<&mut super::qobject::GameModel>| {
                             obj.update_game(&id, |g| g.source.save_path = shown);

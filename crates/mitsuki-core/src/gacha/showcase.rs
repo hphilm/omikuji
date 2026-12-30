@@ -35,10 +35,8 @@ impl Showcase {
         }
         let background = target.background_source().module();
         let news = target.news_source().module();
-        let (background, news) = tokio::try_join!(
-            background.background(language.to_string()),
-            news.news(language.to_string())
-        )?;
+        let (background, news) =
+            tokio::try_join!(background.background(language.to_string()), news.news(language.to_string()))?;
         let fetched = Self { background, news }.https_only();
         let changed = fetched != Self::saved(target, language);
         write_atomic(&path, serde_json::to_vec(&fetched)?)?;
@@ -56,9 +54,7 @@ impl Showcase {
     pub fn with_cached_files(mut self, target: Target<'_>) -> Self {
         let owner = file_stem(target);
         let cached = |kind: &str, url: &mut String| {
-            if let Some(local) =
-                cache::resolve_image(STORE, &owner, kind, Some(url.as_str()), str::to_string)
-            {
+            if let Some(local) = cache::resolve_image(STORE, &owner, kind, Some(url.as_str()), str::to_string) {
                 *url = local;
             }
         };

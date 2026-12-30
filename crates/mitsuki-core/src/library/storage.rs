@@ -96,10 +96,7 @@ impl Library {
         versions::drop_broken_merges(&mut games);
         games.sort_by(|a, b| a.added_key().cmp(&b.added_key()));
 
-        Ok(Self {
-            game: games,
-            load_errors,
-        })
+        Ok(Self { game: games, load_errors })
     }
 
     fn load_game(path: &Path) -> Result<Game> {
@@ -113,9 +110,7 @@ impl Library {
     }
 
     pub fn load_game_by_id(id: &str) -> Result<Option<Game>> {
-        Self::find_game_file_by_id(id)?
-            .map(|path| Self::load_game(&path))
-            .transpose()
+        Self::find_game_file_by_id(id)?.map(|path| Self::load_game(&path)).transpose()
     }
 
     fn game_toml(game: &Game) -> Result<String, ser::Error> {

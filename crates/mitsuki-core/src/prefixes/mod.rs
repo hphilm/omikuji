@@ -140,11 +140,7 @@ pub fn list_prefixes() -> Vec<PrefixInfo> {
                 .file_name()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_else(|| a.display.to_string_lossy().into_owned());
-            let runner = if a.runner.is_empty() {
-                default_runner.clone()
-            } else {
-                a.runner
-            };
+            let runner = if a.runner.is_empty() { default_runner.clone() } else { a.runner };
             PrefixInfo {
                 path: a.display,
                 name,
@@ -213,13 +209,7 @@ impl PrefixPreset {
     fn verbs(self) -> &'static [&'static str] {
         match self {
             Self::Base => &[],
-            Self::Game => &[
-                "d3dx9",
-                "d3dcompiler_43",
-                "d3dcompiler_47",
-                "corefonts",
-                "msls31",
-            ],
+            Self::Game => &["d3dx9", "d3dcompiler_43", "d3dcompiler_47", "corefonts", "msls31"],
             Self::Application => &["corefonts"],
         }
     }
@@ -280,9 +270,7 @@ pub fn wine_path_to_host(prefix: &Path, win_path: &str) -> Option<PathBuf> {
         return None;
     }
     let link = dosdevices(prefix).join(format!("{letter}:"));
-    let root = fs_err::canonicalize(&link)
-        .ok()
-        .or_else(|| fs_err::read_link(&link).ok())?;
+    let root = fs_err::canonicalize(&link).ok().or_else(|| fs_err::read_link(&link).ok())?;
     Some(fs_util::resolve_windows_path(&root, &win_path[2..]))
 }
 
@@ -309,10 +297,7 @@ fn closest_drive(prefix: &Path, path: &Path) -> Option<Drive> {
         .flatten()
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().to_ascii_uppercase();
-            let letter = name
-                .strip_suffix(':')
-                .filter(|letter| letter.len() == 1)?
-                .to_string();
+            let letter = name.strip_suffix(':').filter(|letter| letter.len() == 1)?.to_string();
             let root = fs_err::canonicalize(entry.path()).ok()?;
             path.starts_with(&root).then_some(Drive { letter, root })
         })
@@ -321,8 +306,8 @@ fn closest_drive(prefix: &Path, path: &Path) -> Option<Drive> {
 
 pub fn host_path_in_prefix(prefix: &Path, path: &Path) -> String {
     let path = canonical(path);
-    let mapped = closest_drive(prefix, &path)
-        .and_then(|drive| Some((path.strip_prefix(&drive.root).ok()?, drive.letter)));
+    let mapped =
+        closest_drive(prefix, &path).and_then(|drive| Some((path.strip_prefix(&drive.root).ok()?, drive.letter)));
     match mapped {
         Some((rest, letter)) => {
             format!("{letter}:\\{}", rest.to_string_lossy().replace('/', "\\"))
@@ -356,10 +341,7 @@ pub fn delete_prefix(target: &Path) -> bool {
         return false;
     }
     if !list_prefixes().iter().any(|p| p.path == target) {
-        tracing::warn!(
-            "delete_prefix refused, not a known prefix: {}",
-            target.display()
-        );
+        tracing::warn!("delete_prefix refused, not a known prefix: {}", target.display());
         return false;
     }
     match fs_err::remove_dir_all(target) {
@@ -388,10 +370,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let write = |name: &str, bytes: &[u8]| fs_err::write(dir.path().join(name), bytes).unwrap();
         write("builtin.dll", &dll_with_stamp(b"Wine builtin DLL\0"));
-        write(
-            "placeholder.dll",
-            &dll_with_stamp(b"Wine placeholder DLL\0"),
-        );
+        write("placeholder.dll", &dll_with_stamp(b"Wine placeholder DLL\0"));
         write("dxvk.dll", &dll_with_stamp(b""));
 
         assert!(!native_dll_present(dir.path(), "builtin.dll"));

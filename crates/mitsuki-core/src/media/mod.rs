@@ -17,9 +17,7 @@ use std::time::Duration;
 
 mod sources;
 
-pub use sources::{
-    forget as forget_picked_icon, has_live as has_picked_icon, web_safe as icon_source,
-};
+pub use sources::{forget as forget_picked_icon, has_live as has_picked_icon, web_safe as icon_source};
 
 #[derive(Debug, Clone)]
 pub enum MediaType {
@@ -68,12 +66,8 @@ impl MediaType {
     }
 }
 
-pub const ALL_TYPES: [MediaType; 4] = [
-    MediaType::Banner,
-    MediaType::Coverart,
-    MediaType::Icon,
-    MediaType::ShowcaseBackground,
-];
+pub const ALL_TYPES: [MediaType; 4] =
+    [MediaType::Banner, MediaType::Coverart, MediaType::Icon, MediaType::ShowcaseBackground];
 
 #[derive(Debug, Clone, Copy)]
 pub enum MediaSlot {
@@ -104,11 +98,7 @@ const BUILTIN_SGDB_API_KEY: &str = "b0e57477a2e9665d6e1789d72cf0f334";
 
 fn sgdb_api_key() -> String {
     let custom = settings::get().media.sgdb_api_key.trim().to_string();
-    if custom.is_empty() {
-        BUILTIN_SGDB_API_KEY.into()
-    } else {
-        custom
-    }
+    if custom.is_empty() { BUILTIN_SGDB_API_KEY.into() } else { custom }
 }
 
 #[derive(Debug, Deserialize)]
@@ -194,13 +184,7 @@ fn cache_dir() -> PathBuf {
 }
 
 pub fn media_path_in(slot: MediaSlot, game_id: &str, media_type: &MediaType) -> PathBuf {
-    cache_dir().join(format!(
-        "{}_{}{}.{}",
-        game_id,
-        media_type.suffix(),
-        slot.infix(),
-        media_type.extension()
-    ))
+    cache_dir().join(format!("{}_{}{}.{}", game_id, media_type.suffix(), slot.infix(), media_type.extension()))
 }
 
 pub fn media_path(game_id: &str, media_type: &MediaType) -> PathBuf {
@@ -307,12 +291,7 @@ pub fn fetch_for_game(slot: MediaSlot, game: &Game, mut on_asset: impl FnMut(&Me
     }
 }
 
-fn fetch_from_sgdb(
-    slot: MediaSlot,
-    game_id: &str,
-    game_name: &str,
-    mut on_asset: impl FnMut(&MediaType),
-) {
+fn fetch_from_sgdb(slot: MediaSlot, game_id: &str, game_name: &str, mut on_asset: impl FnMut(&MediaType)) {
     let sgdb_id = match sgdb_search(game_name) {
         Ok(Some(id)) => id,
         Ok(None) => {
@@ -371,8 +350,7 @@ fn sgdb_get<T: DeserializeOwned>(url: reqwest::Url) -> Result<T> {
 
     let resp = resp.check()?;
 
-    resp.json::<T>()
-        .with_context(|| format!("parsing sgdb response from {}", url))
+    resp.json::<T>().with_context(|| format!("parsing sgdb response from {}", url))
 }
 
 pub fn sgdb_icon_url(name: &str) -> Result<Option<String>> {
@@ -385,9 +363,7 @@ pub fn sgdb_icon_url(name: &str) -> Result<Option<String>> {
 
 pub fn sgdb_search_games(name: &str) -> Result<Vec<SgdbGame>> {
     let mut url = reqwest::Url::parse(SGDB_BASE).unwrap();
-    url.path_segments_mut()
-        .unwrap()
-        .extend(["search", "autocomplete", name]);
+    url.path_segments_mut().unwrap().extend(["search", "autocomplete", name]);
     let resp: SgdbResponse<Vec<SgdbGame>> = sgdb_get(url)?;
     if !resp.success {
         anyhow::bail!("sgdb search api reported failure for '{}'", name);
@@ -405,13 +381,7 @@ fn sgdb_search(name: &str) -> Result<Option<u64>> {
         return Ok(None);
     };
 
-    tracing::debug!(
-        "sgdb match for '{}' -> '{}' (id {}, verified {})",
-        name,
-        pick.name,
-        pick.id,
-        pick.verified
-    );
+    tracing::debug!("sgdb match for '{}' -> '{}' (id {}, verified {})", name, pick.name, pick.id, pick.verified);
     Ok(Some(pick.id))
 }
 
@@ -425,11 +395,7 @@ fn sgdb_assets(endpoint: &str, game_id: u64, query: &[(&str, &str)]) -> Result<V
     }
     let resp: SgdbResponse<Vec<SgdbAsset>> = sgdb_get(url)?;
     if !resp.success {
-        anyhow::bail!(
-            "sgdb {} api reported failure for game {}",
-            endpoint,
-            game_id
-        );
+        anyhow::bail!("sgdb {} api reported failure for game {}", endpoint, game_id);
     }
     Ok(resp.data.unwrap_or_default())
 }
@@ -459,11 +425,7 @@ fn sgdb_icon_assets(game_id: u64) -> Result<Vec<SgdbAsset>> {
     if !preferred.is_empty() {
         return Ok(preferred);
     }
-    tracing::debug!(
-        "sgdb icons: no {}px asset for game {}, retrying unfiltered",
-        ICON_DIMENSION,
-        game_id
-    );
+    tracing::debug!("sgdb icons: no {}px asset for game {}, retrying unfiltered", ICON_DIMENSION, game_id);
     sgdb_assets(ICON_ENDPOINT, game_id, &[])
 }
 
@@ -485,12 +447,7 @@ fn download_blocking(url: &str, dest: &Path) -> Result<usize> {
     Ok(bytes.len())
 }
 
-pub fn download_into(
-    slot: MediaSlot,
-    game_id: &str,
-    media_type: &MediaType,
-    url: &str,
-) -> Result<usize> {
+pub fn download_into(slot: MediaSlot, game_id: &str, media_type: &MediaType, url: &str) -> Result<usize> {
     fs::create_dir_all(cache_dir()).context("creating media cache dir")?;
     let written = download_blocking(url, &media_path_in(slot, game_id, media_type))?;
     if let MediaType::Icon = media_type {
@@ -509,9 +466,7 @@ fn fetch_from_steam(slot: MediaSlot, appid: &str, mut on_asset: impl FnMut(&Medi
     let mut fetch_first = |media_type: MediaType, urls: &[String]| {
         let fetched = urls.iter().any(|url| {
             download_into(slot, appid, &media_type, url)
-                .inspect_err(|e| {
-                    tracing::warn!("steam {} download failed: {}", media_type.suffix(), e)
-                })
+                .inspect_err(|e| tracing::warn!("steam {} download failed: {}", media_type.suffix(), e))
                 .is_ok()
         });
         if fetched {
@@ -531,9 +486,7 @@ fn fetch_from_steam(slot: MediaSlot, appid: &str, mut on_asset: impl FnMut(&Medi
 
 fn sgdb_steam_icon(appid: &str) -> Result<Option<String>> {
     let mut url = reqwest::Url::parse(SGDB_BASE).unwrap();
-    url.path_segments_mut()
-        .unwrap()
-        .extend(["games", "steam", appid]);
+    url.path_segments_mut().unwrap().extend(["games", "steam", appid]);
     let resp: SgdbResponse<SgdbGame> = sgdb_get(url)?;
     match resp.data {
         Some(game) => sgdb_best_asset(&MediaType::Icon, game.id),
@@ -618,10 +571,7 @@ mod tests {
     #[test]
     fn test_slugify() {
         assert_eq!(slugify("Honkai: Star Rail"), "honkai-star-rail");
-        assert_eq!(
-            slugify("The Witcher 3: Wild Hunt"),
-            "the-witcher-3-wild-hunt"
-        );
+        assert_eq!(slugify("The Witcher 3: Wild Hunt"), "the-witcher-3-wild-hunt");
         assert_eq!(slugify("DOOM"), "doom");
         assert_eq!(slugify("Half-Life 2"), "half-life-2");
         assert_eq!(slugify("  spaces  everywhere  "), "spaces-everywhere");

@@ -40,10 +40,7 @@ impl super::qobject::GameModel {
         self.add_registered(game.register())
     }
 
-    pub(super) fn add_registered(
-        mut self: Pin<&mut Self>,
-        registered: anyhow::Result<Game>,
-    ) -> QString {
+    pub(super) fn add_registered(mut self: Pin<&mut Self>, registered: anyhow::Result<Game>) -> QString {
         let game = match registered {
             Ok(game) => game,
             Err(e) => {

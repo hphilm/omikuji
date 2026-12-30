@@ -53,10 +53,7 @@ impl<'a> Target<'a> {
     }
 
     pub fn module(&self) -> GameModule<'a> {
-        GameModule {
-            target: *self,
-            replies: None,
-        }
+        GameModule { target: *self, replies: None }
     }
 
     pub fn app_id(&self) -> String {
@@ -76,14 +73,13 @@ impl TargetBuf {
     }
 
     pub fn find(manifest_id: &str, edition_id: &str) -> Result<Self> {
-        let manifest = manifest::find(manifest_id)
-            .with_context(|| format!("unknown manifest: {manifest_id}"))?;
+        let manifest = manifest::find(manifest_id).with_context(|| format!("unknown manifest: {manifest_id}"))?;
         Self::new(manifest, edition_id)
     }
 
     pub fn for_app_id(app_id: &str) -> Result<Self> {
-        let (prefix, edition_id) = strategies::split_app_id(app_id)
-            .with_context(|| format!("{app_id} is not a gacha app id"))?;
+        let (prefix, edition_id) =
+            strategies::split_app_id(app_id).with_context(|| format!("{app_id} is not a gacha app id"))?;
         let manifest = manifest::load_all()
             .into_iter()
             .find(|m| m.app_id_prefix == prefix)
@@ -128,9 +124,7 @@ impl GameModule<'_> {
         let Some(installed) = state::read_installed_version(&manifest.id, &edition.id) else {
             return Ok(None);
         };
-        let question = Question::CheckForUpdate {
-            installed: installed.clone(),
-        };
+        let question = Question::CheckForUpdate { installed: installed.clone() };
         let update: Option<Update> = self.ask(question, Some(root)).await?;
         Ok(update.map(|update| UpdateCheck {
             from_version: installed,
@@ -138,17 +132,12 @@ impl GameModule<'_> {
             download_size: update.download_bytes,
             can_diff: update.can_diff,
             delta_supported: update.delta_supported,
-            kind: if update.pre_download {
-                UpdateKind::PreDownload
-            } else {
-                UpdateKind::Required
-            },
+            kind: if update.pre_download { UpdateKind::PreDownload } else { UpdateKind::Required },
         }))
     }
 
     pub async fn launch_params(&self, root: &Path, game_dir: String) -> Result<Effect> {
-        self.ask(Question::LaunchParams { game_dir }, Some(root))
-            .await
+        self.ask(Question::LaunchParams { game_dir }, Some(root)).await
     }
 
     pub fn prefix_changes(&self, root: &Path, user_folder: PathBuf) -> Result<PrefixChanges> {
@@ -177,10 +166,7 @@ impl GameModule<'_> {
     }
 
     pub async fn plan(&self, job: &Job, root: &Path, round: u32) -> Result<Option<Plan>> {
-        let question = Question::Plan {
-            job: job.clone(),
-            round,
-        };
+        let question = Question::Plan { job: job.clone(), round };
         self.ask(question, Some(root)).await
     }
 
@@ -224,14 +210,8 @@ impl GameModule<'_> {
         })
     }
 
-    async fn ask<T: DeserializeOwned + Send + 'static>(
-        &self,
-        question: Question,
-        root: Option<&Path>,
-    ) -> Result<T> {
-        self.caller(root, Some(Handle::current()))?
-            .ask_blocking(question)
-            .await
+    async fn ask<T: DeserializeOwned + Send + 'static>(&self, question: Question, root: Option<&Path>) -> Result<T> {
+        self.caller(root, Some(Handle::current()))?.ask_blocking(question).await
     }
 
     fn ask_here<T: DeserializeOwned>(&self, question: Question, root: Option<&Path>) -> Result<T> {
@@ -247,10 +227,7 @@ struct Caller {
 
 impl Caller {
     fn call(&self, question: Question) -> Call {
-        Call {
-            game: self.game.clone(),
-            question,
-        }
+        Call { game: self.game.clone(), question }
     }
 
     fn ask<T: DeserializeOwned>(&self, question: Question) -> Result<T> {
@@ -259,30 +236,20 @@ impl Caller {
             .with_context(|| format!("module {}", self.host.name()))
     }
 
-    async fn ask_blocking<T: DeserializeOwned + Send + 'static>(
-        self,
-        question: Question,
-    ) -> Result<T> {
+    async fn ask_blocking<T: DeserializeOwned + Send + 'static>(self, question: Question) -> Result<T> {
         task::spawn_blocking(move || self.ask(question)).await?
     }
 }
 
 impl Worker for Caller {
     fn unpack(&self, chunk: &str, packed: Vec<u8>) -> Result<Vec<u8>> {
-        let call = self.call(Question::Unpack {
-            chunk: chunk.to_string(),
-        });
-        self.module
-            .unpack(Arc::new(self.host.clone()), &call, &packed)
+        let call = self.call(Question::Unpack { chunk: chunk.to_string() });
+        self.module.unpack(Arc::new(self.host.clone()), &call, &packed)
     }
 
     fn build(&self, id: &str, files: Files, workshop: Workshop) -> Result<()> {
-        let call = self.call(Question::Build {
-            id: id.to_string(),
-            files,
-        });
-        self.module
-            .build(Arc::new(self.host.clone()), &call, workshop)
+        let call = self.call(Question::Build { id: id.to_string(), files });
+        self.module.build(Arc::new(self.host.clone()), &call, workshop)
     }
 }
 

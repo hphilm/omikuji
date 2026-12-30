@@ -12,10 +12,7 @@ use crate::store::StoreGame;
 
 pub use api::{SteamApi, SteamGame};
 pub use art::StoreArt;
-pub use local::{
-    AppManifest, SteamUser, find_steam_dir, get_active_steamid64, get_installed_games,
-    get_steam_users,
-};
+pub use local::{AppManifest, SteamUser, find_steam_dir, get_active_steamid64, get_installed_games, get_steam_users};
 
 pub fn is_steam_installed() -> bool {
     find_steam_dir().is_some()

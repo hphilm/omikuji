@@ -27,17 +27,12 @@ const MAX_BODY: usize = 64 << 20;
 
 type Loaded = HashMap<PathBuf, (SystemTime, Arc<Module>)>;
 
-static RUNTIME: LazyLock<Result<Runtime, String>> = LazyLock::new(|| {
-    Runtime::new(Limits::default(), Some(&cache_dir().join("wasm"))).map_err(|e| format!("{e:#}"))
-});
+static RUNTIME: LazyLock<Result<Runtime, String>> =
+    LazyLock::new(|| Runtime::new(Limits::default(), Some(&cache_dir().join("wasm"))).map_err(|e| format!("{e:#}")));
 static LOADED: LazyLock<Mutex<Loaded>> = LazyLock::new(Mutex::default);
 
 pub fn module_path(name: &str) -> Result<PathBuf> {
-    if name.is_empty()
-        || !name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
-    {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c)) {
         bail!("'{name}' is not a module name");
     }
     Ok(gachas_dir().join("modules").join(format!("{name}.wasm")))
@@ -127,10 +122,7 @@ impl ModuleHost {
 
 impl Host for ModuleHost {
     fn fetch(&self, request: Request) -> Result<Response> {
-        let runtime = self
-            .runtime
-            .as_ref()
-            .context("this question can't reach the network")?;
+        let runtime = self.runtime.as_ref().context("this question can't reach the network")?;
         runtime.block_on(fetch(request, self.replies.as_ref()))
     }
 
@@ -220,8 +212,7 @@ async fn fetch(request: Request, replies: Option<&ReplyLog>) -> Result<Response>
         HttpMethod::Post => Method::POST,
     };
     sleep(Duration::from_millis(request.wait_ms.min(MAX_WAIT_MS))).await;
-    let unreachable =
-        |e: reqwest::Error| anyhow!(e.without_url()).context(format!("can't reach {address}"));
+    let unreachable = |e: reqwest::Error| anyhow!(e.without_url()).context(format!("can't reach {address}"));
     let mut builder = http::client()
         .request(method, &request.url)
         .timeout(FETCH_TIMEOUT)
@@ -248,11 +239,7 @@ async fn fetch(request: Request, replies: Option<&ReplyLog>) -> Result<Response>
             bail!("{address} sent more than {MAX_BODY} bytes");
         }
     }
-    Ok(Response {
-        status,
-        url: request.url,
-        body,
-    })
+    Ok(Response { status, url: request.url, body })
 }
 
 #[cfg(test)]

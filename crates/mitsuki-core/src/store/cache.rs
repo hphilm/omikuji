@@ -103,9 +103,5 @@ pub fn resolve_image(
     if !path.exists() {
         remove_stale_images(store, app_name, kind, &path);
     }
-    media::fetch_cached_image(
-        &path,
-        &url,
-        format!("{store}_{}", image_stem(app_name, kind)),
-    )
+    media::fetch_cached_image(&path, &url, format!("{store}_{}", image_stem(app_name, kind)))
 }

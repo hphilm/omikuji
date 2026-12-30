@@ -38,11 +38,8 @@ pub fn run_once(game: &Game, wine_exe: &Path, env: &HashMap<String, String>) -> 
         return Ok(());
     }
 
-    let marker = SetupMarker::new(
-        &resolve_prefix(game),
-        &format!("epic-prerequisite-{app_id}"),
-        format!("{path} {args}"),
-    );
+    let marker =
+        SetupMarker::new(&resolve_prefix(game), &format!("epic-prerequisite-{app_id}"), format!("{path} {args}"));
     if marker.is_current() {
         return Ok(());
     }

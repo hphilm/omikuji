@@ -27,11 +27,7 @@ where
     F: FnOnce() -> Fut + Send + 'static,
     Fut: std::future::Future<Output = Result<(u64, u64), String>>,
 {
-    spawn_fetch_ex(request_id, move || async move {
-        fetch()
-            .await
-            .map(|(d, i)| (d, i, String::new(), String::new()))
-    });
+    spawn_fetch_ex(request_id, move || async move { fetch().await.map(|(d, i)| (d, i, String::new(), String::new())) });
 }
 
 pub fn spawn_fetch_ex<F, Fut>(request_id: String, fetch: F)
@@ -90,9 +86,6 @@ where
                 String::new()
             }
         };
-        DETAILS_QUEUE.push(GameDetailsResult {
-            request_id,
-            payload,
-        });
+        DETAILS_QUEUE.push(GameDetailsResult { request_id, payload });
     });
 }

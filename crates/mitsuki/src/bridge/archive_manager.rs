@@ -30,12 +30,7 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[qsignal]
         #[cxx_name = "installStarted"]
-        fn install_started(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            source: QString,
-            tag: QString,
-        );
+        fn install_started(self: Pin<&mut ArchiveManagerBridge>, category: QString, source: QString, tag: QString);
 
         #[qsignal]
         #[cxx_name = "installProgress"]
@@ -70,21 +65,11 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "versionsReady"]
-        fn versions_ready(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            source: QString,
-            json: QString,
-        );
+        fn versions_ready(self: Pin<&mut ArchiveManagerBridge>, category: QString, source: QString, json: QString);
 
         #[qsignal]
         #[cxx_name = "versionsFailed"]
-        fn versions_failed(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            source: QString,
-            error: QString,
-        );
+        fn versions_failed(self: Pin<&mut ArchiveManagerBridge>, category: QString, source: QString, error: QString);
 
         #[qsignal]
         #[cxx_name = "sourcesChanged"]
@@ -92,12 +77,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "advisedRunnerReady"]
-        fn advised_runner_ready(
-            self: Pin<&mut ArchiveManagerBridge>,
-            link: QString,
-            json: QString,
-            error: QString,
-        );
+        fn advised_runner_ready(self: Pin<&mut ArchiveManagerBridge>, link: QString, json: QString, error: QString);
 
         #[qinvokable]
         #[cxx_name = "listSources"]
@@ -105,11 +85,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "listInstalled"]
-        fn list_installed(
-            self: &ArchiveManagerBridge,
-            category: QString,
-            source: QString,
-        ) -> QString;
+        fn list_installed(self: &ArchiveManagerBridge, category: QString, source: QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "fetchVersions"]
@@ -121,11 +97,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "installAdvisedRunner"]
-        fn install_advised_runner(
-            self: Pin<&mut ArchiveManagerBridge>,
-            link: QString,
-            asset_name: QString,
-        );
+        fn install_advised_runner(self: Pin<&mut ArchiveManagerBridge>, link: QString, asset_name: QString);
 
         // release_json is a single ReleaseInfo object (from a previous versionsReady payload).
         // passing it rather than just the tag avoids a second list round-trip to resolve asset_url.
@@ -140,12 +112,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "deleteVersion"]
-        fn delete_version(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            source: QString,
-            tag: QString,
-        );
+        fn delete_version(self: Pin<&mut ArchiveManagerBridge>, category: QString, source: QString, tag: QString);
 
         #[qinvokable]
         #[cxx_name = "normalizeReleasesUrl"]
@@ -153,11 +120,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "addSource"]
-        fn add_source(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            source_json: QString,
-        ) -> QString;
+        fn add_source(self: Pin<&mut ArchiveManagerBridge>, category: QString, source_json: QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "updateSource"]
@@ -170,11 +133,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "removeSource"]
-        fn remove_source(
-            self: Pin<&mut ArchiveManagerBridge>,
-            category: QString,
-            name: QString,
-        ) -> QString;
+        fn remove_source(self: Pin<&mut ArchiveManagerBridge>, category: QString, name: QString) -> QString;
 
         #[qsignal]
         #[cxx_name = "moveToSteamDone"]
@@ -186,11 +145,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "moveToSteamAt"]
-        fn move_to_steam_at(
-            self: Pin<&mut ArchiveManagerBridge>,
-            runner_dir: QString,
-            roots_json: QString,
-        );
+        fn move_to_steam_at(self: Pin<&mut ArchiveManagerBridge>, runner_dir: QString, roots_json: QString);
 
         #[qinvokable]
         #[cxx_name = "installLatest"]
@@ -206,19 +161,11 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "setSteamLinks"]
-        fn set_steam_links(
-            self: &ArchiveManagerBridge,
-            runner_dir: QString,
-            roots_json: QString,
-        ) -> QString;
+        fn set_steam_links(self: &ArchiveManagerBridge, runner_dir: QString, roots_json: QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "setDllPackPrefixInstallVersion"]
-        fn set_dll_pack_prefix_install_version(
-            self: Pin<&mut ArchiveManagerBridge>,
-            source: QString,
-            tag: QString,
-        );
+        fn set_dll_pack_prefix_install_version(self: Pin<&mut ArchiveManagerBridge>, source: QString, tag: QString);
 
         #[qinvokable]
         #[cxx_name = "foundInstalls"]
@@ -226,19 +173,11 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "installedRunnerPath"]
-        fn installed_runner_path(
-            self: &ArchiveManagerBridge,
-            source: QString,
-            name: QString,
-        ) -> QString;
+        fn installed_runner_path(self: &ArchiveManagerBridge, source: QString, name: QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "deleteFoundAt"]
-        fn delete_found_at(
-            self: &ArchiveManagerBridge,
-            category: QString,
-            path: QString,
-        ) -> QString;
+        fn delete_found_at(self: &ArchiveManagerBridge, category: QString, path: QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "drainEvents"]
@@ -264,10 +203,9 @@ async fn resolve_release(link: &str) -> Result<(PinnedRunner, ReleaseInfo), Stri
             let release = pinned.release().await.map_err(|e| format!("{e:#}"))?;
             Ok((pinned, release))
         }
-        AdvisedRunner::Latest(source) => Err(format!(
-            "{} follows the latest release and installs at launch",
-            source.name
-        )),
+        AdvisedRunner::Latest(source) => {
+            Err(format!("{} follows the latest release and installs at launch", source.name))
+        }
     }
 }
 
@@ -283,11 +221,7 @@ async fn advised_json(link: &str) -> Result<serde_json::Value, String> {
         AdvisedRunner::Pinned(pinned) => pinned,
     };
     let release = pinned.release().await.map_err(|e| format!("{e:#}"))?;
-    let stems: Vec<String> = release
-        .assets
-        .iter()
-        .map(|a| archive::stem(&a.name).to_string())
-        .collect();
+    let stems: Vec<String> = release.assets.iter().map(|a| archive::stem(&a.name).to_string()).collect();
     Ok(serde_json::json!({
         "tag": release.tag,
         "assets": release.assets,
@@ -302,11 +236,7 @@ fn sources_to_json(sources: &[ArchiveSource]) -> String {
 
 impl qobject::ArchiveManagerBridge {
     fn list_sources(&self, category: QString) -> QString {
-        let sources = category
-            .to_string()
-            .parse()
-            .map(SourceCategory::sources)
-            .unwrap_or_default();
+        let sources = category.to_string().parse().map(SourceCategory::sources).unwrap_or_default();
         QString::from(&sources_to_json(&sources))
     }
 
@@ -330,29 +260,17 @@ impl qobject::ArchiveManagerBridge {
             return;
         };
         let qt_thread = self.as_mut().qt_thread();
-        let fetch = move || async move {
-            archive_source::fetch_versions(&src)
-                .await
-                .map_err(|e| format!("{e:#}"))
-        };
+        let fetch = move || async move { archive_source::fetch_versions(&src).await.map_err(|e| format!("{e:#}")) };
         background::spawn(fetch, move |result| {
-            let _ = qt_thread.queue(move |mut this: Pin<&mut qobject::ArchiveManagerBridge>| {
-                match result {
-                    Ok(list) => {
-                        let json = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
-                        this.as_mut().versions_ready(
-                            QString::from(&cat),
-                            QString::from(&name),
-                            QString::from(&json),
-                        );
-                    }
-                    Err(e) => {
-                        this.as_mut().versions_failed(
-                            QString::from(&cat),
-                            QString::from(&name),
-                            QString::from(&e),
-                        );
-                    }
+            let _ = qt_thread.queue(move |mut this: Pin<&mut qobject::ArchiveManagerBridge>| match result {
+                Ok(list) => {
+                    let json = serde_json::to_string(&list).unwrap_or_else(|_| "[]".into());
+                    this.as_mut()
+                        .versions_ready(QString::from(&cat), QString::from(&name), QString::from(&json));
+                }
+                Err(e) => {
+                    this.as_mut()
+                        .versions_failed(QString::from(&cat), QString::from(&name), QString::from(&e));
                 }
             });
         });
@@ -369,11 +287,7 @@ impl qobject::ArchiveManagerBridge {
                 Err(e) => (String::new(), e),
             };
             let _ = qt.queue(move |bridge| {
-                bridge.advised_runner_ready(
-                    QString::from(&link_s),
-                    QString::from(&json),
-                    QString::from(&error),
-                );
+                bridge.advised_runner_ready(QString::from(&link_s), QString::from(&json), QString::from(&error));
             });
         });
     }
@@ -409,12 +323,7 @@ impl qobject::ArchiveManagerBridge {
         });
     }
 
-    fn install_version(
-        mut self: Pin<&mut Self>,
-        category: QString,
-        source: QString,
-        release_json: QString,
-    ) {
+    fn install_version(mut self: Pin<&mut Self>, category: QString, source: QString, release_json: QString) {
         let cat = category.to_string();
         let name = source.to_string();
         let Some((category, src)) = lookup(&cat, &name) else {
@@ -439,12 +348,8 @@ impl qobject::ArchiveManagerBridge {
             }
         };
 
-        let install = move || async move {
-            category
-                .install_version(&src, &release)
-                .await
-                .map_err(|e| format!("{e:#}"))
-        };
+        let install =
+            move || async move { category.install_version(&src, &release).await.map_err(|e| format!("{e:#}")) };
         background::spawn(install, |result| {
             if let Err(e) = result {
                 tracing::error!("install failed: {e}");
@@ -492,30 +397,19 @@ impl qobject::ArchiveManagerBridge {
             Ok(s) => s,
             Err(e) => return QString::from(&format!("source parse: {}", e)),
         };
-        self.edit_sources(&category, |category| {
-            components_config::add_source(category, source)
-        })
+        self.edit_sources(&category, |category| components_config::add_source(category, source))
     }
 
-    fn update_source(
-        self: Pin<&mut Self>,
-        category: QString,
-        name: QString,
-        source_json: QString,
-    ) -> QString {
+    fn update_source(self: Pin<&mut Self>, category: QString, name: QString, source_json: QString) -> QString {
         let source: ArchiveSource = match serde_json::from_str(&source_json.to_string()) {
             Ok(s) => s,
             Err(e) => return QString::from(&format!("source parse: {}", e)),
         };
-        self.edit_sources(&category, |category| {
-            components_config::update_source(category, &name.to_string(), source)
-        })
+        self.edit_sources(&category, |category| components_config::update_source(category, &name.to_string(), source))
     }
 
     fn remove_source(self: Pin<&mut Self>, category: QString, name: QString) -> QString {
-        self.edit_sources(&category, |category| {
-            components_config::remove_source(category, &name.to_string())
-        })
+        self.edit_sources(&category, |category| components_config::remove_source(category, &name.to_string()))
     }
 
     fn list_steam_roots(&self) -> QString {
@@ -541,11 +435,7 @@ impl qobject::ArchiveManagerBridge {
             return;
         };
         let qt_thread = self.as_mut().qt_thread();
-        let install = move || async move {
-            runners::ensure_latest(&src)
-                .await
-                .map_err(|e| format!("{e:#}"))
-        };
+        let install = move || async move { runners::ensure_latest(&src).await.map_err(|e| format!("{e:#}")) };
         background::spawn(install, move |result| {
             let Err(err) = result else {
                 return;
@@ -572,12 +462,11 @@ impl qobject::ArchiveManagerBridge {
 
     fn set_steam_links(&self, runner_dir: QString, roots_json: QString) -> QString {
         let dir = std::path::PathBuf::from(runner_dir.to_string());
-        let roots: Vec<std::path::PathBuf> =
-            serde_json::from_str::<Vec<String>>(&roots_json.to_string())
-                .unwrap_or_default()
-                .into_iter()
-                .map(std::path::PathBuf::from)
-                .collect();
+        let roots: Vec<std::path::PathBuf> = serde_json::from_str::<Vec<String>>(&roots_json.to_string())
+            .unwrap_or_default()
+            .into_iter()
+            .map(std::path::PathBuf::from)
+            .collect();
         match runners::set_steam_links(&dir, &roots) {
             Ok(()) => QString::from(""),
             Err(e) => QString::from(&format!("{:#}", e)),
@@ -586,17 +475,12 @@ impl qobject::ArchiveManagerBridge {
 
     fn move_to_steam_at(mut self: Pin<&mut Self>, runner_dir: QString, roots_json: QString) {
         let dir = std::path::PathBuf::from(runner_dir.to_string());
-        let name = dir
-            .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or("")
-            .to_string();
-        let roots: Vec<std::path::PathBuf> =
-            serde_json::from_str::<Vec<String>>(&roots_json.to_string())
-                .unwrap_or_default()
-                .into_iter()
-                .map(std::path::PathBuf::from)
-                .collect();
+        let name = dir.file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
+        let roots: Vec<std::path::PathBuf> = serde_json::from_str::<Vec<String>>(&roots_json.to_string())
+            .unwrap_or_default()
+            .into_iter()
+            .map(std::path::PathBuf::from)
+            .collect();
         let qt_thread = self.as_mut().qt_thread();
         thread::spawn(move || {
             let err = runners::move_to_steam_dir(&dir, &roots)
@@ -604,8 +488,7 @@ impl qobject::ArchiveManagerBridge {
                 .map(|e| format!("{:#}", e))
                 .unwrap_or_default();
             let _ = qt_thread.queue(move |mut this: Pin<&mut qobject::ArchiveManagerBridge>| {
-                this.as_mut()
-                    .move_to_steam_done(QString::from(&name), QString::from(&err));
+                this.as_mut().move_to_steam_done(QString::from(&name), QString::from(&err));
             });
         });
     }
@@ -631,11 +514,7 @@ impl qobject::ArchiveManagerBridge {
             return QString::from("");
         };
         let path = runners::source_root(&src).join(name.to_string());
-        if path.is_dir() {
-            path_qstring(&path)
-        } else {
-            QString::from("")
-        }
+        if path.is_dir() { path_qstring(&path) } else { QString::from("") }
     }
 
     fn delete_found_at(&self, category: QString, path: QString) -> QString {
@@ -653,24 +532,14 @@ impl qobject::ArchiveManagerBridge {
     fn drain_events(mut self: Pin<&mut Self>) {
         for ev in archive_source::drain_events() {
             match ev {
-                archive_source::ArchiveEvent::Started {
-                    channel,
-                    source,
-                    tag,
-                } => {
+                archive_source::ArchiveEvent::Started { channel, source, tag } => {
                     self.as_mut().install_started(
                         QString::from(channel.as_str()),
                         QString::from(&source),
                         QString::from(&tag),
                     );
                 }
-                archive_source::ArchiveEvent::Progress {
-                    channel,
-                    source,
-                    tag,
-                    phase,
-                    percent,
-                } => {
+                archive_source::ArchiveEvent::Progress { channel, source, tag, phase, percent } => {
                     self.as_mut().install_progress(
                         QString::from(channel.as_str()),
                         QString::from(&source),
@@ -679,12 +548,7 @@ impl qobject::ArchiveManagerBridge {
                         percent,
                     );
                 }
-                archive_source::ArchiveEvent::Completed {
-                    channel,
-                    source,
-                    tag,
-                    install_dir,
-                } => {
+                archive_source::ArchiveEvent::Completed { channel, source, tag, install_dir } => {
                     self.as_mut().install_completed(
                         QString::from(channel.as_str()),
                         QString::from(&source),
@@ -692,12 +556,7 @@ impl qobject::ArchiveManagerBridge {
                         QString::from(&install_dir),
                     );
                 }
-                archive_source::ArchiveEvent::Failed {
-                    channel,
-                    source,
-                    tag,
-                    error,
-                } => {
+                archive_source::ArchiveEvent::Failed { channel, source, tag, error } => {
                     self.as_mut().install_failed(
                         QString::from(channel.as_str()),
                         QString::from(&source),

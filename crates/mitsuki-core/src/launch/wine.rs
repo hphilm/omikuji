@@ -20,10 +20,7 @@ pub enum WineVariant {
 }
 
 fn looks_like_proton(s: &str) -> bool {
-    s.starts_with("GE-Proton")
-        || s.starts_with("Proton")
-        || s.starts_with("dwproton")
-        || s.starts_with("proton")
+    s.starts_with("GE-Proton") || s.starts_with("Proton") || s.starts_with("dwproton") || s.starts_with("proton")
 } // quite useless might remove one day
 
 impl WineVariant {
@@ -34,9 +31,7 @@ impl WineVariant {
         match runners::runner_dir(version) {
             Some(dir) if runners::is_proton_dir(&dir) => WineVariant::Proton,
             Some(_) => WineVariant::Runner,
-            None if looks_like_proton(version.strip_prefix("steam:").unwrap_or(version)) => {
-                WineVariant::Proton
-            }
+            None if looks_like_proton(version.strip_prefix("steam:").unwrap_or(version)) => WineVariant::Proton,
             None => WineVariant::Runner,
         }
     }
@@ -59,11 +54,7 @@ impl ProtonVerb {
     }
 
     pub fn for_prefix(prefix: &std::path::Path, busy: Self) -> Self {
-        if super::prefix::wineserver_alive(prefix) {
-            busy
-        } else {
-            Self::WaitForExitAndRun
-        }
+        if super::prefix::wineserver_alive(prefix) { busy } else { Self::WaitForExitAndRun }
     }
 }
 
@@ -88,11 +79,8 @@ pub fn resolve_wine_exe(variant: WineVariant, version: &str) -> Result<PathBuf> 
             .filter(|p| p.exists())
             .ok_or_else(|| runner_missing(version)),
         WineVariant::Proton => {
-            let umu_run = find_umu_run().ok_or_else(|| {
-                anyhow::Error::new(ComponentMissing {
-                    name: "umu-run".to_string(),
-                })
-            })?;
+            let umu_run =
+                find_umu_run().ok_or_else(|| anyhow::Error::new(ComponentMissing { name: "umu-run".to_string() }))?;
 
             let has_files = runners::installed_runner_dir(version)
                 .map(|d| d.join("files").exists())
@@ -126,20 +114,12 @@ fn resolve_steam_runner(version: &str) -> Result<PathBuf> {
         return Err(runner_missing(version));
     }
     steam_local::find_proton_install(version).ok_or_else(|| runner_missing(version))?;
-    find_umu_run().ok_or_else(|| {
-        anyhow::Error::new(ComponentMissing {
-            name: "umu-run".to_string(),
-        })
-    })
+    find_umu_run().ok_or_else(|| anyhow::Error::new(ComponentMissing { name: "umu-run".to_string() }))
 }
 
 pub fn umu_system_path() -> Option<PathBuf> {
-    const SYSTEM_PATHS: &[&str] = &[
-        "/app/share/umu/umu-run",
-        "/usr/share/umu/umu-run",
-        "/usr/local/share/umu/umu-run",
-        "/opt/umu/umu-run",
-    ];
+    const SYSTEM_PATHS: &[&str] =
+        &["/app/share/umu/umu-run", "/usr/share/umu/umu-run", "/usr/local/share/umu/umu-run", "/opt/umu/umu-run"];
     find_executable_in_paths(&["umu-run", "umu_run.py"], SYSTEM_PATHS)
 }
 
@@ -155,18 +135,9 @@ mod tests {
     fn test_wine_variant_from_version() {
         assert_eq!(WineVariant::from_version(""), WineVariant::System);
         assert_eq!(WineVariant::from_version("system"), WineVariant::System);
-        assert_eq!(
-            WineVariant::from_version("wine-ge-9-5"),
-            WineVariant::Runner
-        );
+        assert_eq!(WineVariant::from_version("wine-ge-9-5"), WineVariant::Runner);
         assert_eq!(WineVariant::from_version("lutris-7.2"), WineVariant::Runner);
-        assert_eq!(
-            WineVariant::from_version("GE-Proton10-34"),
-            WineVariant::Proton
-        );
-        assert_eq!(
-            WineVariant::from_version("Proton-9-0-4"),
-            WineVariant::Proton
-        );
+        assert_eq!(WineVariant::from_version("GE-Proton10-34"), WineVariant::Proton);
+        assert_eq!(WineVariant::from_version("Proton-9-0-4"), WineVariant::Proton);
     }
 }

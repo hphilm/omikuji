@@ -22,11 +22,7 @@ pub fn prefix_path_for(game: &Game) -> PathBuf {
 
     // layout: prefixes/{slug}-{id}. if the name slugifies to nothing (e.g. non-ascii title) fall back to just the id so the dir is unique.
     let slug = game.slug();
-    let folder = if slug.is_empty() {
-        game.metadata.id.clone()
-    } else {
-        format!("{}-{}", slug, game.metadata.id)
-    };
+    let folder = if slug.is_empty() { game.metadata.id.clone() } else { format!("{}-{}", slug, game.metadata.id) };
     dir.join(folder)
 }
 
@@ -51,10 +47,7 @@ fn server_lock_paths(prefix: &Path) -> Vec<PathBuf> {
     [prefix.to_path_buf(), prefix.join("pfx")]
         .iter()
         .filter_map(|dir| dir.metadata().ok())
-        .map(|meta| {
-            base.join(format!("server-{:x}-{:x}", meta.dev(), meta.ino()))
-                .join("lock")
-        })
+        .map(|meta| base.join(format!("server-{:x}-{:x}", meta.dev(), meta.ino())).join("lock"))
         .collect()
 }
 
@@ -84,11 +77,7 @@ pub fn resolve_prefix(game: &Game) -> PathBuf {
     prefix
 }
 
-pub fn prepare_epic_prefix(
-    game: &Game,
-    wine_exe: &Path,
-    env: &HashMap<String, String>,
-) -> Result<()> {
+pub fn prepare_epic_prefix(game: &Game, wine_exe: &Path, env: &HashMap<String, String>) -> Result<()> {
     let prefix = resolve_prefix(game);
 
     // spoof the epic launcher registry key so games that check for it dont bail early
@@ -98,12 +87,7 @@ pub fn prepare_epic_prefix(
             env,
             WineVariant::from_version(&game.wine.version),
             Some(ProtonVerb::WaitForExitAndRun),
-            [
-                "reg",
-                "add",
-                &format!("HKEY_CLASSES_ROOT\\{EPIC_PROTOCOL}"),
-                "/f",
-            ],
+            ["reg", "add", &format!("HKEY_CLASSES_ROOT\\{EPIC_PROTOCOL}"), "/f"],
         );
         cmd.stdout(Stdio::null());
         cmd.stderr(Stdio::null());

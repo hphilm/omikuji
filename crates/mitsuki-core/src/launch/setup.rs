@@ -67,10 +67,7 @@ pub(super) fn set_up_wine(game: &Game, config: &ResolvedLaunch) {
         tracing::warn!("runner dll sync failed: {} (launching anyway)", e);
     }
 
-    if runners::proton_monkey_patch::VARS
-        .iter()
-        .any(|var| env.contains_key(*var))
-    {
+    if runners::proton_monkey_patch::VARS.iter().any(|var| env.contains_key(*var)) {
         runners::proton_monkey_patch::ensure_installed(&runner_dir);
     }
 }

@@ -49,8 +49,7 @@ impl SaveFolder {
     }
 
     fn record_path(&self) -> PathBuf {
-        self.state_dir
-            .join(fs_util::sanitize_rel(&format!("{}.json", self.name)))
+        self.state_dir.join(fs_util::sanitize_rel(&format!("{}.json", self.name)))
     }
 
     pub fn synced(&self) -> Option<Synced> {
@@ -63,11 +62,7 @@ impl SaveFolder {
     pub fn record(&self, local: Option<i64>, cloud: i64) -> Result<()> {
         let path = self.record_path();
         fs_util::create_parent(&path)?;
-        let synced = Synced {
-            folder: self.path.clone(),
-            local,
-            cloud,
-        };
+        let synced = Synced { folder: self.path.clone(), local, cloud };
         fs_util::write_atomic(&path, serde_json::to_vec(&synced)?)?;
         Ok(())
     }
@@ -103,10 +98,7 @@ impl SaveFolder {
             return Ok(None);
         }
         let stamp = Local::now().format("%Y-%m-%d_%H-%M-%S").to_string();
-        let backup = self
-            .state_dir
-            .join(stamp)
-            .join(fs_util::sanitize_rel(&self.name));
+        let backup = self.state_dir.join(stamp).join(fs_util::sanitize_rel(&self.name));
         copy_with_dates(&self.path, &backup)?;
         Ok(Some(backup))
     }

@@ -5,8 +5,7 @@
 
 use cxx_qt::{CxxQtThread, Threading};
 use mitsuki_core::app_settings::{
-    AppSettings, CategoryEntry, DisplaySettings, KvSet, LogRule, app_settings_path,
-    theme_settings_path,
+    AppSettings, CategoryEntry, DisplaySettings, KvSet, LogRule, app_settings_path, theme_settings_path,
 };
 use mitsuki_core::fs_watcher::FileWatcher;
 use mitsuki_core::launch::set_theme_colors;
@@ -36,8 +35,7 @@ pub fn set_console_locked(locked: bool) {
 impl qobject::AppSettingsBridge {
     fn persist(mut self: Pin<&mut Self>) {
         // 600ms covers the 150ms debounce plus qt_thread hop slack
-        self.as_mut().rust_mut().get_mut().suppress_reload_until =
-            Some(Instant::now() + Duration::from_millis(600));
+        self.as_mut().rust_mut().get_mut().suppress_reload_until = Some(Instant::now() + Duration::from_millis(600));
         if let Err(e) = self.snapshot().save() {
             tracing::error!("save failed: {}", e);
         }
@@ -49,25 +47,20 @@ impl qobject::AppSettingsBridge {
     }
 
     fn apply_showcase_zoom(mut self: Pin<&mut Self>, value: f64) {
-        self.as_mut()
-            .set_showcase_zoom(value.clamp(ZOOM_MIN, ZOOM_MAX));
+        self.as_mut().set_showcase_zoom(value.clamp(ZOOM_MIN, ZOOM_MAX));
         self.persist();
     }
 
     fn apply_console_zoom(mut self: Pin<&mut Self>, value: f64) {
-        self.as_mut()
-            .set_console_zoom(value.clamp(ZOOM_MIN, ZOOM_MAX));
+        self.as_mut().set_console_zoom(value.clamp(ZOOM_MIN, ZOOM_MAX));
         self.persist();
     }
 
     fn apply_card_flow(mut self: Pin<&mut Self>, value: &cxx_qt_lib::QString) {
         let v = value.to_string();
         let allowed = matches!(v.as_str(), "left" | "center" | "right");
-        let final_v = if allowed {
-            value.clone()
-        } else {
-            cxx_qt_lib::QString::from(&DisplaySettings::default().card_flow)
-        };
+        let final_v =
+            if allowed { value.clone() } else { cxx_qt_lib::QString::from(&DisplaySettings::default().card_flow) };
         self.as_mut().set_card_flow(final_v);
         self.persist();
     }
@@ -75,11 +68,7 @@ impl qobject::AppSettingsBridge {
     fn apply_card_sort(mut self: Pin<&mut Self>, value: &cxx_qt_lib::QString) {
         let v = value.to_string();
         let allowed = matches!(v.as_str(), "default" | "a-z" | "z-a" | "custom");
-        let final_v = if allowed {
-            value.clone()
-        } else {
-            cxx_qt_lib::QString::from("default")
-        };
+        let final_v = if allowed { value.clone() } else { cxx_qt_lib::QString::from("default") };
         self.as_mut().set_card_sort(final_v);
         self.persist();
     }
@@ -118,11 +107,7 @@ impl qobject::AppSettingsBridge {
     }
 
     fn apply_effective_font(self: Pin<&mut Self>) {
-        let family = if self.follow_system_font {
-            String::new()
-        } else {
-            self.font_family.to_string()
-        };
+        let family = if self.follow_system_font { String::new() } else { self.font_family.to_string() };
         if let Ok(c) = std::ffi::CString::new(family) {
             unsafe { mitsuki_set_app_font(c.as_ptr()) }
         }
@@ -134,11 +119,7 @@ impl qobject::AppSettingsBridge {
         cxx_qt_lib::QString::from(&val)
     }
 
-    fn set_color_override(
-        mut self: Pin<&mut Self>,
-        token: &cxx_qt_lib::QString,
-        hex: &cxx_qt_lib::QString,
-    ) {
+    fn set_color_override(mut self: Pin<&mut Self>, token: &cxx_qt_lib::QString, hex: &cxx_qt_lib::QString) {
         let key = token.to_string();
         let val = hex.to_string();
         let map = &mut self.as_mut().rust_mut().get_mut().color_overrides;
@@ -152,8 +133,7 @@ impl qobject::AppSettingsBridge {
     }
 
     fn overrides_json(&self) -> cxx_qt_lib::QString {
-        let json =
-            serde_json::to_string(&self.color_overrides).unwrap_or_else(|_| "{}".to_string());
+        let json = serde_json::to_string(&self.color_overrides).unwrap_or_else(|_| "{}".to_string());
         cxx_qt_lib::QString::from(&json)
     }
 
@@ -171,9 +151,7 @@ impl qobject::AppSettingsBridge {
         if ptr.is_null() {
             return cxx_qt_lib::QString::from("[]");
         }
-        let json = unsafe { std::ffi::CStr::from_ptr(ptr) }
-            .to_string_lossy()
-            .into_owned();
+        let json = unsafe { std::ffi::CStr::from_ptr(ptr) }.to_string_lossy().into_owned();
         cxx_qt_lib::QString::from(&json)
     }
 
@@ -201,8 +179,7 @@ impl qobject::AppSettingsBridge {
             .into_iter()
             .filter_map(|path| {
                 let qt_thread = qt_thread.clone();
-                match FileWatcher::watch(path.clone(), move || reload_unless_suppressed(&qt_thread))
-                {
+                match FileWatcher::watch(path.clone(), move || reload_unless_suppressed(&qt_thread)) {
                     Ok(w) => {
                         tracing::debug!("watching {} via notify", path.display());
                         Some(w)

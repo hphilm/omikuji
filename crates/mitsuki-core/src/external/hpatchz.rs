@@ -10,10 +10,7 @@ pub fn binary_path() -> Result<PathBuf> {
     if !p.exists() {
         return Err(Error::new(
             ErrorKind::NotFound,
-            format!(
-                "hpatchz not found at {}, install it from Settings > Components",
-                p.display()
-            ),
+            format!("hpatchz not found at {}, install it from Settings > Components", p.display()),
         ));
     }
     Ok(p)

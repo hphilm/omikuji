@@ -50,8 +50,7 @@ impl Write for &SessionLog {
         }
         (&self.file).write_all(buf)?;
         if before + len >= MAX_BYTES {
-            (&self.file)
-                .write_all(b"log size cap reached, the rest of this session is not written\n")?;
+            (&self.file).write_all(b"log size cap reached, the rest of this session is not written\n")?;
         }
         Ok(buf.len())
     }
@@ -80,9 +79,7 @@ impl<'a> MakeWriter<'a> for SessionWriter {
 pub fn init() {
     let stderr_filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("warn"))
-        .and(filter_fn(|meta| {
-            !matches!(meta.target(), QT_TARGET | PANIC_TARGET)
-        }));
+        .and(filter_fn(|meta| !matches!(meta.target(), QT_TARGET | PANIC_TARGET)));
     let file_filter = Targets::new()
         .with_target("mitsuki", Level::DEBUG)
         .with_target("mitsuki_core", Level::DEBUG)
@@ -91,11 +88,7 @@ pub fn init() {
         .with_default(Level::WARN);
 
     tracing_subscriber::registry()
-        .with(
-            fmt::layer()
-                .event_format(ShortTarget)
-                .with_filter(stderr_filter),
-        )
+        .with(fmt::layer().event_format(ShortTarget).with_filter(stderr_filter))
         .with(
             fmt::layer()
                 .event_format(ShortTarget)
@@ -132,11 +125,7 @@ pub fn start_session() {
 
     install_panic_hook();
     unsafe { mitsuki_install_qt_log() };
-    tracing::info!(
-        "mitsuki {} session log at {}",
-        env!("CARGO_PKG_VERSION"),
-        path.display()
-    );
+    tracing::info!("mitsuki {} session log at {}", env!("CARGO_PKG_VERSION"), path.display());
     std::thread::spawn(|| tracing::info!("system:\n{}", system_report()));
 }
 
@@ -165,11 +154,7 @@ fn c_text<'a>(ptr: *const c_char) -> Cow<'a, str> {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn mitsuki_qt_log_message(
-    level: c_int,
-    category: *const c_char,
-    message: *const c_char,
-) {
+pub extern "C" fn mitsuki_qt_log_message(level: c_int, category: *const c_char, message: *const c_char) {
     let category = c_text(category);
     let message = c_text(message);
     match level {

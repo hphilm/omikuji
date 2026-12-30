@@ -43,9 +43,7 @@ pub async fn ensure_all_fetched() -> Result<u32> {
 }
 
 pub fn wait_for_refresh() {
-    let waited = background::block_on(|| async {
-        timeout(REFRESH_WAIT, LAST_FETCHED.lock()).await.map(drop)
-    });
+    let waited = background::block_on(|| async { timeout(REFRESH_WAIT, LAST_FETCHED.lock()).await.map(drop) });
     match waited {
         Ok(Ok(())) => {}
         Ok(Err(_)) => tracing::warn!("gacha refresh took too long to wait for"),
@@ -73,10 +71,7 @@ async fn fetch_all() -> Result<u32> {
 
     let wanted: HashSet<&String> = manifests.iter().flat_map(|m| &m.modules).collect();
     let stored: HashSet<&String> = stream::iter(wanted.iter().copied())
-        .map(|module| {
-            fetch_module(client, &base, module)
-                .map(move |fetched| logged(module, fetched).map(|()| module))
-        })
+        .map(|module| fetch_module(client, &base, module).map(move |fetched| logged(module, fetched).map(|()| module)))
         .buffer_unordered(PARALLEL_FETCHES)
         .filter_map(future::ready)
         .collect()
@@ -84,9 +79,7 @@ async fn fetch_all() -> Result<u32> {
 
     let saved: HashSet<&String> = manifests
         .iter()
-        .filter_map(|manifest| {
-            logged(&manifest.game, manifest.save(&stored)).map(|()| &manifest.game)
-        })
+        .filter_map(|manifest| logged(&manifest.game, manifest.save(&stored)).map(|()| &manifest.game))
         .collect();
 
     let failed: Vec<String> = index
@@ -94,28 +87,18 @@ async fn fetch_all() -> Result<u32> {
         .iter()
         .filter(|game| !saved.contains(game))
         .cloned()
-        .chain(
-            wanted
-                .difference(&stored)
-                .map(|name| format!("{name}.wasm")),
-        )
+        .chain(wanted.difference(&stored).map(|name| format!("{name}.wasm")))
         .collect();
     if failed.is_empty() {
         tracing::info!("gacha assets: {}", index.commit);
     } else {
-        tracing::warn!(
-            "gacha assets: {} (failed: {})",
-            index.commit,
-            failed.join(", ")
-        );
+        tracing::warn!("gacha assets: {} (failed: {})", index.commit, failed.join(", "));
     }
     Ok(saved.len() as u32)
 }
 
 fn logged<T>(name: &str, result: Result<T>) -> Option<T> {
-    result
-        .inspect_err(|e| tracing::error!("{name}: {e:#}"))
-        .ok()
+    result.inspect_err(|e| tracing::error!("{name}: {e:#}")).ok()
 }
 
 struct FetchedManifest {
@@ -142,8 +125,7 @@ async fn get_text(client: &Client, url: &str) -> Result<String> {
 async fn fetch_index(client: &Client, root: &str) -> Result<GachaIndex> {
     let url = http::join_url(root, index::FILE);
     let body = get_text(client, &url).await?;
-    let index =
-        GachaIndex::parse(&body).with_context(|| format!("invalid gacha index from {url}"))?;
+    let index = GachaIndex::parse(&body).with_context(|| format!("invalid gacha index from {url}"))?;
     if let Err(e) = index::save(&body) {
         tracing::warn!("couldn't save the gacha index: {e:#}");
     }
@@ -155,8 +137,7 @@ async fn fetch_manifest(client: &Client, base: &str, game: &str) -> Result<Fetch
     let body = get_text(client, &url).await?;
 
     // validate before writing; dont drop broken manifests next to good ones pleaseee
-    let manifest =
-        GachaManifest::parse(&body).with_context(|| format!("invalid manifest from {url}"))?;
+    let manifest = GachaManifest::parse(&body).with_context(|| format!("invalid manifest from {url}"))?;
     for (field, editions) in manifest::unknown_fields(&body)? {
         tracing::warn!("{game}: unknown field `{field}` in {}", editions.join(", "));
     }

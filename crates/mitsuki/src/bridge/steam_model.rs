@@ -76,12 +76,7 @@ impl qobject::SteamModel {
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
-        store_rows::role_data(
-            &self.rust().games,
-            &self.rust().library_ids,
-            index.row(),
-            role,
-        )
+        store_rows::role_data(&self.rust().games, &self.rust().library_ids, index.row(), role)
     }
 
     pub fn refresh(mut self: Pin<&mut Self>) {
@@ -92,14 +87,10 @@ impl qobject::SteamModel {
         let qt_thread = self.as_mut().qt_thread();
 
         tokio::spawn(async move {
-            let (games, ids) = tokio::task::spawn_blocking(|| {
-                (
-                    steam::store_games(),
-                    Library::game_ids_by_app_id(SourceKind::Steam),
-                )
-            })
-            .await
-            .unwrap_or_default();
+            let (games, ids) =
+                tokio::task::spawn_blocking(|| (steam::store_games(), Library::game_ids_by_app_id(SourceKind::Steam)))
+                    .await
+                    .unwrap_or_default();
 
             let _ = qt_thread.queue(move |mut obj: Pin<&mut qobject::SteamModel>| {
                 if obj.rust().games != games || obj.rust().library_ids != ids {

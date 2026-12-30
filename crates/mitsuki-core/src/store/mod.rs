@@ -36,10 +36,7 @@ pub fn full_banner(source: &str, app_id: &str) -> Option<String> {
 }
 
 fn cached_banner(games: Vec<StoreGame>, app_id: &str) -> Option<String> {
-    games
-        .into_iter()
-        .find(|g| g.app_name == app_id)
-        .and_then(|g| g.banner)
+    games.into_iter().find(|g| g.app_name == app_id).and_then(|g| g.banner)
 }
 
 fn login_code<'a>(pasted: &'a str, param: &str) -> &'a str {

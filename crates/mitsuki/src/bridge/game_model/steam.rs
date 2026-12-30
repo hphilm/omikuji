@@ -64,8 +64,7 @@ impl super::qobject::GameModel {
                 let mut updated = 0;
                 for id in &steam_ids {
                     if let Some(&entry) = steam_data.get(id) {
-                        obj.as_mut()
-                            .update_game(id, |g| steam::apply_playtime(g, entry));
+                        obj.as_mut().update_game(id, |g| steam::apply_playtime(g, entry));
                         updated += 1;
                     }
                 }

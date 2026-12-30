@@ -4,9 +4,7 @@ use std::path::{Path, PathBuf};
 
 use super::art;
 use super::manifest::{GachaManifest, LaunchEffect};
-use super::module::{
-    Abilities, FolderChanges, Pack, PackFiles, PackKind, PackSet, Target, TargetBuf,
-};
+use super::module::{Abilities, FolderChanges, Pack, PackFiles, PackKind, PackSet, Target, TargetBuf};
 use super::plan::{self, scratch::Scratch};
 use super::state;
 use crate::background;
@@ -120,11 +118,7 @@ fn disk_bytes(root: &Path, paths: &[String]) -> u64 {
     let paths: Vec<PathBuf> = paths.iter().map(|path| sanitize_rel(path)).collect();
     paths
         .iter()
-        .filter(|path| {
-            !paths
-                .iter()
-                .any(|outer| outer != *path && path.starts_with(outer))
-        })
+        .filter(|path| !paths.iter().any(|outer| outer != *path && path.starts_with(outer)))
         .map(|path| {
             let path = root.join(path);
             match fs_err::metadata(&path) {
@@ -150,9 +144,7 @@ pub fn install_root_for(app_id: &str, exe: &Path) -> Option<PathBuf> {
     if rel.as_os_str().is_empty() || !exe.ends_with(rel) {
         return None;
     }
-    exe.ancestors()
-        .nth(rel.components().count())
-        .map(Path::to_path_buf)
+    exe.ancestors().nth(rel.components().count()).map(Path::to_path_buf)
 }
 
 pub fn build_install_request(
@@ -189,14 +181,7 @@ pub fn detect_edition(manifest: &GachaManifest, install_path: &Path) -> Option<S
         .editions
         .iter()
         .filter_map(|edition| Target::new(manifest, &edition.id).ok())
-        .find(|target| {
-            quiet(
-                "edition check",
-                *target,
-                target.module().owns_install(install_path),
-            )
-            .unwrap_or(false)
-        })
+        .find(|target| quiet("edition check", *target, target.module().owns_install(install_path)).unwrap_or(false))
         .map(|target| target.edition.id.clone())
 }
 
@@ -234,10 +219,8 @@ pub async fn check_game_for_update(game: &Game) -> Option<GachaUpdateInfo> {
 pub fn launch_params(game: &Game) -> Result<LaunchEffect> {
     let root = game_install_root(game);
     let game_dir = prefixes::host_path_in_prefix(&launch::resolve_prefix(game), &root);
-    at_launch(game, move |owned| async move {
-        owned.target().module().launch_params(&root, game_dir).await
-    })
-    .map(Into::into)
+    at_launch(game, move |owned| async move { owned.target().module().launch_params(&root, game_dir).await })
+        .map(Into::into)
 }
 
 pub fn prepare_prefix(game: &Game) -> Result<()> {
@@ -298,9 +281,9 @@ pub fn packs(game: &Game) -> Vec<PackGroup<PackInfo>> {
     let files = pack_files(target, &root);
     let inspect = |pack: Pack| {
         let downloading = in_queue.contains(&pack.id);
-        let on_disk = files.iter().find(|files| {
-            files.id == pack.id && (files.installed || files.downloaded_by_game) && !downloading
-        });
+        let on_disk = files
+            .iter()
+            .find(|files| files.id == pack.id && (files.installed || files.downloaded_by_game) && !downloading);
         PackInfo {
             installed: on_disk.is_some(),
             downloaded_by_game: on_disk.is_some_and(|files| files.downloaded_by_game),
@@ -309,10 +292,7 @@ pub fn packs(game: &Game) -> Vec<PackGroup<PackInfo>> {
             pack,
         }
     };
-    pack_sets(target)
-        .into_iter()
-        .map(|set| PackGroup::new(set, inspect))
-        .collect()
+    pack_sets(target).into_iter().map(|set| PackGroup::new(set, inspect)).collect()
 }
 
 // cancelling a pack job deletes that pack's files so it must never be queued over one that's already there
@@ -330,11 +310,9 @@ pub fn queue_pack(game: &Game, pack: &str) -> Result<String> {
     if info.installed {
         bail!("{} is already installed", info.pack.label);
     }
-    let kind = DownloadKind::AddPack {
-        pack: pack.to_string(),
-    };
-    let req = updates::download_request(game, kind)
-        .ok_or_else(|| anyhow!("{} can't download packs", game.metadata.name))?;
+    let kind = DownloadKind::AddPack { pack: pack.to_string() };
+    let req =
+        updates::download_request(game, kind).ok_or_else(|| anyhow!("{} can't download packs", game.metadata.name))?;
     Ok(downloads::manager().enqueue(DownloadRequest {
         display_name: format!("{} · {}", req.display_name, info.pack.label),
         ..req
@@ -343,10 +321,7 @@ pub fn queue_pack(game: &Game, pack: &str) -> Result<String> {
 
 pub fn remove_pack(game: &Game, pack: &str) -> Result<()> {
     if downloads::manager().has_active_for_game(&game.metadata.id) {
-        bail!(
-            "wait for {}'s downloads to finish first",
-            game.metadata.name
-        );
+        bail!("wait for {}'s downloads to finish first", game.metadata.name);
     }
     let owned = TargetBuf::for_game(game)?;
     let target = owned.target();
@@ -358,22 +333,13 @@ pub fn remove_pack(game: &Game, pack: &str) -> Result<()> {
         bail!("{} can only be replaced by another pack", found.label);
     }
     if LaunchEffect::from(found.effect.clone()).is_applied(&game.launch) {
-        bail!(
-            "{} is {}'s active pack, switch to another one first",
-            found.label,
-            game.metadata.name
-        );
+        bail!("{} is {}'s active pack, switch to another one first", found.label, game.metadata.name);
     }
     delete_pack(target, pack, &game_install_root(game))
 }
 
 pub fn read_install_version(target: Target, install_path: &Path) -> Option<String> {
-    quiet(
-        "installed version",
-        target,
-        target.module().installed_version(install_path),
-    )
-    .flatten()
+    quiet("installed version", target, target.module().installed_version(install_path)).flatten()
 }
 
 pub fn register_game(
@@ -403,10 +369,7 @@ pub fn register_game(
     edition.effect.apply(&mut game.launch);
     let companion = edition.apply_options(options, &mut game.launch).cloned();
     if let Err(e) = apply_pack_effects(target, packs, &mut game.launch) {
-        tracing::warn!(
-            "{} registered without its pack's launch args: {e:#}",
-            manifest.display_name_for(edition)
-        );
+        tracing::warn!("{} registered without its pack's launch args: {e:#}", manifest.display_name_for(edition));
     }
 
     let game = game.register()?;
@@ -437,11 +400,7 @@ fn record_install_version(target: Target, install_path: &Path) {
     tracing::info!("detected version {version} for {manifest} {edition}");
 }
 
-pub fn inspect_existing(
-    target: Target,
-    install_path: &Path,
-    temp_dir: Option<&Path>,
-) -> ExistingInstallInfo {
+pub fn inspect_existing(target: Target, install_path: &Path, temp_dir: Option<&Path>) -> ExistingInstallInfo {
     let partial = Scratch::new(&target.app_id(), install_path, temp_dir).inspect();
     let mut info = ExistingInstallInfo {
         scratch_bytes: partial.bytes,
@@ -464,16 +423,9 @@ pub fn pack_picker(target: Target) -> Vec<PackGroup<Pack>> {
         .collect()
 }
 
-pub fn apply_pack_effects(
-    target: Target,
-    picked: &[String],
-    launch: &mut LaunchConfig,
-) -> Result<()> {
+pub fn apply_pack_effects(target: Target, picked: &[String], launch: &mut LaunchConfig) -> Result<()> {
     let sets = target.module().pack_sets()?;
-    if let Some(id) = picked
-        .iter()
-        .find(|id| sets.iter().all(|set| set.find(id).is_none()))
-    {
+    if let Some(id) = picked.iter().find(|id| sets.iter().all(|set| set.find(id).is_none())) {
         bail!("unknown pack: {id}");
     }
     for set in &sets {
@@ -489,6 +441,5 @@ pub fn apply_pack_effects(
 }
 
 pub fn resolve_poster(manifest: &GachaManifest) -> String {
-    art::cached_art(manifest, art::POSTER)
-        .unwrap_or_else(|| art::resolve_art(manifest, art::POSTER))
+    art::cached_art(manifest, art::POSTER).unwrap_or_else(|| art::resolve_art(manifest, art::POSTER))
 }

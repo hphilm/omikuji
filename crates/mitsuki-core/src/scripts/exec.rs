@@ -27,10 +27,7 @@ pub fn execute<F: FnMut(&str)>(
     let mut vars: HashMap<String, String> = HashMap::new();
     let mut sel: HashMap<String, String> = HashMap::new();
     for input in &script.inputs {
-        let value = values
-            .get(&input.id)
-            .cloned()
-            .unwrap_or_else(|| input.default.clone());
+        let value = values.get(&input.id).cloned().unwrap_or_else(|| input.default.clone());
         match input.kind {
             InputKind::Choice if !input.options.contains(&value) => {
                 bail!("\"{}\" is not an option of input \"{}\"", value, input.id)
@@ -50,9 +47,7 @@ pub fn execute<F: FnMut(&str)>(
     let slug = media::slugify(display_name);
     let id = generate_id();
 
-    let cache = crate::cache_dir()
-        .join("scripts")
-        .join(format!("{slug}-{id}"));
+    let cache = crate::cache_dir().join("scripts").join(format!("{slug}-{id}"));
     fs_err::create_dir_all(&cache)?;
 
     let (prefix, prefix_literal) = match script.prefix_input() {
@@ -73,29 +68,17 @@ pub fn execute<F: FnMut(&str)>(
 
     vars.insert("prefix".into(), prefix.to_string_lossy().into_owned());
     vars.insert("cache".into(), cache.to_string_lossy().into_owned());
-    vars.insert(
-        "home".into(),
-        dirs::home_dir()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned(),
-    );
+    vars.insert("home".into(), dirs::home_dir().unwrap_or_default().to_string_lossy().into_owned());
 
     let wine_version = match script.runner_input() {
         Some(input) => vars.get(&input.id).filter(|v| !v.is_empty()).cloned(),
-        None => chosen
-            .filter(|g| !g.wine_version.is_empty())
-            .map(|g| g.wine_version.clone()),
+        None => chosen.filter(|g| !g.wine_version.is_empty()).map(|g| g.wine_version.clone()),
     };
     let tool_game = Game::new(script.script.name.clone(), PathBuf::new())
         .with_prefix(prefix.to_string_lossy())
         .with_runner_version(wine_version.clone().unwrap_or_default());
 
-    let steps: Vec<&Step> = script
-        .steps
-        .iter()
-        .filter(|s| s.when.matches(&sel))
-        .collect();
+    let steps: Vec<&Step> = script.steps.iter().filter(|s| s.when.matches(&sel)).collect();
     let total = steps.len();
     for (i, step) in steps.iter().enumerate() {
         on_line(&format!("[{}/{}] {}", i + 1, total, step.describe()));
@@ -105,19 +88,9 @@ pub fn execute<F: FnMut(&str)>(
                 prefixes::bootstrap_prefix(&tool_game, &mut on_line)?;
             }
             StepAction::Winetricks { verbs } => {
-                wine_tools::run_streamed(
-                    &tool_game,
-                    WineTool::WinetricksVerbs(verbs.clone()),
-                    &mut on_line,
-                )?;
+                wine_tools::run_streamed(&tool_game, WineTool::WinetricksVerbs(verbs.clone()), &mut on_line)?;
             }
-            StepAction::Download {
-                url,
-                url_from,
-                url_match,
-                dest,
-                sha256,
-            } => {
+            StepAction::Download { url, url_from, url_match, dest, sha256 } => {
                 let url = if url.is_empty() {
                     let source = interpolate(url_from, &vars)?;
                     let resolved = resolve_url(&source, url_match)?;
@@ -161,10 +134,7 @@ pub fn execute<F: FnMut(&str)>(
         Some(spec) => {
             let exe = if !spec.exe_from_registry.is_empty() {
                 registry_exe(&prefix, &spec.exe_from_registry, &spec.exe).unwrap_or_else(|| {
-                    on_line(&format!(
-                        "no install recorded in the registry under {}",
-                        spec.exe_from_registry
-                    ));
+                    on_line(&format!("no install recorded in the registry under {}", spec.exe_from_registry));
                     PathBuf::new()
                 })
             } else {
@@ -189,19 +159,11 @@ pub fn execute<F: FnMut(&str)>(
                 game.launch.env.insert(k.clone(), interpolate(v, &vars)?);
             }
             for (k, v) in &spec.dll_overrides {
-                game.wine
-                    .dll_overrides
-                    .insert(k.clone(), interpolate(v, &vars)?);
+                game.wine.dll_overrides.insert(k.clone(), interpolate(v, &vars)?);
             }
-            ExecOutcome {
-                game: Some(game),
-                exe_found,
-            }
+            ExecOutcome { game: Some(game), exe_found }
         }
-        None => ExecOutcome {
-            game: None,
-            exe_found: true,
-        },
+        None => ExecOutcome { game: None, exe_found: true },
     };
 
     let _ = fs_err::remove_dir_all(&cache);
@@ -254,10 +216,7 @@ fn shell<F: FnMut(&str)>(text: &str, prefix: &Path, cwd: &Path, on_line: &mut F)
 }
 
 fn extract_archive(archive: &Path, dest: &Path) -> Result<()> {
-    let name = archive
-        .file_name()
-        .and_then(|s| s.to_str())
-        .unwrap_or_default();
+    let name = archive.file_name().and_then(|s| s.to_str()).unwrap_or_default();
     let Some(kind) = ArchiveKind::from_name(name) else {
         bail!("unsupported archive type: {name} (zip, tar.gz, tar.xz, tar.zst, tar)");
     };
@@ -283,20 +242,13 @@ fn registry_exe(prefix: &Path, key: &str, relative: &str) -> Option<PathBuf> {
 }
 
 fn install_dir(values: &prefixes::registry::Values) -> Option<String> {
-    if let Some(location) = values
-        .get("InstallLocation")
-        .filter(|v| !v.trim().is_empty())
-    {
+    if let Some(location) = values.get("InstallLocation").filter(|v| !v.trim().is_empty()) {
         return Some(location.trim_end_matches('\\').to_string());
     }
     ["DisplayIcon", "UninstallString"]
         .iter()
         .filter_map(|k| values.get(*k))
-        .find_map(|raw| {
-            first_path(raw)
-                .rsplit_once('\\')
-                .map(|(dir, _)| dir.to_string())
-        })
+        .find_map(|raw| first_path(raw).rsplit_once('\\').map(|(dir, _)| dir.to_string()))
 }
 
 fn first_path(raw: &str) -> &str {
@@ -322,12 +274,7 @@ fn resolve_url(source: &str, pattern: &str) -> Result<String> {
     Ok(found.as_str().to_string())
 }
 
-fn download_to<F: FnMut(&str)>(
-    url: &str,
-    dest: &Path,
-    sha256: &str,
-    on_line: &mut F,
-) -> Result<()> {
+fn download_to<F: FnMut(&str)>(url: &str, dest: &Path, sha256: &str, on_line: &mut F) -> Result<()> {
     if let Some(parent) = dest.parent() {
         fs_err::create_dir_all(parent)?;
     }
@@ -335,11 +282,7 @@ fn download_to<F: FnMut(&str)>(
         .user_agent(USER_AGENT)
         .timeout(None::<std::time::Duration>)
         .build()?;
-    let mut resp = client
-        .get(url)
-        .send()
-        .with_context(|| format!("requesting {url}"))?
-        .check()?;
+    let mut resp = client.get(url).send().with_context(|| format!("requesting {url}"))?.check()?;
     let total = resp.content_length().unwrap_or(0);
 
     let mut file = fs_err::File::create(dest)?;
@@ -359,12 +302,7 @@ fn download_to<F: FnMut(&str)>(
             && decile > last_decile
         {
             last_decile = decile;
-            on_line(&format!(
-                "  {}% ({} / {} MiB)",
-                decile * 10,
-                done >> 20,
-                total >> 20
-            ));
+            on_line(&format!("  {}% ({} / {} MiB)", decile * 10, done >> 20, total >> 20));
         }
     }
     file.flush()?;

@@ -11,13 +11,7 @@ unsafe extern "C" {
 
 pub fn use_languages_of(lang: &CStr) {
     let languages = unsafe { CStr::from_ptr(mitsuki_languages(lang.as_ptr())) };
-    i18n::set_languages(
-        languages
-            .to_string_lossy()
-            .split(',')
-            .map(String::from)
-            .collect(),
-    );
+    i18n::set_languages(languages.to_string_lossy().split(',').map(String::from).collect());
 }
 
 pub fn translate(text: &Text) -> QString {
@@ -26,9 +20,7 @@ pub fn translate(text: &Text) -> QString {
             return template.to_string();
         };
         let ptr = unsafe { mitsuki_translate(i18n::CONTEXT.as_ptr(), source.as_ptr()) };
-        unsafe { CStr::from_ptr(ptr) }
-            .to_string_lossy()
-            .into_owned()
+        unsafe { CStr::from_ptr(ptr) }.to_string_lossy().into_owned()
     });
     QString::from(&rendered)
 }

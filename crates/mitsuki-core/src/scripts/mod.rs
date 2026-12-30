@@ -187,9 +187,7 @@ impl Script {
     }
 
     pub fn has_shell(&self) -> bool {
-        self.steps
-            .iter()
-            .any(|s| matches!(s.action, StepAction::Shell { .. }))
+        self.steps.iter().any(|s| matches!(s.action, StepAction::Shell { .. }))
     }
 
     pub fn prefix_input(&self) -> Option<&Input> {
@@ -208,35 +206,20 @@ impl Script {
             if game.name.trim().is_empty() {
                 bail!("game.name is empty");
             }
-            match (
-                game.exe.trim().is_empty(),
-                game.exe_from_registry.trim().is_empty(),
-            ) {
+            match (game.exe.trim().is_empty(), game.exe_from_registry.trim().is_empty()) {
                 (true, true) => bail!("game needs exe or exe_from_registry"),
                 (false, false) if game.exe.starts_with('/') || game.exe.contains("${") => {
-                    bail!(
-                        "exe must be relative to the install folder when exe_from_registry is set"
-                    )
+                    bail!("exe must be relative to the install folder when exe_from_registry is set")
                 }
                 _ => {}
             }
             if !matches!(game.runner.as_str(), "" | "wine" | "native") {
-                bail!(
-                    "game.runner \"{}\" is not supported (wine, native)",
-                    game.runner
-                );
+                bail!("game.runner \"{}\" is not supported (wine, native)", game.runner);
             }
         }
 
         for step in &self.steps {
-            let StepAction::Download {
-                url,
-                url_from,
-                url_match,
-                sha256,
-                ..
-            } = &step.action
-            else {
+            let StepAction::Download { url, url_from, url_match, sha256, .. } = &step.action else {
                 continue;
             };
             match (url.trim().is_empty(), url_from.trim().is_empty()) {
@@ -249,12 +232,9 @@ impl Script {
                     if url_match.trim().is_empty() {
                         bail!("url_from needs url_match");
                     }
-                    Regex::new(url_match)
-                        .with_context(|| format!("invalid url_match \"{url_match}\""))?;
+                    Regex::new(url_match).with_context(|| format!("invalid url_match \"{url_match}\""))?;
                     if !sha256.trim().is_empty() {
-                        bail!(
-                            "sha256 cannot be used with url_from, the target changes per release"
-                        );
+                        bail!("sha256 cannot be used with url_from, the target changes per release");
                     }
                 }
                 _ => {}
@@ -282,38 +262,19 @@ impl Script {
             }
             match input.kind {
                 InputKind::Prefix if !matches!(input.picker.as_str(), "" | "list" | "path") => {
-                    bail!(
-                        "prefix input \"{}\" has unknown picker \"{}\"",
-                        input.id,
-                        input.picker
-                    )
+                    bail!("prefix input \"{}\" has unknown picker \"{}\"", input.id, input.picker)
                 }
                 InputKind::Prefix => {}
                 _ if !input.picker.is_empty() => {
-                    bail!(
-                        "picker is only valid on prefix inputs (input \"{}\")",
-                        input.id
-                    )
+                    bail!("picker is only valid on prefix inputs (input \"{}\")", input.id)
                 }
                 _ => {}
             }
         }
-        if self
-            .inputs
-            .iter()
-            .filter(|i| i.kind == InputKind::Prefix)
-            .count()
-            > 1
-        {
+        if self.inputs.iter().filter(|i| i.kind == InputKind::Prefix).count() > 1 {
             bail!("more than one prefix input");
         }
-        if self
-            .inputs
-            .iter()
-            .filter(|i| i.kind == InputKind::Runner)
-            .count()
-            > 1
-        {
+        if self.inputs.iter().filter(|i| i.kind == InputKind::Runner).count() > 1 {
             bail!("more than one runner input");
         }
         if self.runner_input().is_some() && self.games.iter().any(|g| !g.wine_version.is_empty()) {
@@ -344,12 +305,7 @@ impl Script {
         for step in &self.steps {
             match &step.action {
                 StepAction::InitPrefix | StepAction::Winetricks { .. } => {}
-                StepAction::Download {
-                    url,
-                    url_from,
-                    dest,
-                    ..
-                } => {
+                StepAction::Download { url, url_from, dest, .. } => {
                     out.push(url);
                     out.push(url_from);
                     out.push(dest);
@@ -454,11 +410,7 @@ pub fn list_installed() -> Vec<ScriptEntry> {
                     let modified = fs_err::metadata(&toml_path)
                         .and_then(|m| m.modified())
                         .ok()
-                        .map(|t| {
-                            chrono::DateTime::<chrono::Local>::from(t)
-                                .format("%Y-%m-%d %H:%M")
-                                .to_string()
-                        })
+                        .map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%Y-%m-%d %H:%M").to_string())
                         .unwrap_or_default();
                     out.push(ScriptEntry {
                         toml_path,
@@ -472,13 +424,7 @@ pub fn list_installed() -> Vec<ScriptEntry> {
             }
         }
     }
-    out.sort_by(|a, b| {
-        a.script
-            .script
-            .name
-            .to_lowercase()
-            .cmp(&b.script.script.name.to_lowercase())
-    });
+    out.sort_by(|a, b| a.script.script.name.to_lowercase().cmp(&b.script.script.name.to_lowercase()));
     out
 }
 
@@ -494,10 +440,7 @@ pub fn remove_script(dir: &Path) -> Result<()> {
     let root = crate::scripts_dir().canonicalize()?;
     let target = dir.canonicalize()?;
     if target.parent().and_then(Path::parent) != Some(root.as_path()) {
-        bail!(
-            "refusing to remove {}: not an installed script dir",
-            dir.display()
-        );
+        bail!("refusing to remove {}: not an installed script dir", dir.display());
     }
     fs_err::remove_dir_all(&target)?;
     if let Some(author_dir) = target.parent() {
@@ -590,12 +533,7 @@ d3d11 = "n,b"
         assert!(
             matches!(&s.steps[5].action, StepAction::RunExe { dll_overrides, .. } if dll_overrides["powershell"] == "d")
         );
-        assert!(
-            Script::parse(SAMPLE.split("[game]").next().unwrap())
-                .unwrap()
-                .games
-                .is_empty()
-        );
+        assert!(Script::parse(SAMPLE.split("[game]").next().unwrap()).unwrap().games.is_empty());
     }
 
     #[test]
@@ -637,17 +575,11 @@ when = { region = "CN" }
         sel.insert("region".to_string(), "Global".to_string());
         assert!(s.steps[0].when.matches(&sel));
         assert!(s.steps[1].when.matches(&sel));
-        assert_eq!(
-            s.games.iter().find(|g| g.when.matches(&sel)).unwrap().name,
-            "Game (Global)"
-        );
+        assert_eq!(s.games.iter().find(|g| g.when.matches(&sel)).unwrap().name, "Game (Global)");
 
         sel.insert("region".to_string(), "CN".to_string());
         assert!(!s.steps[0].when.matches(&sel));
-        assert_eq!(
-            s.games.iter().find(|g| g.when.matches(&sel)).unwrap().name,
-            "Game (CN)"
-        );
+        assert_eq!(s.games.iter().find(|g| g.when.matches(&sel)).unwrap().name, "Game (CN)");
     }
 
     #[test]
@@ -657,14 +589,8 @@ when = { region = "CN" }
 
     #[test]
     fn when_rejects_unknown_input() {
-        let text =
-            "[script]\nname = \"x\"\n[[step]]\ntask = \"init_prefix\"\nwhen = { nope = \"1\" }\n";
-        assert!(
-            Script::parse(text)
-                .unwrap_err()
-                .to_string()
-                .contains("unknown input")
-        );
+        let text = "[script]\nname = \"x\"\n[[step]]\ntask = \"init_prefix\"\nwhen = { nope = \"1\" }\n";
+        assert!(Script::parse(text).unwrap_err().to_string().contains("unknown input"));
     }
 
     #[test]
@@ -673,78 +599,39 @@ when = { region = "CN" }
             ("${installer}", "${nope}", "nope"),
             ("id = \"installer\"", "id = \"quality\"", "duplicate"),
             ("id = \"installer\"", "id = \"cache\"", "reserved"),
-            (
-                "id = \"prefix\"\nkind = \"prefix\"",
-                "id = \"prefix\"\nkind = \"text\"",
-                "reserved",
-            ),
-            (
-                "[game]\nname",
-                "[game]\nrunner = \"gamecube\"\nname",
-                "runner",
-            ),
-            (
-                "kind = \"file\"",
-                "kind = \"file\"\npicker = \"path\"",
-                "picker",
-            ),
+            ("id = \"prefix\"\nkind = \"prefix\"", "id = \"prefix\"\nkind = \"text\"", "reserved"),
+            ("[game]\nname", "[game]\nrunner = \"gamecube\"\nname", "runner"),
+            ("kind = \"file\"", "kind = \"file\"\npicker = \"path\"", "picker"),
             ("options = [\"low\", \"high\"]\n", "", "options"),
-            (
-                "id = \"installer\"\nkind = \"file\"",
-                "id = \"installer\"\nkind = \"prefix\"",
-                "prefix input",
-            ),
+            ("id = \"installer\"\nkind = \"file\"", "id = \"installer\"\nkind = \"prefix\"", "prefix input"),
             (
                 "url_from = \"https://example.com/downloads.js\"",
                 "url = \"https://example.com/setup.exe\"",
                 "only valid with url_from",
             ),
-            (
-                "url_match = 'https://[^\"]+\\.exe'\n",
-                "",
-                "needs url_match",
-            ),
-            (
-                "url_match = 'https://[^\"]+\\.exe'",
-                "url_match = 'https://[('",
-                "invalid url_match",
-            ),
+            ("url_match = 'https://[^\"]+\\.exe'\n", "", "needs url_match"),
+            ("url_match = 'https://[^\"]+\\.exe'", "url_match = 'https://[('", "invalid url_match"),
             (
                 "dest = \"${cache}/setup.exe\"",
                 "dest = \"${cache}/setup.exe\"\nsha256 = \"abc123\"",
                 "changes per release",
             ),
-            (
-                "url = \"https://example.com/patch.zip\"\n",
-                "",
-                "needs url or url_from",
-            ),
+            ("url = \"https://example.com/patch.zip\"\n", "", "needs url or url_from"),
             (
                 "exe = \"${prefix}/drive_c/Game/game.exe\"",
                 "exe = \"${prefix}/drive_c/Game/game.exe\"\nexe_from_registry = \"Thing\"",
                 "must be relative",
             ),
-            (
-                "exe = \"${prefix}/drive_c/Game/game.exe\"\n",
-                "",
-                "needs exe or exe_from_registry",
-            ),
+            ("exe = \"${prefix}/drive_c/Game/game.exe\"\n", "", "needs exe or exe_from_registry"),
         ];
         for (from, to, expect) in breakages {
-            let err = Script::parse(&SAMPLE.replace(from, to))
-                .unwrap_err()
-                .to_string();
+            let err = Script::parse(&SAMPLE.replace(from, to)).unwrap_err().to_string();
             assert!(err.contains(expect), "{err}");
         }
         let both = SAMPLE
             .replace("kind = \"file\"", "kind = \"runner\"")
             .replace("[game]\nname", "[game]\nwine_version = \"system\"\nname");
-        assert!(
-            Script::parse(&both)
-                .unwrap_err()
-                .to_string()
-                .contains("not both")
-        );
+        assert!(Script::parse(&both).unwrap_err().to_string().contains("not both"));
         assert!(interpolate("${broken", &HashMap::new()).is_err());
     }
 }

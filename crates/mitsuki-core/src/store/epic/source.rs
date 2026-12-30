@@ -16,8 +16,8 @@ use crate::downloads::proxy;
 use crate::downloads::rate::{RateMeter, seeded_update};
 use crate::downloads::session::SessionTally;
 use crate::downloads::{
-    ControlSignal, DownloadEntry, DownloadSource, DownloadStatus, check_control, report_progress,
-    set_display_name, set_status,
+    ControlSignal, DownloadEntry, DownloadSource, DownloadStatus, check_control, report_progress, set_display_name,
+    set_status,
 };
 use crate::store::size_text;
 
@@ -49,10 +49,7 @@ impl DownloadSource for LegendarySource {
         if let Some(info) = super::find_installed_info(&entry.app_id)
             && !info.install_path.exists()
         {
-            tracing::warn!(
-                "stale installed.json entry for {} - clearing before reinstall",
-                entry.app_id
-            );
+            tracing::warn!("stale installed.json entry for {} - clearing before reinstall", entry.app_id);
             let _ = legendary_async()?
                 .args(["-y", "uninstall", &entry.app_id, "--keep-files"])
                 .output()
@@ -60,10 +57,7 @@ impl DownloadSource for LegendarySource {
         }
 
         if let Err(e) = fs_err::create_dir_all(&entry.install_path) {
-            return Err(anyhow!(
-                "failed to create install dir {}: {e}",
-                entry.install_path.display()
-            ));
+            return Err(anyhow!("failed to create install dir {}: {e}", entry.install_path.display()));
         }
 
         run_download(install_command(&entry.app_id, entry)?, entry).await?;
@@ -101,13 +95,7 @@ impl DownloadSource for LegendarySource {
         // lets a game living somewhere else than installed.json says stilll import at the new path ig
         if super::find_installed_info(&entry.app_id).is_some() {
             let _ = legendary_async()?
-                .args([
-                    "-y",
-                    "uninstall",
-                    "--keep-files",
-                    "--skip-uninstaller",
-                    &entry.app_id,
-                ])
+                .args(["-y", "uninstall", "--keep-files", "--skip-uninstaller", &entry.app_id])
                 .output()
                 .await;
         }
@@ -132,10 +120,7 @@ impl DownloadSource for LegendarySource {
         }
 
         if super::find_installed_info(&entry.app_id).is_none() {
-            anyhow::bail!(
-                "legendary import exited cleanly but installed.json has no record for {}",
-                entry.app_id
-            );
+            anyhow::bail!("legendary import exited cleanly but installed.json has no record for {}", entry.app_id);
         }
 
         Ok(())
@@ -150,10 +135,7 @@ enum DlcPass {
 }
 
 fn installed_dlc_ids(app_name: &str) -> Vec<String> {
-    super::installed_dlcs(app_name)
-        .into_iter()
-        .map(|dlc| dlc.id)
-        .collect()
+    super::installed_dlcs(app_name).into_iter().map(|dlc| dlc.id).collect()
 }
 
 async fn run_dlcs(entry: &DownloadEntry, dlcs: &[String], pass: DlcPass) -> Result<()> {
@@ -168,10 +150,7 @@ async fn run_dlcs(entry: &DownloadEntry, dlcs: &[String], pass: DlcPass) -> Resu
 
     let mut result = Ok(());
     for (i, dlc) in dlcs.iter().enumerate() {
-        set_display_name(
-            &entry.id,
-            &format!("{} · DLC {}/{}", entry.display_name, i + 1, dlcs.len()),
-        );
+        set_display_name(&entry.id, &format!("{} · DLC {}/{}", entry.display_name, i + 1, dlcs.len()));
         result = run_dlc(entry, dlc, pass, &base_files)
             .await
             .map_err(|e| anyhow!("dlc {dlc} failed: {e:#}"));
@@ -183,12 +162,7 @@ async fn run_dlcs(entry: &DownloadEntry, dlcs: &[String], pass: DlcPass) -> Resu
     result
 }
 
-async fn run_dlc(
-    entry: &DownloadEntry,
-    dlc: &str,
-    pass: DlcPass,
-    base_files: &HashSet<String>,
-) -> Result<()> {
+async fn run_dlc(entry: &DownloadEntry, dlc: &str, pass: DlcPass, base_files: &HashSet<String>) -> Result<()> {
     let mut cmd = match pass {
         DlcPass::Install => return run_download(install_command(dlc, entry)?, entry).await,
         DlcPass::Repair => legendary_job("repair", dlc)?,
@@ -248,9 +222,7 @@ async fn run_download(mut cmd: Command, entry: &DownloadEntry) -> Result<()> {
         .process_group(0)
         .kill_on_drop(true);
 
-    let child = cmd
-        .spawn()
-        .map_err(|e| anyhow!("failed to spawn legendary: {}", e))?;
+    let child = cmd.spawn().map_err(|e| anyhow!("failed to spawn legendary: {}", e))?;
 
     run_with_progress(child, entry).await
 }
@@ -321,10 +293,7 @@ async fn run_with_progress(mut child: Child, entry: &DownloadEntry) -> Result<()
         }
     }
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| anyhow!("legendary wait failed: {}", e))?;
+    let status = child.wait().await.map_err(|e| anyhow!("legendary wait failed: {}", e))?;
 
     if !status.success() {
         return Err(anyhow!("legendary exited with status: {}", status));
@@ -373,9 +342,6 @@ mod tests {
     fn verify_lines_report_a_percentage() {
         let line = "Verification progress: 12/754 (37.5%) [812.4 MiB/s]\t";
         assert_eq!(verify_percent(line), Some(37.5));
-        assert_eq!(
-            verify_percent("[cli] INFO: Download size: 600.00 MiB"),
-            None
-        );
+        assert_eq!(verify_percent("[cli] INFO: Download size: 600.00 MiB"), None);
     }
 }

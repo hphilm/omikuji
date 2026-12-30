@@ -14,8 +14,8 @@ use crate::downloads::proxy;
 use crate::downloads::rate::{RateMeter, seeded_update};
 use crate::downloads::session::SessionTally;
 use crate::downloads::{
-    ControlSignal, DownloadEntry, DownloadKind, DownloadSource, DownloadStatus, check_control,
-    report_progress, set_status,
+    ControlSignal, DownloadEntry, DownloadKind, DownloadSource, DownloadStatus, check_control, report_progress,
+    set_status,
 };
 use crate::fs_util::{self, dir_size};
 use crate::launch::options::LaunchOption;
@@ -81,10 +81,7 @@ impl DownloadSource for GogdlSource {
         }
 
         if let Err(e) = fs_err::create_dir_all(&entry.install_path) {
-            return Err(anyhow!(
-                "failed to create install dir {}: {e}",
-                entry.install_path.display()
-            ));
+            return Err(anyhow!("failed to create install dir {}: {e}", entry.install_path.display()));
         }
 
         match &live_root {
@@ -93,14 +90,10 @@ impl DownloadSource for GogdlSource {
         }
 
         // clean gogdl exit is the install signal, same as heroic
-        let final_root = resolve_install_root(&entry.install_path, &entry.app_id)
-            .unwrap_or_else(|| entry.install_path.clone());
+        let final_root =
+            resolve_install_root(&entry.install_path, &entry.app_id).unwrap_or_else(|| entry.install_path.clone());
         let bytes = dir_size(&final_root);
-        tracing::info!(
-            "install recorded at {} ({} MB on disk)",
-            final_root.display(),
-            bytes / (1024 * 1024)
-        );
+        tracing::info!("install recorded at {} ({} MB on disk)", final_root.display(), bytes / (1024 * 1024));
         if !dir_has_info_marker(&final_root, &entry.app_id) {
             log_dir_listing(&entry.install_path);
         }
@@ -141,23 +134,16 @@ impl DownloadSource for GogdlSource {
 
     async fn repair(&self, entry: &DownloadEntry) -> Result<()> {
         let root = require_installed_root(&entry.app_id)?;
-        let verb = if super::gogdl_manifest(&entry.app_id).is_some() {
-            Verb::Repair
-        } else {
-            Verb::Update
-        };
+        let verb = if super::gogdl_manifest(&entry.app_id).is_some() { Verb::Repair } else { Verb::Update };
         set_status(&entry.id, DownloadStatus::Verifying);
         run(entry, verb, &root, &kept_dlcs(entry)).await
     }
 
     async fn import_existing(&self, entry: &DownloadEntry) -> Result<()> {
-        let root = resolve_install_root(&entry.install_path, &entry.app_id)
-            .unwrap_or_else(|| entry.install_path.clone());
+        let root =
+            resolve_install_root(&entry.install_path, &entry.app_id).unwrap_or_else(|| entry.install_path.clone());
         if !dir_has_info_marker(&root, &entry.app_id) {
-            anyhow::bail!(
-                "no GOG install for this game found at {}",
-                entry.install_path.display()
-            );
+            anyhow::bail!("no GOG install for this game found at {}", entry.install_path.display());
         }
         let exe = find_game_exe(&root, &entry.app_id).unwrap_or_default();
         if exe.is_empty() {
@@ -176,11 +162,7 @@ fn dlc_args(dlcs: &[String]) -> Vec<String> {
     if dlcs.is_empty() {
         return vec!["--skip-dlcs".to_string()];
     }
-    vec![
-        "--with-dlcs".to_string(),
-        "--dlcs".to_string(),
-        dlcs.join(","),
-    ]
+    vec!["--with-dlcs".to_string(), "--dlcs".to_string(), dlcs.join(",")]
 }
 
 fn kept_dlcs(entry: &DownloadEntry) -> Vec<String> {
@@ -217,9 +199,7 @@ async fn run(entry: &DownloadEntry, verb: Verb, path: &Path, dlcs: &[String]) ->
         .process_group(0)
         .kill_on_drop(true);
 
-    let child = cmd
-        .spawn()
-        .map_err(|e| anyhow!("failed to spawn gogdl: {}", e))?;
+    let child = cmd.spawn().map_err(|e| anyhow!("failed to spawn gogdl: {}", e))?;
     run_with_progress(child, entry).await
 }
 
@@ -289,10 +269,7 @@ async fn run_with_progress(mut child: Child, entry: &DownloadEntry) -> Result<()
         }
     }
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| anyhow!("gogdl wait failed: {}", e))?;
+    let status = child.wait().await.map_err(|e| anyhow!("gogdl wait failed: {}", e))?;
 
     if !status.success() {
         return Err(anyhow!("gogdl exited with status: {}", status));
@@ -303,21 +280,14 @@ async fn run_with_progress(mut child: Child, entry: &DownloadEntry) -> Result<()
 
 // post-install fallback to find where gogdl actually dropped the game, logs top level + immediate subdirs
 fn log_dir_listing(dir: &Path) {
-    tracing::debug!(
-        "listing {} (diagnostic - no info marker found):",
-        dir.display()
-    );
+    tracing::debug!("listing {} (diagnostic - no info marker found):", dir.display());
     let Ok(entries) = fs_err::read_dir(dir) else {
         tracing::debug!("  <unreadable>");
         return;
     };
     for e in entries.flatten() {
         let is_dir = e.file_type().ok().map(|t| t.is_dir()).unwrap_or(false);
-        tracing::debug!(
-            "  {}{}",
-            e.file_name().to_string_lossy(),
-            if is_dir { "/" } else { "" }
-        );
+        tracing::debug!("  {}{}", e.file_name().to_string_lossy(), if is_dir { "/" } else { "" });
         if is_dir && let Ok(sub) = fs_err::read_dir(e.path()) {
             for se in sub.flatten().take(8) {
                 tracing::debug!("    {}", se.file_name().to_string_lossy());
@@ -376,8 +346,7 @@ pub fn find_game_exe(install_path: &Path, app_id: &str) -> Option<String> {
     {
         return Some(exe);
     }
-    scan_with_subdirs(install_path, scan_dir_for_info)
-        .or_else(|| scan_with_subdirs(install_path, scan_dir_for_exe))
+    scan_with_subdirs(install_path, scan_dir_for_info).or_else(|| scan_with_subdirs(install_path, scan_dir_for_exe))
 }
 
 fn scan_with_subdirs(dir: &Path, scan: impl Fn(&Path) -> Option<String>) -> Option<String> {
@@ -450,10 +419,7 @@ pub fn launch_options(install_path: &Path, app_id: &str) -> Vec<LaunchOption> {
             (!name.is_empty()).then(|| LaunchOption {
                 exe: Some(exe),
                 working_dir: Some(task_path(root, task, "workingDir")),
-                ..LaunchOption::with_args(
-                    name.to_string(),
-                    shell_args::split_windows(task_str(task, "arguments")),
-                )
+                ..LaunchOption::with_args(name.to_string(), shell_args::split_windows(task_str(task, "arguments")))
             })
         })
         .collect()
@@ -505,9 +471,7 @@ fn task_exe(root: &Path, task: &serde_json::Value) -> Option<PathBuf> {
 }
 
 fn scan_dir_for_exe(dir: &Path) -> Option<String> {
-    let skip_prefixes = [
-        "setup", "install", "unins", "redist", "dxsetup", "vcredist", "directx",
-    ];
+    let skip_prefixes = ["setup", "install", "unins", "redist", "dxsetup", "vcredist", "directx"];
     fs_err::read_dir(dir)
         .ok()?
         .flatten()
@@ -526,9 +490,7 @@ fn scan_dir_for_exe(dir: &Path) -> Option<String> {
 
 fn parse_progress_bytes(line: &str) -> Option<(u64, u64)> {
     let idx = line.find("Progress:")?;
-    let (_pct, counts) = line[idx + "Progress:".len()..]
-        .trim_start()
-        .split_once(' ')?;
+    let (_pct, counts) = line[idx + "Progress:".len()..].trim_start().split_once(' ')?;
     let (written, total) = counts.split_once('/')?;
     let total = total.split(|c: char| !c.is_ascii_digit()).next()?;
     Some((written.parse().ok()?, total.parse().ok()?))
@@ -540,17 +502,12 @@ mod tests {
 
     #[test]
     fn progress_and_downloaded_lines_parse_apart() {
-        let progress = "[gogdl] [PROGRESS] INFO: = Progress: 68.61 15271662900/22258050474, Running for: 00:01:57, ETA: 00:00:53";
+        let progress =
+            "[gogdl] [PROGRESS] INFO: = Progress: 68.61 15271662900/22258050474, Running for: 00:01:57, ETA: 00:00:53";
         let downloaded = "[gogdl] [PROGRESS] INFO: = Downloaded: 512.50 MiB, Written: 480.00 MiB";
-        assert_eq!(
-            parse_progress_bytes(progress),
-            Some((15271662900, 22258050474))
-        );
+        assert_eq!(parse_progress_bytes(progress), Some((15271662900, 22258050474)));
         assert_eq!(parse_progress_bytes(downloaded), None);
-        assert_eq!(
-            size_text::parse_labeled(downloaded, "Downloaded:"),
-            Some(537_395_200)
-        );
+        assert_eq!(size_text::parse_labeled(downloaded, "Downloaded:"), Some(537_395_200));
         assert_eq!(size_text::parse_labeled(progress, "Downloaded:"), None);
     }
 }

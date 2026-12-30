@@ -67,12 +67,7 @@ impl Request {
     /// Appends a query parameter with both parts encoded by [`form_encode`].
     pub fn query(mut self, name: &str, value: &str) -> Self {
         let joint = if self.url.contains('?') { '&' } else { '?' };
-        self.url = format!(
-            "{}{joint}{}={}",
-            self.url,
-            form_encode(name),
-            form_encode(value)
-        );
+        self.url = format!("{}{joint}{}={}", self.url, form_encode(name), form_encode(value));
         self
     }
 
@@ -111,9 +106,7 @@ pub fn without_query(url: &str) -> &str {
 pub fn form_encode(text: &str) -> String {
     text.bytes()
         .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'*' | b'-' | b'.' | b'_' => {
-                (b as char).to_string()
-            }
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'*' | b'-' | b'.' | b'_' => (b as char).to_string(),
             b' ' => "+".to_string(),
             _ => format!("%{b:02X}"),
         })
@@ -131,7 +124,6 @@ impl Response {
 
     /// Parses the body as json.
     pub fn json<T: DeserializeOwned>(&self) -> Result<T> {
-        serde_json::from_slice(&self.body)
-            .with_context(|| format!("bad json from {}", without_query(&self.url)))
+        serde_json::from_slice(&self.body).with_context(|| format!("bad json from {}", without_query(&self.url)))
     }
 }

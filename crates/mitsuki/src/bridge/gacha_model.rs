@@ -66,12 +66,7 @@ pub mod qobject {
 
         #[cxx_name = "index"]
         #[inherit]
-        fn model_index(
-            self: &GachaModel,
-            row: i32,
-            column: i32,
-            parent: &QModelIndex,
-        ) -> QModelIndex;
+        fn model_index(self: &GachaModel, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
 
         #[cxx_name = "dataChanged"]
         #[inherit]
@@ -107,10 +102,7 @@ impl qobject::GachaModel {
 
     pub fn role_names(&self) -> qobject::QHash_i32_QByteArray {
         let mut roles = store_rows::role_names();
-        for (role, name) in [
-            (ExtraRole::AppIdPrefix, "appIdPrefix"),
-            (ExtraRole::Letter, "letter"),
-        ] {
+        for (role, name) in [(ExtraRole::AppIdPrefix, "appIdPrefix"), (ExtraRole::Letter, "letter")] {
             roles.insert_clone(&(role as i32), &QByteArray::from(name));
         }
         roles
@@ -118,16 +110,12 @@ impl qobject::GachaModel {
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
         let rust = self.rust();
-        let is_own = role >= store_rows::FIRST_EXTRA_ROLE
-            || role == Role::DownloadKey as i32
-            || role == Role::CardState as i32;
+        let is_own =
+            role >= store_rows::FIRST_EXTRA_ROLE || role == Role::DownloadKey as i32 || role == Role::CardState as i32;
         if !is_own {
             return store_rows::role_data(&rust.games, &HashMap::new(), index.row(), role);
         }
-        let Some(m) = usize::try_from(index.row())
-            .ok()
-            .and_then(|i| rust.manifests.get(i))
-        else {
+        let Some(m) = usize::try_from(index.row()).ok().and_then(|i| rust.manifests.get(i)) else {
             return QVariant::default();
         };
         let text = match role {
@@ -177,11 +165,7 @@ impl qobject::GachaModel {
         let qt_thread = self.as_mut().qt_thread();
 
         background::spawn(
-            || async {
-                remote::ensure_all_fetched()
-                    .await
-                    .map_err(|e| format!("{e:#}"))
-            },
+            || async { remote::ensure_all_fetched().await.map_err(|e| format!("{e:#}")) },
             move |result| {
                 let fetched = result.unwrap_or_else(|e| {
                     tracing::error!("gacha manifest fetch failed: {e}");
@@ -215,9 +199,7 @@ impl qobject::GachaModel {
             return;
         };
         rust.games[row] = rust.manifests[row].store_game();
-        let index = self
-            .as_ref()
-            .model_index(row as i32, 0, &QModelIndex::default());
+        let index = self.as_ref().model_index(row as i32, 0, &QModelIndex::default());
         self.data_changed(&index, &index, &QList::default());
     }
 }

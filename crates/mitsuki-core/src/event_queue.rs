@@ -9,10 +9,7 @@ pub struct EventQueue<T> {
 impl<T> EventQueue<T> {
     // cap 0 is unbounded
     pub const fn new(cap: usize) -> Self {
-        Self {
-            inner: Mutex::new(VecDeque::new()),
-            cap,
-        }
+        Self { inner: Mutex::new(VecDeque::new()), cap }
     }
 
     fn lock(&self) -> MutexGuard<'_, VecDeque<T>> {

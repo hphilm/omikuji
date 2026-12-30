@@ -44,10 +44,7 @@ pub fn migration_window_needed() -> bool {
 
     let _ = OWN_ROOT.set(env::var_os(config_root::ROOT_VAR));
     rename_migration::read_old_config();
-    if pending == Pending::Unfinished
-        && rename_migration::folders_moved()
-        && !rename_migration::blockers().is_empty()
-    {
+    if pending == Pending::Unfinished && rename_migration::folders_moved() && !rename_migration::blockers().is_empty() {
         after_migration();
     }
     true

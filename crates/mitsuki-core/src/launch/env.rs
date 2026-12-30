@@ -42,18 +42,10 @@ pub fn set_theme_colors(colors: String) {
 }
 
 fn theme_colors() -> String {
-    THEME_COLORS
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    THEME_COLORS.lock().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
-pub fn build_env(
-    game: &Game,
-    variant: WineVariant,
-    wine_exe: &Path,
-    purpose: EnvPurpose,
-) -> HashMap<String, String> {
+pub fn build_env(game: &Game, variant: WineVariant, wine_exe: &Path, purpose: EnvPurpose) -> HashMap<String, String> {
     let mut env = HashMap::new();
 
     for (k, v) in std::env::vars() {
@@ -63,33 +55,20 @@ pub fn build_env(
     env.insert("WINEDEBUG".to_string(), String::new());
 
     let prefix = resolve_prefix(game);
-    env.insert(
-        "WINEPREFIX".to_string(),
-        prefix.to_string_lossy().to_string(),
-    );
+    env.insert("WINEPREFIX".to_string(), prefix.to_string_lossy().to_string());
     env.insert("WINEARCH".to_string(), game.wine.prefix_arch.clone());
     env.insert("WINE".to_string(), wine_exe.to_string_lossy().to_string());
 
     if variant == WineVariant::Proton {
         let proton_path = if game.wine.version.starts_with("steam:") {
-            let steam_version = game
-                .wine
-                .version
-                .strip_prefix("steam:")
-                .unwrap_or(&game.wine.version);
+            let steam_version = game.wine.version.strip_prefix("steam:").unwrap_or(&game.wine.version);
             steam_local::resolve_or_default_proton(Some(steam_version)).unwrap_or_default()
         } else {
             runners::installed_runner_dir(&game.wine.version)
                 .unwrap_or_else(|| crate::runners_dir().join(&game.wine.version))
         };
-        env.insert(
-            "PROTONPATH".to_string(),
-            proton_path.to_string_lossy().to_string(),
-        );
-        env.insert(
-            "PROTON_VERB".to_string(),
-            purpose.proton_verb(&prefix).as_str().to_string(),
-        );
+        env.insert("PROTONPATH".to_string(), proton_path.to_string_lossy().to_string());
+        env.insert("PROTON_VERB".to_string(), purpose.proton_verb(&prefix).as_str().to_string());
         if let Some(store) = game.source.kind.umu_store() {
             env.insert("STORE".to_string(), store.to_string());
         }
@@ -104,26 +83,16 @@ pub fn build_env(
 
     if variant == WineVariant::Proton {
         let ntsync = game.wine.ntsync;
-        env.insert(
-            "PROTON_USE_NTSYNC".to_string(),
-            if ntsync { "1" } else { "0" }.to_string(),
-        );
+        env.insert("PROTON_USE_NTSYNC".to_string(), if ntsync { "1" } else { "0" }.to_string());
 
         // Proton 11+ uses PROTON_NO_NTSYNC to disable NTSync as seen in cachyos-proton 11.0-20260428
-        env.insert(
-            "PROTON_NO_NTSYNC".to_string(),
-            if ntsync { "0" } else { "1" }.to_string(),
-        );
+        env.insert("PROTON_NO_NTSYNC".to_string(), if ntsync { "0" } else { "1" }.to_string());
     }
 
     let layers = DllKind::ALL.map(|k| (k, resolved_layer(game, k)));
     if variant == WineVariant::Proton {
         let dlls_where = |pick: fn(&Layer) -> bool| -> Vec<&str> {
-            layers
-                .iter()
-                .filter(|(_, layer)| pick(layer))
-                .map(|(k, _)| k.dlls())
-                .collect()
+            layers.iter().filter(|(_, layer)| pick(layer)).map(|(k, _)| k.dlls()).collect()
         };
         let pins: Vec<String> = dlls_where(|l| *l == Layer::Off)
             .iter()
@@ -185,10 +154,7 @@ pub fn build_env(
     }
 
     if game.is_epic() {
-        env.insert(
-            "LEGENDARY_WRAPPER_EXE".to_string(),
-            "C:\\windows\\command\\EpicGamesLauncher.exe".to_string(),
-        );
+        env.insert("LEGENDARY_WRAPPER_EXE".to_string(), "C:\\windows\\command\\EpicGamesLauncher.exe".to_string());
     }
 
     env.extend(nile_sdk_env(game));
@@ -209,20 +175,11 @@ fn nile_sdk_env(game: &Game) -> Vec<(String, String)> {
         return Vec::new();
     }
     let mut out = vec![
-        (
-            "FUEL_DIR".to_string(),
-            sdk.join("Legacy").to_string_lossy().to_string(),
-        ),
-        (
-            "AMAZON_GAMES_SDK_PATH".to_string(),
-            sdk.to_string_lossy().to_string(),
-        ),
+        ("FUEL_DIR".to_string(), sdk.join("Legacy").to_string_lossy().to_string()),
+        ("AMAZON_GAMES_SDK_PATH".to_string(), sdk.to_string_lossy().to_string()),
     ];
     if let Some(ids) = nile::product_ids(&game.source.app_id) {
-        out.push((
-            "AMAZON_GAMES_FUEL_ENTITLEMENT_ID".to_string(),
-            ids.entitlement_id,
-        ));
+        out.push(("AMAZON_GAMES_FUEL_ENTITLEMENT_ID".to_string(), ids.entitlement_id));
         out.push(("AMAZON_GAMES_FUEL_PRODUCT_SKU".to_string(), ids.sku));
     }
     if let Some(name) = nile::read_display_name() {
@@ -247,18 +204,12 @@ fn apply_kv_sets(sets: &[KvSet], ids: &[String], mut apply: impl FnMut(&str, &st
 fn default_game_id(game: &Game) -> String {
     match game.source.kind.umu_store() {
         Some(_) => game.source.app_id.clone(),
-        None => format!(
-            "umu-{}",
-            game.slug()
-                .replace(|c: char| !c.is_ascii_alphanumeric(), "")
-        ),
+        None => format!("umu-{}", game.slug().replace(|c: char| !c.is_ascii_alphanumeric(), "")),
     }
 }
 
 pub fn proton_app_id(game: &Game) -> Option<String> {
-    if !game.uses_wine_prefix()
-        || WineVariant::from_version(&game.wine.version) != WineVariant::Proton
-    {
+    if !game.uses_wine_prefix() || WineVariant::from_version(&game.wine.version) != WineVariant::Proton {
         return None;
     }
     let game_id = game_env_pairs(game)
@@ -290,12 +241,7 @@ pub(super) fn game_env_pairs(game: &Game) -> Vec<(String, String)> {
 }
 
 fn game_dll_overrides(game: &Game) -> Vec<String> {
-    let mut entries: Vec<String> = game
-        .wine
-        .dll_overrides
-        .iter()
-        .map(|(k, v)| format!("{k}={v}"))
-        .collect();
+    let mut entries: Vec<String> = game.wine.dll_overrides.iter().map(|(k, v)| format!("{k}={v}")).collect();
     if !game.wine.dll_override_sets.is_empty() {
         let ui = AppSettings::load();
         apply_kv_sets(&ui.dll_sets, &game.wine.dll_override_sets, |key, value| {
@@ -330,15 +276,8 @@ pub fn env_overrides(env: &HashMap<String, String>) -> Vec<(&str, &str)> {
 }
 
 fn shell_word(value: &str) -> String {
-    let plain = !value.is_empty()
-        && value
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "_-./:,=+@%".contains(c));
-    if plain {
-        value.to_string()
-    } else {
-        format!("'{}'", value.replace('\'', r"'\''"))
-    }
+    let plain = !value.is_empty() && value.chars().all(|c| c.is_ascii_alphanumeric() || "_-./:,=+@%".contains(c));
+    if plain { value.to_string() } else { format!("'{}'", value.replace('\'', r"'\''")) }
 }
 
 // proton's ntdll loads <dir>/v2/lib{32,64}
@@ -352,15 +291,8 @@ fn anticheat_runtime(appid: &str) -> Option<String> {
 }
 
 fn append_dll_override(env: &mut HashMap<String, String>, entry: &str) {
-    let existing = env
-        .get("WINEDLLOVERRIDES")
-        .map(|s| s.as_str())
-        .unwrap_or("");
-    let new_value = if existing.is_empty() {
-        entry.to_string()
-    } else {
-        format!("{};{}", existing, entry)
-    };
+    let existing = env.get("WINEDLLOVERRIDES").map(|s| s.as_str()).unwrap_or("");
+    let new_value = if existing.is_empty() { entry.to_string() } else { format!("{};{}", existing, entry) };
     env.insert("WINEDLLOVERRIDES".to_string(), new_value);
 }
 
@@ -388,12 +320,7 @@ mod tests {
         let mut game = game("wine-ge-9-5");
         game.wine.battleye = true;
         game.wine.easyanticheat = true;
-        let env = build_env(
-            &game,
-            WineVariant::Runner,
-            Path::new("wine"),
-            EnvPurpose::Session,
-        );
+        let env = build_env(&game, WineVariant::Runner, Path::new("wine"), EnvPurpose::Session);
 
         if !inherited_be {
             assert!(!env.contains_key("PROTON_BATTLEYE_RUNTIME"));

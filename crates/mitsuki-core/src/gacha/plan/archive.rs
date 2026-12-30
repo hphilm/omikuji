@@ -73,8 +73,7 @@ impl Stage {
             .flat_map(|archive| archive.parts.iter().map(|part| scratch_file(archive, part)))
             .collect();
         let is_cancelled = self.is_cancelled.clone();
-        self.fetch_parts(parts, CHUNKS_PER_FILE, on_progress, is_cancelled)
-            .await
+        self.fetch_parts(parts, CHUNKS_PER_FILE, on_progress, is_cancelled).await
     }
 
     async fn fetch_parts(
@@ -102,18 +101,13 @@ impl Stage {
 
     pub async fn run(&self, archives: Vec<Archive>, root: &Path) -> Result<()> {
         let done: HashSet<String> = self.journal().entries();
-        let pending: Vec<Archive> = archives
-            .into_iter()
-            .filter(|archive| !done.contains(&archive.id))
-            .collect();
+        let pending: Vec<Archive> = archives.into_iter().filter(|archive| !done.contains(&archive.id)).collect();
         let total = pending.iter().map(size).sum();
         let mut before = 0;
         for batch in batches(pending) {
             if let [archive] = batch.as_slice()
                 && self.can_unpack_early(archive)
-                && let Some(extraction) = self
-                    .unpack_while_fetching(archive, root, before, total)
-                    .await?
+                && let Some(extraction) = self.unpack_while_fetching(archive, root, before, total).await?
             {
                 if extraction == Extraction::Stopped {
                     return Ok(());
@@ -121,8 +115,7 @@ impl Stage {
                 before += size(archive);
                 continue;
             }
-            self.fetch_batch(&batch, self.progress_within(before, total))
-                .await?;
+            self.fetch_batch(&batch, self.progress_within(before, total)).await?;
             if (self.is_cancelled)() {
                 return Ok(());
             }
@@ -222,9 +215,7 @@ impl Stage {
 
         let fetch = async {
             let on_progress = self.progress_within(before + present, total);
-            let fetched = self
-                .fetch_parts(missing, chunks_per_part, on_progress, stop_fetching)
-                .await;
+            let fetched = self.fetch_parts(missing, chunks_per_part, on_progress, stop_fetching).await;
             fetching.store(false, Ordering::Release);
             if fetched.is_ok() && !(self.is_cancelled)() {
                 set_status(&self.entry_id, DownloadStatus::Extracting);
@@ -241,8 +232,7 @@ impl Stage {
                         report_progress(&id, percent(at, total), bytes, bytes, 0);
                     }
                 };
-                zip.waiting(wait)
-                    .extract(&into, &entries, on_progress, &*is_cancelled)
+                zip.waiting(wait).extract(&into, &entries, on_progress, &*is_cancelled)
             })
             .await?;
             broken.store(extraction.is_err(), Ordering::Relaxed);
@@ -279,14 +269,7 @@ impl Stage {
                     report_progress(&id, percent, bytes, bytes, 0);
                 }
             };
-            extract(
-                local,
-                &into,
-                password.as_deref(),
-                &entries,
-                on_percent,
-                &*is_cancelled,
-            )
+            extract(local, &into, password.as_deref(), &entries, on_percent, &*is_cancelled)
         })
         .await??;
         if extraction == Extraction::Finished {
@@ -347,12 +330,7 @@ fn extract(
     let first = parts[0].path.clone();
     let native = SplitZip::new(parts);
     if entries.exists() || native.streamable()? {
-        return native.extract(
-            into,
-            entries,
-            |at, total| on_percent(percent(at, total)),
-            is_cancelled,
-        );
+        return native.extract(into, entries, |at, total| on_percent(percent(at, total)), is_cancelled);
     }
     zip::extract(&first, into, password, on_percent).map(|()| Extraction::Finished)
 }

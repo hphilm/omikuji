@@ -32,9 +32,7 @@ pub fn spawn_detached(mut cmd: Command, name: &str, follow_as: Option<&str>) -> 
     own_session(&mut cmd);
 
     let log_path = if follow_as.is_some() || AppSettings::load().behavior.save_game_logs {
-        log_to_file(&mut cmd, name)
-            .inspect_err(|e| tracing::warn!("run log: {e}"))
-            .ok()
+        log_to_file(&mut cmd, name).inspect_err(|e| tracing::warn!("run log: {e}")).ok()
     } else {
         None
     };
@@ -53,11 +51,7 @@ fn log_to_file(cmd: &mut Command, name: &str) -> Result<PathBuf> {
     for line in log::command_header(name, cmd) {
         writeln!(file, "{line}")?;
     }
-    let output = if stdout().is_terminal() {
-        tee_to(&path)?
-    } else {
-        file.into_parts().0.into()
-    };
+    let output = if stdout().is_terminal() { tee_to(&path)? } else { file.into_parts().0.into() };
     cmd.stdout(output.try_clone()?);
     cmd.stderr(output);
     Ok(path)

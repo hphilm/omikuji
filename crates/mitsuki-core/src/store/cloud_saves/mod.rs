@@ -28,9 +28,14 @@ string_enum!(SaveSide {
 pub enum Step {
     Settled,
     Wait,
-    Download { cloud: i64 },
+    Download {
+        cloud: i64,
+    },
     Upload,
-    Ask { local: i64, cloud: i64 },
+    Ask {
+        local: i64,
+        cloud: i64,
+    },
 }
 
 pub trait SaveCloud {
@@ -150,9 +155,7 @@ pub fn discover(game: &Game) -> Result<Vec<PathBuf>> {
                 .collect())
         }
         SourceKind::Gog => gog::cloud_saves::discover(game),
-        SourceKind::Manual | SourceKind::Steam | SourceKind::Nile | SourceKind::Gacha => {
-            Ok(Vec::new())
-        }
+        SourceKind::Manual | SourceKind::Steam | SourceKind::Nile | SourceKind::Gacha => Ok(Vec::new()),
     }
 }
 

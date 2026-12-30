@@ -7,9 +7,7 @@ use crate::store::UpdateInfo;
 static PENDING: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
 pub fn refresh_updates_cache() -> Result<()> {
-    let output = super::blocking_command()?
-        .args(["list-updates", "--json"])
-        .output()?;
+    let output = super::blocking_command()?.args(["list-updates", "--json"]).output()?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         bail!("nile list-updates failed: {}", err.trim());

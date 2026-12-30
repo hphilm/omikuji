@@ -302,17 +302,9 @@ pub fn get_steam_users() -> Vec<SteamUser> {
     if let Some(VdfValue::Object(users_obj)) = vdf.get("users") {
         for (steamid64, user_data) in users_obj {
             if let VdfValue::Object(user) = user_data {
-                let account_name = user
-                    .get("AccountName")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
+                let account_name = user.get("AccountName").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
-                let persona_name = user
-                    .get("PersonaName")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
+                let persona_name = user.get("PersonaName").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
                 let most_recent = user
                     .get("mostrecent")
@@ -350,10 +342,7 @@ pub fn get_active_steamid64() -> Option<String> {
 const STEAMID64_BASE: u64 = 76561197960265728;
 
 pub fn steamid64_to_steamid32(steamid64: &str) -> Option<String> {
-    steamid64
-        .parse::<u64>()
-        .ok()
-        .map(|id| (id - STEAMID64_BASE).to_string())
+    steamid64.parse::<u64>().ok().map(|id| (id - STEAMID64_BASE).to_string())
 }
 
 #[derive(Debug, Clone)]
@@ -375,23 +364,11 @@ impl AppManifest {
             .and_then(|v| v.as_object())
             .ok_or_else(|| anyhow::anyhow!("no AppState in manifest"))?;
 
-        let appid = app_state
-            .get("appid")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+        let appid = app_state.get("appid").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
-        let name = app_state
-            .get("name")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+        let name = app_state.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
-        let installdir = app_state
-            .get("installdir")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+        let installdir = app_state.get("installdir").and_then(|v| v.as_str()).unwrap_or("").to_string();
 
         let state_flags = app_state
             .get("StateFlags")
@@ -399,12 +376,7 @@ impl AppManifest {
             .and_then(|s| s.parse().ok())
             .unwrap_or(0);
 
-        Ok(AppManifest {
-            appid,
-            name,
-            installdir,
-            state_flags,
-        })
+        Ok(AppManifest { appid, name, installdir, state_flags })
     }
 
     pub fn is_installed(&self) -> bool {
@@ -462,10 +434,7 @@ pub fn get_installed_games() -> Vec<AppManifest> {
 }
 
 pub fn find_local_library_image(appid: &str) -> Option<PathBuf> {
-    let appid_dir = find_steam_dir()?
-        .join("appcache")
-        .join("librarycache")
-        .join(appid);
+    let appid_dir = find_steam_dir()?.join("appcache").join("librarycache").join(appid);
     if !appid_dir.exists() {
         return None;
     }
@@ -558,16 +527,9 @@ fn push_protons_from(parent: &Path, out: &mut Vec<(String, PathBuf)>) {
 pub fn proton_display_name(dir: &Path) -> Option<String> {
     let content = fs::read_to_string(dir.join("compatibilitytool.vdf")).ok()?;
     let vdf = parse_vdf(&content);
-    let tools = vdf
-        .get("compatibilitytools")?
-        .as_object()?
-        .get("compat_tools")?
-        .as_object()?;
+    let tools = vdf.get("compatibilitytools")?.as_object()?.get("compat_tools")?.as_object()?;
     let (_, tool) = tools.iter().next()?;
-    tool.as_object()?
-        .get("display_name")?
-        .as_str()
-        .map(str::to_string)
+    tool.as_object()?.get("display_name")?.as_str().map(str::to_string)
 }
 
 pub fn set_compat_tool_name(dir: &Path, name: &str) -> Result<()> {
@@ -587,9 +549,7 @@ pub fn set_compat_tool_name(dir: &Path, name: &str) -> Result<()> {
         .next()
         .cloned()
         .ok_or_else(|| anyhow!("{} lists no compat tool", path.display()))?;
-    let mut tool = tools
-        .remove(&old_key)
-        .unwrap_or_else(|| VdfValue::Object(HashMap::new()));
+    let mut tool = tools.remove(&old_key).unwrap_or_else(|| VdfValue::Object(HashMap::new()));
     if let Some(fields) = tool.as_object_mut() {
         fields.insert("display_name".into(), VdfValue::String(name.into()));
     }
@@ -651,16 +611,11 @@ pub fn with_steam_wine(game: &Game) -> Result<Option<Game>> {
         return Ok(None);
     }
 
-    let pfx = find_steam_prefix(&game.source.app_id).with_context(|| {
-        format!(
-            "no Steam prefix yet for {}, launch it through Steam once",
-            game.source.app_id
-        )
-    })?;
+    let pfx = find_steam_prefix(&game.source.app_id)
+        .with_context(|| format!("no Steam prefix yet for {}, launch it through Steam once", game.source.app_id))?;
 
     let stamped = find_steam_proton_version(&game.source.app_id);
-    let install =
-        resolve_or_default_proton(stamped.as_deref()).context("no Proton install found")?;
+    let install = resolve_or_default_proton(stamped.as_deref()).context("no Proton install found")?;
     let dir_name = install
         .file_name()
         .map(|s| s.to_string_lossy().into_owned())
@@ -707,10 +662,7 @@ mod tests {
 
     #[test]
     fn test_steamid_conversion() {
-        assert_eq!(
-            steamid64_to_steamid32("76561197960287930").as_deref(),
-            Some("22202")
-        );
+        assert_eq!(steamid64_to_steamid32("76561197960287930").as_deref(), Some("22202"));
         assert_eq!(steamid64_to_steamid32("not a number"), None);
     }
 }

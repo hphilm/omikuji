@@ -38,9 +38,7 @@ impl ScanCounts {
 
 pub fn find_update(game: &Game) -> Option<UpdateNotification> {
     match game.source.kind {
-        SourceKind::Gacha => {
-            blocking_check_gacha_update(game).map(|info| gacha_notification(game, info))
-        }
+        SourceKind::Gacha => blocking_check_gacha_update(game).map(|info| gacha_notification(game, info)),
         _ => store_update(game).map(|info| store_notification(game, info)),
     }
 }
@@ -101,11 +99,7 @@ fn boot_scan(games: &[Game]) -> Option<ScanCounts> {
         .into_iter()
         .for_each(refresh_store_cache);
 
-    let queued: HashSet<String> = downloads::manager()
-        .list()
-        .into_iter()
-        .map(|e| e.app_id)
-        .collect();
+    let queued: HashSet<String> = downloads::manager().list().into_iter().map(|e| e.app_id).collect();
 
     let mut counts = ScanCounts::default();
     for game in candidates {
@@ -118,10 +112,7 @@ fn boot_scan(games: &[Game]) -> Option<ScanCounts> {
         let Some(req) = download_request(game, kind) else {
             continue;
         };
-        downloads::manager().enqueue(DownloadRequest {
-            start_paused: true,
-            ..req
-        });
+        downloads::manager().enqueue(DownloadRequest { start_paused: true, ..req });
         counts.record(game.source.kind);
     }
     Some(counts)
@@ -154,49 +145,37 @@ fn download_source(game: &Game) -> Option<(String, Option<String>)> {
         SourceKind::Gacha => gacha_source(&game.source.app_id),
         SourceKind::Epic | SourceKind::Gog | SourceKind::Nile => {
             let source = game.source.kind.as_str();
-            let banner =
-                media::resolve_image(&game.metadata.id, &game.metadata.banner, &MediaType::Banner);
+            let banner = media::resolve_image(&game.metadata.id, &game.metadata.banner, &MediaType::Banner);
             let banner = (!banner.is_empty())
                 .then_some(banner)
                 .or_else(|| store::full_banner(source, &game.source.app_id));
             Some((source.to_string(), banner))
         }
         kind => {
-            tracing::error!(
-                "unsupported source.kind '{}' for game '{}'",
-                kind.as_str(),
-                game.metadata.id
-            );
+            tracing::error!("unsupported source.kind '{}' for game '{}'", kind.as_str(), game.metadata.id);
             None
         }
     }
 }
 
 fn gacha_source(app_id: &str) -> Option<(String, Option<String>)> {
-    let owned = TargetBuf::for_app_id(app_id)
-        .inspect_err(|e| tracing::error!("{e:#}"))
-        .ok()?;
+    let owned = TargetBuf::for_app_id(app_id).inspect_err(|e| tracing::error!("{e:#}")).ok()?;
     let source = plan::SOURCE.to_string();
     let poster = strategies::resolve_poster(owned.target().manifest);
     Some((source, (!poster.is_empty()).then_some(poster)))
 }
 
 fn is_scannable(game: &Game) -> bool {
-    game.source.kind.has_updates()
-        && !game.source.app_id.is_empty()
-        && launch::validate_exe(game).is_ok()
+    game.source.kind.has_updates() && !game.source.app_id.is_empty() && launch::validate_exe(game).is_ok()
 }
 
 fn scan_update(game: &Game, queue_predownloads: bool) -> Option<DownloadKind> {
     if game.source.kind == SourceKind::Gacha {
         let info = unmuted_gacha_update(game)?;
-        return (queue_predownloads || info.kind != UpdateKind::PreDownload)
-            .then(|| gacha_download_kind(info));
+        return (queue_predownloads || info.kind != UpdateKind::PreDownload).then(|| gacha_download_kind(info));
     }
     let info = cached_store_update(game)?;
-    Some(DownloadKind::Update {
-        from_version: info.from_version,
-    })
+    Some(DownloadKind::Update { from_version: info.from_version })
 }
 
 fn gacha_download_kind(info: GachaUpdateInfo) -> DownloadKind {
@@ -205,9 +184,7 @@ fn gacha_download_kind(info: GachaUpdateInfo) -> DownloadKind {
             from_version: info.from_version,
             to_version: info.to_version,
         },
-        UpdateKind::Required | UpdateKind::PreDownloaded => DownloadKind::Update {
-            from_version: info.from_version,
-        },
+        UpdateKind::Required | UpdateKind::PreDownloaded => DownloadKind::Update { from_version: info.from_version },
     }
 }
 

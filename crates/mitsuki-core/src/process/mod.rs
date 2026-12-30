@@ -33,8 +33,8 @@ pub(crate) use detached::own_session;
 pub use detached::spawn_detached;
 pub(crate) use procfs::open_files_under;
 use procfs::{
-    env_var, exe_of, is_wineserver, marker_pids, prefix_pids, running_marked_ids,
-    session_has_live_process, session_pids,
+    env_var, exe_of, is_wineserver, marker_pids, prefix_pids, running_marked_ids, session_has_live_process,
+    session_pids,
 };
 
 pub const GAME_ID_VAR: &str = "MITSUKI_GAME_ID";
@@ -198,8 +198,7 @@ impl ProcessManager {
             match Library::load_game_by_id(&game_id) {
                 Ok(Some(mut game)) => {
                     game.metadata.playtime += playtime_secs as f64 / 3600.0;
-                    game.metadata.last_played =
-                        chrono::Local::now().format("%b %-d, %Y").to_string();
+                    game.metadata.last_played = chrono::Local::now().format("%b %-d, %Y").to_string();
                     if let Err(e) = Library::save_game(&game) {
                         tracing::error!(pid, "failed to save playtime: {}", e);
                     }
@@ -213,11 +212,7 @@ impl ProcessManager {
                     }
                 }
                 Ok(None) => {
-                    tracing::warn!(
-                        pid,
-                        "game '{}' not found on disk, skipping playtime save",
-                        game_id
-                    );
+                    tracing::warn!(pid, "game '{}' not found on disk, skipping playtime save", game_id);
                 }
                 Err(e) => {
                     tracing::error!(pid, "failed to load game for playtime save: {}", e);
@@ -227,20 +222,11 @@ impl ProcessManager {
             {
                 let mut sessions = sessions.lock().unwrap();
                 if let Some(session) = sessions.get_mut(&proc_id) {
-                    session.state = ProcessState::Exited {
-                        code: exit_code,
-                        playtime_secs,
-                    };
+                    session.state = ProcessState::Exited { code: exit_code, playtime_secs };
                 }
             }
 
-            tracing::info!(
-                pid,
-                "game '{}' exited with code {:?}, playtime: {}s",
-                game_id,
-                exit_code,
-                playtime_secs
-            );
+            tracing::info!(pid, "game '{}' exited with code {:?}, playtime: {}s", game_id, exit_code, playtime_secs);
 
             discord::clear();
 
@@ -267,10 +253,7 @@ impl ProcessManager {
 
     pub fn find_by_game_id(&self, game_id: &str) -> Option<GameSession> {
         let sessions = self.sessions.lock().unwrap();
-        sessions
-            .values()
-            .find(|s| s.game_id == game_id && s.is_running())
-            .cloned()
+        sessions.values().find(|s| s.game_id == game_id && s.is_running()).cloned()
     }
 
     fn has_running(&self) -> bool {
@@ -380,15 +363,10 @@ pub fn request_launch(game_id: &str) -> tokio::sync::oneshot::Receiver<()> {
     let waiter = WAITER_ID.fetch_add(1, Ordering::SeqCst);
 
     if let Ok(mut map) = EXIT_WAITERS.lock() {
-        map.entry(game_id.to_string())
-            .or_default()
-            .push((waiter, tx));
+        map.entry(game_id.to_string()).or_default().push((waiter, tx));
     }
 
-    for request in LAUNCH_REQUESTS.push(LaunchRequest {
-        game_id: game_id.to_string(),
-        waiter,
-    }) {
+    for request in LAUNCH_REQUESTS.push(LaunchRequest { game_id: game_id.to_string(), waiter }) {
         request.release();
     }
 
@@ -528,18 +506,11 @@ pub fn is_any_game_running() -> bool {
 }
 
 pub fn on_stop_signal(action: impl FnOnce() + Send + 'static) {
-    let Ok(rt) = tokio::runtime::Builder::new_current_thread()
-        .enable_io()
-        .build()
-    else {
+    let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_io().build() else {
         return;
     };
-    let signals = rt.block_on(async {
-        Some((
-            signal(SignalKind::terminate()).ok()?,
-            signal(SignalKind::interrupt()).ok()?,
-        ))
-    });
+    let signals =
+        rt.block_on(async { Some((signal(SignalKind::terminate()).ok()?, signal(SignalKind::interrupt()).ok()?)) });
     let Some((mut sigterm, mut sigint)) = signals else {
         return;
     };
@@ -612,11 +583,7 @@ pub fn stop_game(game_id: &str) -> bool {
             }
 
             let kill_pids = gather();
-            tracing::warn!(
-                "game '{}' ignored SIGTERM, SIGKILLing {} survivors",
-                game_id,
-                kill_pids.len()
-            );
+            tracing::warn!("game '{}' ignored SIGTERM, SIGKILLing {} survivors", game_id, kill_pids.len());
             for p in &kill_pids {
                 send(*p, Signal::SIGKILL);
             }
@@ -633,19 +600,14 @@ pub fn stop_game(game_id: &str) -> bool {
 }
 
 pub fn stop_prefix(prefix: &Path) {
-    let (servers, clients): (Vec<u32>, Vec<u32>) = prefix_pids(prefix)
-        .into_iter()
-        .partition(|pid| is_wineserver(*pid));
+    let (servers, clients): (Vec<u32>, Vec<u32>) = prefix_pids(prefix).into_iter().partition(|pid| is_wineserver(*pid));
     // since wineserver -w alone doesnt fucking work
     for pid in clients {
         send(pid, Signal::SIGKILL);
     }
     for server in servers {
         if let (Some(exe), Some(wineprefix)) = (exe_of(server), env_var(server, "WINEPREFIX")) {
-            let _ = Command::new(exe)
-                .arg("-k")
-                .env("WINEPREFIX", wineprefix)
-                .status();
+            let _ = Command::new(exe).arg("-k").env("WINEPREFIX", wineprefix).status();
         }
     }
     for pid in prefix_pids(prefix) {

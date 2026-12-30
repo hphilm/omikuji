@@ -73,8 +73,7 @@ fn install_service(game: &Game, wine_exe: &Path, env: &HashMap<String, String>) 
     if dest.exists() {
         return Ok(());
     }
-    let src = components::path_for(SettingsKey::GalaxyDummy)
-        .context("GalaxyCommunication.exe is not installed")?;
+    let src = components::path_for(SettingsKey::GalaxyDummy).context("GalaxyCommunication.exe is not installed")?;
 
     let variant = WineVariant::from_version(&game.wine.version);
     let binpath = format!("binpath={SERVICE_WINE_PATH}");
@@ -94,16 +93,10 @@ fn install_service(game: &Game, wine_exe: &Path, env: &HashMap<String, String>) 
         ],
     ];
     for args in commands {
-        let status = wine_command(
-            wine_exe,
-            env,
-            variant,
-            Some(ProtonVerb::WaitForExitAndRun),
-            args,
-        )
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()?;
+        let status = wine_command(wine_exe, env, variant, Some(ProtonVerb::WaitForExitAndRun), args)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()?;
         if !status.success() {
             bail!("`{}` exited with {status}", args.join(" "));
         }

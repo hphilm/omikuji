@@ -74,12 +74,7 @@ fn spawn(game: &Game, host_env: &HashMap<String, String>, companion: &Invocation
 
 pub fn standalone_command(game: &Game, exe: &Path, args: &[String]) -> Result<Command> {
     let vars = TemplateVars::for_game(game);
-    let args = game
-        .launch
-        .splice_game_args(args)
-        .iter()
-        .map(|a| vars.expand(a))
-        .collect();
+    let args = game.launch.splice_game_args(args).iter().map(|a| vars.expand(a)).collect();
     if is_windows_executable(exe) {
         runners::ensure_latest_blocking(&game.wine.version)?;
         let companion = Invocation {
@@ -112,11 +107,7 @@ fn prefix_command(game: &Game, companion: &Invocation, purpose: EnvPurpose) -> R
     let source = steam.as_ref().unwrap_or(game);
 
     let exe = PathBuf::from(&companion.target);
-    let name = exe
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("Program")
-        .to_string();
+    let name = exe.file_name().and_then(|n| n.to_str()).unwrap_or("Program").to_string();
 
     let mut tool = Game::new(name, exe)
         .with_prefix(super::resolve_prefix(source).to_string_lossy())
@@ -136,12 +127,7 @@ fn resolve(game: &Game) -> Option<Invocation> {
     let vars = TemplateVars::for_game(game);
     let target = vars.expand(&game.launch.companion);
     (!target.is_empty()).then(|| Invocation {
-        args: game
-            .launch
-            .spliced_companion_args()
-            .iter()
-            .map(|a| vars.expand(a))
-            .collect(),
+        args: game.launch.spliced_companion_args().iter().map(|a| vars.expand(a)).collect(),
         target,
     })
 }

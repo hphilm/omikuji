@@ -65,12 +65,7 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "runCommand"]
-        fn run_command(
-            self: Pin<&mut OfudaBridge>,
-            path: &QString,
-            runner: &QString,
-            command: &QString,
-        );
+        fn run_command(self: Pin<&mut OfudaBridge>, path: &QString, runner: &QString, command: &QString);
 
         #[qinvokable]
         #[cxx_name = "openFolder"]
@@ -196,13 +191,7 @@ impl qobject::OfudaBridge {
         ok
     }
 
-    fn create_prefix(
-        mut self: Pin<&mut Self>,
-        name: &QString,
-        runner: &QString,
-        arch: &QString,
-        preset: &QString,
-    ) {
+    fn create_prefix(mut self: Pin<&mut Self>, name: &QString, runner: &QString, arch: &QString, preset: &QString) {
         if self.creating {
             return;
         }

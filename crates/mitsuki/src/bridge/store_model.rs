@@ -129,12 +129,7 @@ impl qobject::StoreModel {
     }
 
     pub fn data(&self, index: &QModelIndex, role: i32) -> QVariant {
-        store_rows::role_data(
-            &self.rust().games,
-            &self.rust().library_ids,
-            index.row(),
-            role,
-        )
+        store_rows::role_data(&self.rust().games, &self.rust().library_ids, index.row(), role)
     }
 
     pub fn set_store(mut self: Pin<&mut Self>, store: QString) {
@@ -150,10 +145,8 @@ impl qobject::StoreModel {
         // blocking_lock would panic inside the tokio runtime; try_lock is safe at startup
         if let Some(Ok(account)) = Account::of(kind).map(Mutex::try_lock) {
             self.as_mut().set_is_logged_in(account.is_logged_in());
-            self.as_mut()
-                .set_display_name(QString::from(account.display_name()));
-            self.as_mut()
-                .set_login_url(QString::from(&account.login_url()));
+            self.as_mut().set_display_name(QString::from(account.display_name()));
+            self.as_mut().set_login_url(QString::from(&account.login_url()));
         }
         self.set_tool_ready(components::ready(&account::tools(kind)));
     }
@@ -166,11 +159,7 @@ impl qobject::StoreModel {
         account
     }
 
-    fn set_games(
-        mut self: Pin<&mut Self>,
-        games: Vec<StoreGame>,
-        library_ids: HashMap<String, String>,
-    ) {
+    fn set_games(mut self: Pin<&mut Self>, games: Vec<StoreGame>, library_ids: HashMap<String, String>) {
         self.as_mut().begin_reset_model();
         let rust = self.as_mut().rust_mut().get_mut();
         rust.games = games;
@@ -294,10 +283,7 @@ impl qobject::StoreModel {
 
         tokio::spawn(async move {
             let (cached, ids) = tokio::task::spawn_blocking(move || {
-                (
-                    cache::load_library(kind.as_str()),
-                    Library::game_ids_by_app_id(kind),
-                )
+                (cache::load_library(kind.as_str()), Library::game_ids_by_app_id(kind))
             })
             .await
             .unwrap_or_default();
@@ -358,18 +344,12 @@ impl qobject::StoreModel {
                 is_import,
                 import_existing,
                 dlcs,
-                game_id: self
-                    .library_ids
-                    .get(&game.app_name)
-                    .map_or("", String::as_str),
+                game_id: self.library_ids.get(&game.app_name).map_or("", String::as_str),
             },
         )
     }
 
-    pub fn get_game_at(
-        &self,
-        index: i32,
-    ) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {
+    pub fn get_game_at(&self, index: i32) -> cxx_qt_lib::QMap<cxx_qt_lib::QMapPair_QString_QVariant> {
         store_rows::game_map(&self.rust().games, &self.rust().library_ids, index)
     }
 }

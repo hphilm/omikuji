@@ -3,9 +3,7 @@ use std::path::PathBuf;
 use crate::gachas_dir;
 
 pub fn version_file(manifest_id: &str, edition_id: &str) -> PathBuf {
-    gachas_dir()
-        .join(manifest_id)
-        .join(format!("{}.version", edition_id))
+    gachas_dir().join(manifest_id).join(format!("{}.version", edition_id))
 }
 
 pub fn read_installed_version(manifest_id: &str, edition_id: &str) -> Option<String> {

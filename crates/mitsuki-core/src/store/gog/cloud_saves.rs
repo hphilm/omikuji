@@ -95,15 +95,9 @@ impl Client {
     }
 
     fn fetch(app_id: &str) -> Result<Self> {
-        let builds: Builds = get_json(&format!(
-            "{CONTENT_SYSTEM}/products/{app_id}/os/windows/builds?generation=2"
-        ))?;
+        let builds: Builds = get_json(&format!("{CONTENT_SYSTEM}/products/{app_id}/os/windows/builds?generation=2"))?;
         let build = builds.items.first().context("GOG lists no builds")?;
-        let packed = http::blocking_client()
-            .get(&build.link)
-            .send()?
-            .check()?
-            .bytes()?;
+        let packed = http::blocking_client().get(&build.link).send()?.check()?.bytes()?;
         let meta: BuildMeta = serde_json::from_reader(ZlibDecoder::new(&packed[..]))?;
 
         let config: RemoteConfig = get_json(&format!(
@@ -222,8 +216,7 @@ impl Location {
             .with_context(|| format!("unknown save folder `{}`", self.location))?;
         let in_user_folder = match variable {
             "INSTALL" => {
-                let installed = find_installed_info(game.effective_app_id())
-                    .context("the game is not installed")?;
+                let installed = find_installed_info(game.effective_app_id()).context("the game is not installed")?;
                 return Ok(fs_util::resolve_windows_path(&installed.install_path, rest));
             }
             "SAVED_GAMES" => "Saved Games",
@@ -234,10 +227,7 @@ impl Location {
             _ => anyhow::bail!("unknown save folder `{}`", self.location),
         };
         let user = user_folder(&resolve_prefix(game)).context("the prefix has no user folder")?;
-        Ok(fs_util::resolve_windows_path(
-            &user,
-            &format!("{in_user_folder}/{rest}"),
-        ))
+        Ok(fs_util::resolve_windows_path(&user, &format!("{in_user_folder}/{rest}")))
     }
 }
 
@@ -256,10 +246,7 @@ pub struct GogCloud<'a> {
 
 impl<'a> GogCloud<'a> {
     pub fn new(game: &'a Game) -> Self {
-        Self {
-            game,
-            session: OnceCell::new(),
-        }
+        Self { game, session: OnceCell::new() }
     }
 
     fn app_id(&self) -> &'a str {
@@ -327,8 +314,7 @@ impl SaveCloud for GogCloud<'_> {
         if !output.status.success() || log.contains("error uploading a file") {
             anyhow::bail!("gogdl save-sync failed: {}", log.trim());
         }
-        self.newest(folder)?
-            .context("the cloud is still empty after uploading")
+        self.newest(folder)?.context("the cloud is still empty after uploading")
     }
 }
 

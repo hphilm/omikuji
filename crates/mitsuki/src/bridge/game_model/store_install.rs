@@ -14,15 +14,9 @@ fn kind_of(store: &QString) -> SourceKind {
 }
 
 impl super::qobject::GameModel {
-    pub fn store_check_existing_install(
-        &self,
-        store: &QString,
-        app_id: &QString,
-        install_path: &QString,
-    ) -> QString {
+    pub fn store_check_existing_install(&self, store: &QString, app_id: &QString, install_path: &QString) -> QString {
         let path = expand_path(install_path);
-        let existing =
-            install::inspect_existing(kind_of(store), &app_id.to_string(), Path::new(path.trim()));
+        let existing = install::inspect_existing(kind_of(store), &app_id.to_string(), Path::new(path.trim()));
         QString::from(&serde_json::to_string(&existing).unwrap_or_default())
     }
 
@@ -34,20 +28,10 @@ impl super::qobject::GameModel {
         install_path: &QString,
     ) -> bool {
         let path = expand_path(install_path);
-        install::dir_has_game(
-            kind_of(store),
-            &app_id.to_string(),
-            &launch_exe.to_string(),
-            Path::new(path.trim()),
-        )
+        install::dir_has_game(kind_of(store), &app_id.to_string(), &launch_exe.to_string(), Path::new(path.trim()))
     }
 
-    pub fn fetch_store_install_size(
-        self: Pin<&mut Self>,
-        request_id: &QString,
-        store: &QString,
-        app_id: &QString,
-    ) {
+    pub fn fetch_store_install_size(self: Pin<&mut Self>, request_id: &QString, store: &QString, app_id: &QString) {
         let kind = kind_of(store);
         let app_id = app_id.to_string();
 
@@ -62,19 +46,12 @@ impl super::qobject::GameModel {
         });
     }
 
-    pub fn fetch_store_game_details(
-        self: Pin<&mut Self>,
-        request_id: &QString,
-        store: &QString,
-        app_id: &QString,
-    ) {
+    pub fn fetch_store_game_details(self: Pin<&mut Self>, request_id: &QString, store: &QString, app_id: &QString) {
         let kind = kind_of(store);
         let app_id = app_id.to_string();
 
         install_sizes::spawn_fetch_details(request_id.to_string(), move || async move {
-            install::fetch_details(kind, &app_id)
-                .await
-                .map_err(|e| e.to_string())
+            install::fetch_details(kind, &app_id).await.map_err(|e| e.to_string())
         });
     }
 
@@ -88,14 +65,9 @@ impl super::qobject::GameModel {
         dlcs: &QString,
     ) -> QString {
         let kind = kind_of(store);
-        let id = self.as_mut().register_store_game(
-            kind,
-            app_id,
-            display_name,
-            prefix_path,
-            runner_version,
-            dlcs,
-        );
+        let id = self
+            .as_mut()
+            .register_store_game(kind, app_id, display_name, prefix_path, runner_version, dlcs);
         if !id.is_empty() && playtime::is_synced(kind) {
             self.sync_playtime();
         }

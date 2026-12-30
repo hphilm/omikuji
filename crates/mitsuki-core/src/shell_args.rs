@@ -5,10 +5,7 @@ pub fn join(args: &[String]) -> String {
         .map(|a| {
             if a.is_empty() {
                 "\"\"".to_string()
-            } else if a
-                .chars()
-                .any(|c| c.is_whitespace() || matches!(c, '"' | '\'' | '\\'))
-            {
+            } else if a.chars().any(|c| c.is_whitespace() || matches!(c, '"' | '\'' | '\\')) {
                 let escaped = a.replace('\\', "\\\\").replace('"', "\\\"");
                 format!("\"{}\"", escaped)
             } else {

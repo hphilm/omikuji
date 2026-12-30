@@ -24,9 +24,7 @@ pub fn account() -> Option<String> {
     if !gog_auth_path().exists() {
         return None;
     }
-    read_user_data()
-        .map(|user| user.user_id)
-        .filter(|id| !id.is_empty())
+    read_user_data().map(|user| user.user_id).filter(|id| !id.is_empty())
 }
 
 pub struct GogPlaytime {
@@ -70,12 +68,10 @@ impl PlaytimeCloud for GogPlaytime {
 
     fn post(&self, session: &PlaySession) -> Result<u64> {
         let minutes = session.secs() / 60;
-        let request = http::blocking_client()
-            .post(self.url(&session.app_id))
-            .json(&json!({
-                "session_date": session.started.timestamp(),
-                "time": minutes,
-            }));
+        let request = http::blocking_client().post(self.url(&session.app_id)).json(&json!({
+            "session_date": session.started.timestamp(),
+            "time": minutes,
+        }));
         self.authorized(request).send()?.check()?;
         Ok(minutes * 60)
     }

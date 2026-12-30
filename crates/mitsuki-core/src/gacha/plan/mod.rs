@@ -19,8 +19,8 @@ use mitsuki_module_host::Workshop;
 
 use crate::downloads::throttle;
 use crate::downloads::{
-    ControlSignal, DownloadEntry, DownloadKind, DownloadSource, DownloadStatus, check_control,
-    report_progress, set_status,
+    ControlSignal, DownloadEntry, DownloadKind, DownloadSource, DownloadStatus, check_control, report_progress,
+    set_status,
 };
 use crate::fs_util::{create_parent, move_dir_all, move_file, remove_all, sanitize_rel};
 use crate::gacha::module::{Target, TargetBuf};
@@ -54,9 +54,7 @@ impl DownloadSource for PlanSource {
 
     fn reset_for_retry(&self, entry: &DownloadEntry) {
         match entry.kind {
-            DownloadKind::Update { .. } | DownloadKind::PreDownload { .. } => {
-                Scratch::of(entry).cleanup_temp()
-            }
+            DownloadKind::Update { .. } | DownloadKind::PreDownload { .. } => Scratch::of(entry).cleanup_temp(),
             _ => self.cleanup_state(entry),
         }
     }
@@ -79,10 +77,7 @@ impl DownloadSource for PlanSource {
             return Ok(());
         }
         finish(target, entry, &version);
-        tracing::info!(
-            "installed {} v{version}",
-            manifest.display_name_for(target.edition)
-        );
+        tracing::info!("installed {} v{version}", manifest.display_name_for(target.edition));
         Ok(())
     }
 
@@ -116,10 +111,7 @@ impl DownloadSource for PlanSource {
         let manifest = target.manifest;
         let job = update_job(target, entry, from_version, true);
         let Some(plan) = ask(target, entry, &job, 0).await? else {
-            bail!(
-                "no pre-download patch from {from_version} for {}",
-                manifest.display_name
-            );
+            bail!("no pre-download patch from {from_version} for {}", manifest.display_name);
         };
         let scratch = Scratch::of(entry);
 
@@ -167,24 +159,15 @@ impl DownloadSource for PlanSource {
         let target = owned.target();
         let manifest = target.manifest;
         let module = target.module();
-        let known = module
-            .pack_sets()?
-            .iter()
-            .any(|set| set.find(pack).is_some());
+        let known = module.pack_sets()?.iter().any(|set| set.find(pack).is_some());
         if !known {
             bail!("unknown pack: {pack}");
         }
-        let job = Job::AddPack {
-            pack: pack.to_string(),
-        };
+        let job = Job::AddPack { pack: pack.to_string() };
         let installed = module.installed_version(&entry.install_path)?;
         let current = |plan: &Plan| match &installed {
             Some(installed) if normalize_version(installed) != normalize_version(&plan.version) => {
-                bail!(
-                    "update {} to {} before adding packs",
-                    manifest.display_name,
-                    plan.version
-                )
+                bail!("update {} to {} before adding packs", manifest.display_name, plan.version)
             }
             _ => Ok(()),
         };
@@ -219,16 +202,8 @@ fn wanted_packs(target: Target, entry: &DownloadEntry) -> Vec<String> {
     packs
 }
 
-async fn ask(
-    target: Target<'_>,
-    entry: &DownloadEntry,
-    job: &Job,
-    round: u32,
-) -> Result<Option<Plan>> {
-    let plan = target
-        .module()
-        .plan(job, &entry.install_path, round)
-        .await?;
+async fn ask(target: Target<'_>, entry: &DownloadEntry, job: &Job, round: u32) -> Result<Option<Plan>> {
+    let plan = target.module().plan(job, &entry.install_path, round).await?;
     if let Some(plan) = &plan {
         check(plan)?;
     }
@@ -265,10 +240,7 @@ async fn run_job(
             return Ok(version);
         }
     }
-    bail!(
-        "{} still wanted more after {MAX_ROUNDS} rounds",
-        target.manifest.display_name
-    )
+    bail!("{} still wanted more after {MAX_ROUNDS} rounds", target.manifest.display_name)
 }
 
 pub fn check(plan: &Plan) -> Result<()> {
@@ -279,10 +251,7 @@ pub fn check(plan: &Plan) -> Result<()> {
     {
         bail!("plan downloads from {}, only https is allowed", source.url);
     }
-    let built = plan
-        .builds
-        .iter()
-        .flat_map(|b| b.fetch.iter().chain(&b.makes));
+    let built = plan.builds.iter().flat_map(|b| b.fetch.iter().chain(&b.makes));
     let parts = plan.archives.iter().flat_map(|a| &a.parts);
     let sources = plan
         .files
@@ -304,10 +273,7 @@ pub fn check(plan: &Plan) -> Result<()> {
     if let Some(name) = names.into_iter().find(|name| !is_file_name(name)) {
         bail!("plan uses {name:?} as a file name");
     }
-    let paths = plan
-        .patches
-        .iter()
-        .flat_map(|set| set.files.iter().map(|f| &f.patch));
+    let paths = plan.patches.iter().flat_map(|set| set.files.iter().map(|f| &f.patch));
     let paths = paths
         .chain(&plan.delete)
         .chain(plan.moves.iter().map(|m| &m.from))
@@ -316,11 +282,7 @@ pub fn check(plan: &Plan) -> Result<()> {
         bail!("plan uses {path:?} as a path in the game folder");
     }
     let made = plan.builds.iter().flat_map(|b| &b.makes);
-    let patched = plan
-        .patches
-        .iter()
-        .flat_map(|set| &set.files)
-        .map(|f| &f.path);
+    let patched = plan.patches.iter().flat_map(|set| &set.files).map(|f| &f.path);
     let mut targets = plan
         .files
         .iter()
@@ -340,11 +302,7 @@ fn is_rel_path(path: &str) -> bool {
 }
 
 fn is_file_name(name: &str) -> bool {
-    !name.is_empty()
-        && !name.starts_with('.')
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+    !name.is_empty() && !name.starts_with('.') && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
 }
 
 async fn install_files(target: Target<'_>, entry: &DownloadEntry, plan: Plan) -> Result<()> {
@@ -380,11 +338,7 @@ async fn apply(target: Target<'_>, entry: &DownloadEntry, mut plan: Plan) -> Res
     let scratch = Scratch::of(entry);
     if !plan.archives.is_empty() {
         let update = scratch.update_dir();
-        let dir = if update.join(archive::PARTS).exists() {
-            update
-        } else {
-            scratch.dir()
-        };
+        let dir = if update.join(archive::PARTS).exists() { update } else { scratch.dir() };
         archive_stage(target, entry, &plan, dir)?
             .run(mem::take(&mut plan.archives), &entry.install_path)
             .await?;
@@ -454,12 +408,7 @@ pub(super) fn write_texts(root: &Path, texts: &[TextFile]) -> Result<()> {
     Ok(())
 }
 
-fn archive_stage(
-    target: Target,
-    entry: &DownloadEntry,
-    plan: &Plan,
-    scratch: PathBuf,
-) -> Result<archive::Stage> {
+fn archive_stage(target: Target, entry: &DownloadEntry, plan: &Plan, scratch: PathBuf) -> Result<archive::Stage> {
     let callbacks = callbacks(&entry.id);
     Ok(archive::Stage {
         entry_id: entry.id.clone(),
@@ -492,11 +441,7 @@ fn promote(staged: &Path, root: &Path, files: &[File]) -> Result<()> {
     Ok(())
 }
 
-async fn run_builds(
-    target: Target<'_>,
-    entry: &DownloadEntry,
-    plan: &mut Plan,
-) -> Result<Vec<File>> {
+async fn run_builds(target: Target<'_>, entry: &DownloadEntry, plan: &mut Plan) -> Result<Vec<File>> {
     let callbacks = callbacks(&entry.id);
     build::run(
         mem::take(&mut plan.builds),
@@ -566,8 +511,8 @@ async fn run_patches(entry: &DownloadEntry, plan: &Plan, mode: PatchMode) -> Res
 
 fn discard_partial_pack(entry: &DownloadEntry, pack: &str) {
     let root: &Path = &entry.install_path;
-    let removed = TargetBuf::for_app_id(&entry.app_id)
-        .and_then(|owned| strategies::delete_pack(owned.target(), pack, root));
+    let removed =
+        TargetBuf::for_app_id(&entry.app_id).and_then(|owned| strategies::delete_pack(owned.target(), pack, root));
     if let Err(e) = removed {
         tracing::warn!("discarding the partial {pack} pack: {e:#}");
     }
@@ -595,11 +540,8 @@ fn callbacks(id: &str) -> Callbacks {
             }
         }
 
-        let (done, total) = if rep.bytes_total > 0 {
-            (rep.bytes_done, rep.bytes_total)
-        } else {
-            (rep.current, rep.total.max(1))
-        };
+        let (done, total) =
+            if rep.bytes_total > 0 { (rep.bytes_done, rep.bytes_total) } else { (rep.current, rep.total.max(1)) };
         total_bytes_cb.store(total, Ordering::SeqCst);
         let pct = done as f64 / total as f64 * 100.0;
         report_progress(&id_cb, pct, done, total, throttle::global().speed_bps());
@@ -608,9 +550,5 @@ fn callbacks(id: &str) -> Callbacks {
     let id_cancel = id.to_string();
     let is_cancelled: CancelFn = Arc::new(move || interrupted(&id_cancel));
 
-    Callbacks {
-        on_progress,
-        is_cancelled,
-        total_bytes,
-    }
+    Callbacks { on_progress, is_cancelled, total_bytes }
 }

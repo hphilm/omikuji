@@ -35,10 +35,7 @@ const REPO_HOSTS: [&str; 2] = ["https://github.com", "https://raw.githubusercont
 const OLD_REPO_OWNERS: [&str; 2] = ["reakjra", "omikuji-launcher"];
 const NEW_REPO_OWNER: &str = "mitsuki-launcher";
 const REPO_SUFFIXES: [&str; 4] = ["", "-assets", "-scripts", "-companions"];
-const LIBRARY_COMMENT: (&str, &str) = (
-    "# this section is used by omikuji to",
-    "# this section is used by Mitsuki to",
-);
+const LIBRARY_COMMENT: (&str, &str) = ("# this section is used by omikuji to", "# this section is used by Mitsuki to");
 const NIX_STORE: &str = "/nix/store";
 const REMOVABLE_MOUNTS: [&str; 3] = ["/run/media", "/media", "/mnt"];
 
@@ -76,11 +73,7 @@ impl Report {
     fn note(&mut self, what: &Path, result: io::Result<()>) {
         if let Err(e) = result {
             let (what, error) = (what.display().to_string(), e.to_string());
-            let line = if error.contains(&what) {
-                error
-            } else {
-                format!("{what}: {error}")
-            };
+            let line = if error.contains(&what) { error } else { format!("{what}: {error}") };
             tracing::error!("migration: {line}");
             self.left.push(line);
         }
@@ -94,10 +87,7 @@ struct Root {
 
 impl Root {
     fn in_dir(base: Option<PathBuf>) -> Option<Self> {
-        base.map(|base| Self {
-            old: base.join(OLD),
-            new: base.join(NEW),
-        })
+        base.map(|base| Self { old: base.join(OLD), new: base.join(NEW) })
     }
 }
 
@@ -123,15 +113,10 @@ fn data_root() -> Option<Root> {
 }
 
 fn roots() -> Vec<Root> {
-    [
-        dirs::data_dir(),
-        dirs::config_dir(),
-        dirs::cache_dir(),
-        dirs::state_dir(),
-    ]
-    .into_iter()
-    .filter_map(Root::in_dir)
-    .collect()
+    [dirs::data_dir(), dirs::config_dir(), dirs::cache_dir(), dirs::state_dir()]
+        .into_iter()
+        .filter_map(Root::in_dir)
+        .collect()
 }
 
 pub fn pending() -> Option<Pending> {
@@ -169,9 +154,7 @@ pub fn read_old_config() {
 pub fn blockers() -> Vec<Blocker> {
     let mut out: Vec<Blocker> = data_root()
         .into_iter()
-        .filter(|root| {
-            is_real_dir(&root.old) && root.new.exists() && !holds_only_nix_links(&root.new)
-        })
+        .filter(|root| is_real_dir(&root.old) && root.new.exists() && !holds_only_nix_links(&root.new))
         .map(|root| Blocker::TargetExists(root.new))
         .collect();
 
@@ -183,9 +166,7 @@ pub fn blockers() -> Vec<Blocker> {
         .filter(|pid| {
             procfs::env_var(*pid, OLD_GAME_ID_VAR).is_some()
                 || procfs::comm(*pid).as_deref() == Some(OLD)
-                || used_dirs
-                    .iter()
-                    .any(|dir| procfs::holds_files_under(*pid, dir))
+                || used_dirs.iter().any(|dir| procfs::holds_files_under(*pid, dir))
         })
         .filter_map(procfs::comm)
         .collect();
@@ -238,18 +219,15 @@ impl PathRewriter {
         let home = dirs::home_dir().unwrap_or_default();
         let mut pairs = Vec::new();
         // flatpak already moved its folder but the paths saved in there still have the old id
-        let flatpak = in_flatpak()
-            .then(|| home.join(".var/app"))
-            .map(|apps| Root {
-                old: apps.join(OLD_APP_ID),
-                new: apps.join(NEW_APP_ID),
-            });
+        let flatpak = in_flatpak().then(|| home.join(".var/app")).map(|apps| Root {
+            old: apps.join(OLD_APP_ID),
+            new: apps.join(NEW_APP_ID),
+        });
         for root in flatpak.iter().chain(roots) {
             let (old, new) = (root.old.to_string_lossy(), root.new.to_string_lossy());
             pairs.push((old.clone().into_owned(), new.clone().into_owned()));
             // wine maps the home folder to more than one drive letter
-            if let (Ok(old), Ok(new)) = (root.old.strip_prefix(&home), root.new.strip_prefix(&home))
-            {
+            if let (Ok(old), Ok(new)) = (root.old.strip_prefix(&home), root.new.strip_prefix(&home)) {
                 let (old, new) = (old.to_string_lossy(), new.to_string_lossy());
                 let wine = |path: &str| format!("\\\\{}", path.replace('/', "\\\\"));
                 pairs.push((wine(&old), wine(&new)));
@@ -320,9 +298,7 @@ fn replace_whole(bytes: &[u8], old: &[u8], new: &[u8]) -> Vec<u8> {
     while let Some(at) = rest.windows(old.len()).position(|w| w == old) {
         let (before, tail) = rest.split_at(at);
         let after = &tail[old.len()..];
-        let ends = after
-            .first()
-            .is_none_or(|b| !b.is_ascii_alphanumeric() && !b"-_.".contains(b));
+        let ends = after.first().is_none_or(|b| !b.is_ascii_alphanumeric() && !b"-_.".contains(b));
         out.extend_from_slice(before);
         out.extend_from_slice(if ends { new } else { old });
         rest = after;
@@ -414,9 +390,7 @@ pub fn run(on_step: impl Fn(Step)) -> Report {
     }
 
     on_step(Step::Settings);
-    let own_files = PathRewriter::new(&roots)
-        .with_repo_urls()
-        .with_library_comment();
+    let own_files = PathRewriter::new(&roots).with_repo_urls().with_library_comment();
     for root in &roots {
         rewrite_own_files(&root.new, &own_files, &mut report);
     }
@@ -569,11 +543,9 @@ fn known_paths() -> KnownPaths {
         .and_then(|bytes| serde_json::from_slice::<Vec<serde_json::Value>>(&bytes).ok())
     {
         for key in ["install_path", "temp_dir"] {
-            known.games.extend(
-                entries
-                    .iter()
-                    .filter_map(|e| Some(expand(e.get(key)?.as_str()?))),
-            );
+            known
+                .games
+                .extend(entries.iter().filter_map(|e| Some(expand(e.get(key)?.as_str()?))));
         }
     }
     known
@@ -617,25 +589,17 @@ fn rename_part_files(dir: &Path, report: &mut Report) {
         .filter(|path| path.extension() == Some(OsStr::new("omikuji-parts")))
         .collect();
     for path in parts {
-        report.note(
-            &path,
-            fs::rename(&path, path.with_extension("mitsuki-parts")),
-        );
+        report.note(&path, fs::rename(&path, path.with_extension("mitsuki-parts")));
     }
 }
 
 fn on_missing_drive(path: &Path) -> bool {
     REMOVABLE_MOUNTS.iter().any(|mount| path.starts_with(mount))
-        && path
-            .ancestors()
-            .find(|dir| dir.exists())
-            .is_some_and(|dir| {
-                REMOVABLE_MOUNTS
-                    .iter()
-                    .any(|mount| Path::new(mount).starts_with(dir))
-                    || fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_none())
-                    || dir.parent().is_some_and(|up| up == Path::new("/run/media"))
-            })
+        && path.ancestors().find(|dir| dir.exists()).is_some_and(|dir| {
+            REMOVABLE_MOUNTS.iter().any(|mount| Path::new(mount).starts_with(dir))
+                || fs::read_dir(dir).is_ok_and(|mut entries| entries.next().is_none())
+                || dir.parent().is_some_and(|up| up == Path::new("/run/media"))
+        })
 }
 
 fn prefixes(paths: &KnownPaths, report: &mut Report) -> BTreeSet<PathBuf> {
@@ -644,10 +608,7 @@ fn prefixes(paths: &KnownPaths, report: &mut Report) -> BTreeSet<PathBuf> {
         .flat_map(|dir| fs_util::subdirs(&dir.join("compatdata")).collect::<Vec<_>>());
     let listed = paths.prefixes.iter().cloned();
     let mut out = BTreeSet::new();
-    for prefix in fs_util::subdirs(&paths.prefixes_dir)
-        .chain(steam)
-        .chain(listed)
-    {
+    for prefix in fs_util::subdirs(&paths.prefixes_dir).chain(steam).chain(listed) {
         match fs::canonicalize(&prefix) {
             Ok(real) => {
                 out.insert(real);
@@ -662,11 +623,7 @@ fn prefixes(paths: &KnownPaths, report: &mut Report) -> BTreeSet<PathBuf> {
 fn fix_prefix(prefix: &Path, rewriter: &PathRewriter, report: &mut Report) {
     // umu makes pfx a link to its own parent
     let inner = prefix.join("pfx");
-    let wine = if is_real_dir(&inner) {
-        inner.as_path()
-    } else {
-        prefix
-    };
+    let wine = if is_real_dir(&inner) { inner.as_path() } else { prefix };
 
     let links: Vec<PathBuf> = walk(&wine.join("drive_c"))
         .chain(walk(&wine.join("dosdevices")))
@@ -691,10 +648,7 @@ fn fix_prefix(prefix: &Path, rewriter: &PathRewriter, report: &mut Report) {
         }
         for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
             let path = entry.path();
-            report.note(
-                &path,
-                rename_start(&path, ".omikuji-", ".mitsuki-").map(drop),
-            );
+            report.note(&path, rename_start(&path, ".omikuji-", ".mitsuki-").map(drop));
         }
     }
 }
@@ -705,10 +659,7 @@ fn relaunch_command(command: &str) -> Option<String> {
         return None;
     }
     let tail = &command[command.rfind(" run ")? + 1..];
-    Some(format!(
-        "{} {tail}",
-        Packaging::detect().host_invocation().join(" ")
-    ))
+    Some(format!("{} {tail}", Packaging::detect().host_invocation().join(" ")))
 }
 
 fn rewrite_desktop_entry(bytes: &[u8]) -> Option<Vec<u8>> {
@@ -747,18 +698,12 @@ fn relink_app_entry(path: &Path) -> io::Result<()> {
 fn fix_desktop(rewriter: &PathRewriter, report: &mut Report) {
     let applications = desktop::applications_dir();
     let config = desktop::host_config_dir();
-    let folders = [
-        Some(applications.clone()),
-        Some(desktop::desktop_dir()),
-        Some(config.join("autostart")),
-    ];
-    for path in folders.iter().flatten().flat_map(|dir| {
-        fs::read_dir(dir)
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|entry| entry.path())
-    }) {
+    let folders = [Some(applications.clone()), Some(desktop::desktop_dir()), Some(config.join("autostart"))];
+    for path in folders
+        .iter()
+        .flatten()
+        .flat_map(|dir| fs::read_dir(dir).into_iter().flatten().flatten().map(|entry| entry.path()))
+    {
         if path.extension() != Some(OsStr::new("desktop")) {
             continue;
         }
@@ -774,10 +719,7 @@ fn fix_desktop(rewriter: &PathRewriter, report: &mut Report) {
         report.note(&path, edited);
     }
 
-    for list in [
-        config.join("mimeapps.list"),
-        applications.join("mimeapps.list"),
-    ] {
+    for list in [config.join("mimeapps.list"), applications.join("mimeapps.list")] {
         if list.is_file() {
             let edited = edit_file(&list, |bytes| {
                 contains(bytes, OLD_APP_ID.as_bytes())

@@ -43,14 +43,7 @@ pub enum DownloadStatus {
 
 impl DownloadStatus {
     pub fn is_running(&self) -> bool {
-        matches!(
-            self,
-            Self::Starting
-                | Self::Verifying
-                | Self::Downloading
-                | Self::Extracting
-                | Self::Patching
-        )
+        matches!(self, Self::Starting | Self::Verifying | Self::Downloading | Self::Extracting | Self::Patching)
     }
 
     pub fn is_active(&self) -> bool {
@@ -245,22 +238,18 @@ impl Inner {
     fn transition(&mut self, id: &str, status: DownloadStatus) {
         if let Some(e) = self.entry_mut(id) {
             if status == DownloadStatus::Starting {
-                e.last_started_ms = SystemTime::now()
-                    .duration_since(UNIX_EPOCH)
-                    .map_or(0, |d| d.as_millis() as u64);
+                e.last_started_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
             }
             e.status = status.clone();
         }
-        self.events
-            .push_back(DownloadEvent::StatusChanged(id.to_string(), status));
+        self.events.push_back(DownloadEvent::StatusChanged(id.to_string(), status));
         save_queue(&self.entries);
     }
 
     fn remove_entry(&mut self, id: &str) -> Option<DownloadEntry> {
         let idx = self.entries.iter().position(|e| e.id == id)?;
         let entry = self.entries.remove(idx);
-        self.events
-            .push_back(DownloadEvent::Removed(id.to_string()));
+        self.events.push_back(DownloadEvent::Removed(id.to_string()));
         save_queue(&self.entries);
         Some(entry)
     }
@@ -309,17 +298,17 @@ static MULTI: LazyLock<MultiProgress> = LazyLock::new(MultiProgress::new);
 static BARS: LazyLock<Mutex<HashMap<String, ProgressBar>>> = LazyLock::new(Default::default);
 
 fn bar_style() -> ProgressStyle {
-    ProgressStyle::with_template("\n{msg}\n  {prefix}  [{bar:30}]  {decimal_bytes}/{decimal_total_bytes}  {decimal_bytes_per_sec}\n")
-        .unwrap()
-        .progress_chars("▰▰▱")
-}
-
-fn bar_style_no_total() -> ProgressStyle {
     ProgressStyle::with_template(
-        "\n{msg}\n  {prefix}  [{bar:30}]  {decimal_bytes}  {decimal_bytes_per_sec}\n",
+        "\n{msg}\n  {prefix}  [{bar:30}]  {decimal_bytes}/{decimal_total_bytes}  {decimal_bytes_per_sec}\n",
     )
     .unwrap()
     .progress_chars("▰▰▱")
+}
+
+fn bar_style_no_total() -> ProgressStyle {
+    ProgressStyle::with_template("\n{msg}\n  {prefix}  [{bar:30}]  {decimal_bytes}  {decimal_bytes_per_sec}\n")
+        .unwrap()
+        .progress_chars("▰▰▱")
 }
 
 fn finished_style() -> ProgressStyle {
@@ -362,11 +351,7 @@ pub fn manager() -> &'static DownloadManager {
     &MANAGER
 }
 
-pub fn reorder_positions(
-    entries: &[DownloadEntry],
-    id: &str,
-    target: &str,
-) -> Option<(usize, usize)> {
+pub fn reorder_positions(entries: &[DownloadEntry], id: &str, target: &str) -> Option<(usize, usize)> {
     let position = |id: &str| entries.iter().position(|e| e.id == id);
     let (from, to) = (position(id)?, position(target)?);
     (from != to).then_some((from, to))
@@ -392,20 +377,14 @@ impl DownloadManager {
             .entries
             .iter()
             .find(|e| {
-                e.status.is_active()
-                    && e.source == req.source
-                    && e.app_id == req.app_id
-                    && e.kind.can_adopt(&req.kind)
+                e.status.is_active() && e.source == req.source && e.app_id == req.app_id && e.kind.can_adopt(&req.kind)
             })
             .map(|e| e.id.clone())
     }
 
     pub fn has_active_for_game(&self, game_id: &str) -> bool {
         let inner = self.inner.lock().unwrap();
-        inner
-            .entries
-            .iter()
-            .any(|e| e.status.is_active() && e.game_id == game_id)
+        inner.entries.iter().any(|e| e.status.is_active() && e.game_id == game_id)
     }
 
     pub fn packs_in_queue(&self, game_id: &str) -> Vec<String> {
@@ -448,11 +427,7 @@ impl DownloadManager {
 
         let id = generate_id();
         let start_paused = req.start_paused;
-        let initial_status = if start_paused {
-            DownloadStatus::Paused
-        } else {
-            DownloadStatus::Queued
-        };
+        let initial_status = if start_paused { DownloadStatus::Paused } else { DownloadStatus::Queued };
         let vars = TemplateVars::global();
         let expand_path = |p: PathBuf| PathBuf::from(vars.expand(&p.to_string_lossy()));
         let entry = DownloadEntry {
@@ -485,11 +460,7 @@ impl DownloadManager {
             inner.entries.push(entry);
             inner.events.push_back(DownloadEvent::Added(id.clone()));
             save_queue(&inner.entries);
-            if start_paused {
-                (false, false)
-            } else {
-                arm_threads(&mut inner)
-            }
+            if start_paused { (false, false) } else { arm_threads(&mut inner) }
         };
 
         Self::spawn_threads(need);
@@ -516,10 +487,7 @@ impl DownloadManager {
     pub fn resume(&self, id: &str) {
         let need = {
             let mut inner = self.inner.lock().unwrap();
-            if !inner
-                .entry(id)
-                .is_some_and(|e| e.status == DownloadStatus::Paused)
-            {
+            if !inner.entry(id).is_some_and(|e| e.status == DownloadStatus::Paused) {
                 return;
             }
             inner.transition(id, DownloadStatus::Queued);
@@ -611,9 +579,7 @@ impl DownloadManager {
         if gone.is_empty() {
             return;
         }
-        inner
-            .events
-            .extend(gone.into_iter().map(|e| DownloadEvent::Removed(e.id)));
+        inner.events.extend(gone.into_iter().map(|e| DownloadEvent::Removed(e.id)));
         save_queue(&inner.entries);
     }
 
@@ -660,11 +626,7 @@ impl DownloadManager {
         loop {
             let next = {
                 let inner = mgr.inner.lock().unwrap();
-                inner
-                    .entries
-                    .iter()
-                    .find(|e| e.status == DownloadStatus::Queued)
-                    .cloned()
+                inner.entries.iter().find(|e| e.status == DownloadStatus::Queued).cloned()
             };
 
             let Some(entry) = next else {
@@ -704,10 +666,7 @@ impl DownloadManager {
 
             let final_signal = {
                 let mut inner = mgr.inner.lock().unwrap();
-                inner
-                    .control
-                    .remove(&entry.id)
-                    .unwrap_or(ControlSignal::None)
+                inner.control.remove(&entry.id).unwrap_or(ControlSignal::None)
             };
 
             let elapsed = started.elapsed().as_secs();
@@ -723,11 +682,7 @@ impl DownloadManager {
                     mgr.inner.lock().unwrap().remove_entry(&entry.id);
                 }
                 (Ok(()), ControlSignal::None) => {
-                    tracing::info!(
-                        "{}: {} finished in {elapsed}s",
-                        entry.display_name,
-                        entry.kind.label()
-                    );
+                    tracing::info!("{}: {} finished in {elapsed}s", entry.display_name, entry.kind.label());
                     complete(&entry);
                 }
                 (Err(e), ControlSignal::None) => {
@@ -757,14 +712,7 @@ fn sampler_loop() {
                 .entries
                 .iter()
                 .find(|e| e.status.is_running())
-                .map(|e| {
-                    (
-                        e.id.clone(),
-                        e.status.clone(),
-                        e.speed_bps,
-                        e.bytes_downloaded,
-                    )
-                })
+                .map(|e| (e.id.clone(), e.status.clone(), e.speed_bps, e.bytes_downloaded))
         };
         let Some((id, status, speed, done)) = running else {
             last_id = None;
@@ -788,10 +736,7 @@ pub fn cleanup_install_dir_blocking(path: &Path) {
         return;
     }
     if !is_safe_to_wipe(path) {
-        tracing::error!(
-            "refusing to wipe suspicious path {} (defense-in-depth sanity check)",
-            path.display()
-        );
+        tracing::error!("refusing to wipe suspicious path {} (defense-in-depth sanity check)", path.display());
         return;
     }
     if let Err(e) = fs_err::remove_dir_all(path) {
@@ -814,8 +759,8 @@ fn is_safe_to_wipe(path: &Path) -> bool {
     }
 
     let blacklist: &[&str] = &[
-        "/", "/home", "/root", "/usr", "/etc", "/var", "/opt", "/bin", "/sbin", "/lib", "/lib64",
-        "/boot", "/dev", "/proc", "/sys", "/mnt", "/media", "/run", "/tmp", "/srv",
+        "/", "/home", "/root", "/usr", "/etc", "/var", "/opt", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/dev",
+        "/proc", "/sys", "/mnt", "/media", "/run", "/tmp", "/srv",
     ]; // may someone want to download stuff in weird places.
     !blacklist.iter().any(|entry| canon == Path::new(entry))
 }
@@ -840,18 +785,10 @@ pub fn set_display_name(id: &str, name: &str) {
         return;
     }
     e.display_name = name.to_string();
-    inner
-        .events
-        .push_back(DownloadEvent::Renamed(id.to_string(), name.to_string()));
+    inner.events.push_back(DownloadEvent::Renamed(id.to_string(), name.to_string()));
 }
 
-pub fn report_progress(
-    id: &str,
-    progress: f64,
-    bytes_downloaded: u64,
-    bytes_total: u64,
-    speed_bps: u64,
-) {
+pub fn report_progress(id: &str, progress: f64, bytes_downloaded: u64, bytes_total: u64, speed_bps: u64) {
     let mut inner = MANAGER.inner.lock().unwrap();
 
     let mut became_downloading = false;
@@ -871,10 +808,9 @@ pub fn report_progress(
     }
 
     if became_downloading {
-        inner.events.push_back(DownloadEvent::StatusChanged(
-            id.to_string(),
-            DownloadStatus::Downloading,
-        ));
+        inner
+            .events
+            .push_back(DownloadEvent::StatusChanged(id.to_string(), DownloadStatus::Downloading));
     }
     inner.events.push_back(DownloadEvent::Progress {
         id: id.to_string(),
@@ -891,11 +827,7 @@ pub fn report_progress(
 
 pub fn check_control(id: &str) -> ControlSignal {
     let inner = MANAGER.inner.lock().unwrap();
-    inner
-        .control
-        .get(id)
-        .copied()
-        .unwrap_or(ControlSignal::None)
+    inner.control.get(id).copied().unwrap_or(ControlSignal::None)
 }
 
 pub fn set_status(id: &str, status: DownloadStatus) {
@@ -915,17 +847,11 @@ fn set_failed(id: &str, err: String) {
         label = e.display_name.clone();
         e.status = DownloadStatus::Failed(err.clone());
     }
-    inner
-        .events
-        .push_back(DownloadEvent::Failed(id.to_string(), err.clone()));
+    inner.events.push_back(DownloadEvent::Failed(id.to_string(), err.clone()));
     save_queue(&inner.entries);
     drop(inner);
     finish_bar(id, &label, "failed");
-    let title = if label.is_empty() {
-        Phrase::DownloadFailed.into()
-    } else {
-        Text::from(label)
-    };
+    let title = if label.is_empty() { Phrase::DownloadFailed.into() } else { Text::from(label) };
     notifications::error(title, err);
 }
 
@@ -935,9 +861,7 @@ fn complete(entry: &DownloadEntry) {
         e.status = DownloadStatus::Completed;
         e.progress = 100.0;
     }
-    inner
-        .events
-        .push_back(DownloadEvent::Completed(Box::new(entry.clone())));
+    inner.events.push_back(DownloadEvent::Completed(Box::new(entry.clone())));
     save_queue(&inner.entries);
     drop(inner);
     finish_bar(&entry.id, &entry.display_name, "done");
@@ -966,21 +890,10 @@ fn save_queue(entries: &[DownloadEntry]) {
     }
 }
 
-fn adopt_orphans(
-    entries: &mut [DownloadEntry],
-    sources: &HashMap<String, Arc<dyn DownloadSource>>,
-) {
-    for entry in entries
-        .iter_mut()
-        .filter(|e| !sources.contains_key(&e.source))
-    {
+fn adopt_orphans(entries: &mut [DownloadEntry], sources: &HashMap<String, Arc<dyn DownloadSource>>) {
+    for entry in entries.iter_mut().filter(|e| !sources.contains_key(&e.source)) {
         if TargetBuf::for_app_id(&entry.app_id).is_ok() {
-            tracing::info!(
-                "{} moves from source {} to {}",
-                entry.app_id,
-                entry.source,
-                plan::SOURCE
-            );
+            tracing::info!("{} moves from source {} to {}", entry.app_id, entry.source, plan::SOURCE);
             entry.source = plan::SOURCE.to_string();
         }
     }
@@ -1018,9 +931,7 @@ mod tests {
 
     #[test]
     fn packs_only_adopt_themselves() {
-        let update = DownloadKind::Update {
-            from_version: "1.0".into(),
-        };
+        let update = DownloadKind::Update { from_version: "1.0".into() };
         assert!(pack("ja-jp").can_adopt(&pack("ja-jp")));
         assert!(!pack("ja-jp").can_adopt(&pack("en-us")));
         assert!(!update.can_adopt(&pack("ja-jp")));

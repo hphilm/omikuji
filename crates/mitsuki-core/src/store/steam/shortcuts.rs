@@ -22,10 +22,7 @@ pub enum Value {
 pub type Entry = Vec<(String, Value)>;
 
 fn get<'a>(entry: &'a Entry, key: &str) -> Option<&'a Value> {
-    entry
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case(key))
-        .map(|(_, v)| v)
+    entry.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).map(|(_, v)| v)
 }
 
 struct Reader<'a> {
@@ -144,8 +141,7 @@ fn read_entries(path: &Path) -> Result<Vec<Entry>> {
 }
 
 fn write_entries(path: &Path, entries: &[Entry]) -> Result<()> {
-    write_atomic(path, serialize_entries(entries))
-        .with_context(|| format!("writing {}", path.display()))?;
+    write_atomic(path, serialize_entries(entries)).with_context(|| format!("writing {}", path.display()))?;
     Ok(())
 }
 
@@ -159,8 +155,7 @@ fn user_config_dir() -> Option<PathBuf> {
         .filter(|n| n != "0" && n.chars().all(|c| c.is_ascii_digit()))
         .collect();
 
-    let active = super::local::get_active_steamid64()
-        .and_then(|id| super::local::steamid64_to_steamid32(&id));
+    let active = super::local::get_active_steamid64().and_then(|id| super::local::steamid64_to_steamid32(&id));
 
     let id = match active {
         Some(id) if ids.contains(&id) => id,
@@ -187,10 +182,7 @@ fn split_for_steam(mut argv: Vec<String>) -> (String, String) {
 }
 
 // the appid stays as it was so steam keeps the artwork and the playtime
-pub(crate) fn rewrite_launchers(
-    path: &Path,
-    new_icon: impl Fn(&str) -> Option<String>,
-) -> Result<()> {
+pub(crate) fn rewrite_launchers(path: &Path, new_icon: impl Fn(&str) -> Option<String>) -> Result<()> {
     let mut entries = read_entries(path)?;
     let before = entries.clone();
     for entry in &mut entries {
@@ -227,9 +219,7 @@ fn matches_game(entry: &Entry, game: &Game) -> bool {
     let Some(Value::Str(options)) = get(entry, "LaunchOptions") else {
         return false;
     };
-    options
-        .split_whitespace()
-        .any(|t| id_from_slug_id(t) == game.metadata.id)
+    options.split_whitespace().any(|t| id_from_slug_id(t) == game.metadata.id)
 }
 
 pub fn shortcut_exists(game: &Game) -> bool {
@@ -251,10 +241,7 @@ pub fn create_shortcut(game: &Game) -> Result<PathBuf> {
     let quoted_exe = format!("\"{}\"", exe);
     let appid = shortcut_appid(game);
 
-    let start_dir = dirs::home_dir()
-        .unwrap_or_else(|| PathBuf::from("/"))
-        .display()
-        .to_string();
+    let start_dir = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/")).display().to_string();
 
     let icon = [MediaType::Icon, MediaType::Coverart]
         .iter()
@@ -265,15 +252,9 @@ pub fn create_shortcut(game: &Game) -> Result<PathBuf> {
 
     entries.push(vec![
         ("appid".to_string(), Value::Int(appid)),
-        (
-            "AppName".to_string(),
-            Value::Str(game.metadata.name.clone()),
-        ),
+        ("AppName".to_string(), Value::Str(game.metadata.name.clone())),
         ("Exe".to_string(), Value::Str(quoted_exe)),
-        (
-            "StartDir".to_string(),
-            Value::Str(format!("\"{}\"", start_dir)),
-        ),
+        ("StartDir".to_string(), Value::Str(format!("\"{}\"", start_dir))),
         ("icon".to_string(), Value::Str(icon)),
         ("LaunchOptions".to_string(), Value::Str(options)),
         ("IsHidden".to_string(), Value::Int(0)),
@@ -360,25 +341,17 @@ mod tests {
         vec![
             ("appid".to_string(), Value::Int(0x8000_0001)),
             ("AppName".to_string(), Value::Str(name.to_string())),
-            (
-                "Exe".to_string(),
-                Value::Str("\"/usr/bin/mitsuki\"".to_string()),
-            ),
+            ("Exe".to_string(), Value::Str("\"/usr/bin/mitsuki\"".to_string())),
             ("LaunchOptions".to_string(), Value::Str(options.to_string())),
             ("LastPlayTime".to_string(), Value::Int(0)),
-            (
-                "tags".to_string(),
-                Value::Obj(vec![("0".to_string(), Value::Str("favorite".to_string()))]),
-            ),
+            ("tags".to_string(), Value::Obj(vec![("0".to_string(), Value::Str("favorite".to_string()))])),
         ]
     }
 
     #[test]
     fn test_vdf_roundtrip() {
-        let entries = vec![
-            sample_entry("Elden Ring", "run elden-ring_abc123"),
-            sample_entry("Sekiro", "run sekiro_xyz789"),
-        ];
+        let entries =
+            vec![sample_entry("Elden Ring", "run elden-ring_abc123"), sample_entry("Sekiro", "run sekiro_xyz789")];
         let bytes = serialize_entries(&entries);
         let parsed = parse_entries(&bytes).unwrap();
         assert_eq!(parsed, entries);
@@ -395,18 +368,9 @@ mod tests {
         let mut game = Game::new("Test".to_string(), std::path::PathBuf::from("/g/t.exe"));
         game.metadata.id = "abc123".to_string();
 
-        assert!(matches_game(
-            &sample_entry("Test", "run test_abc123"),
-            &game
-        ));
-        assert!(matches_game(
-            &sample_entry("Test", "run io.github.mitsuki run test_abc123"),
-            &game
-        ));
-        assert!(!matches_game(
-            &sample_entry("Other", "run other_zzz999"),
-            &game
-        ));
+        assert!(matches_game(&sample_entry("Test", "run test_abc123"), &game));
+        assert!(matches_game(&sample_entry("Test", "run io.github.mitsuki run test_abc123"), &game));
+        assert!(!matches_game(&sample_entry("Other", "run other_zzz999"), &game));
         assert!(!matches_game(&vec![], &game));
     }
 

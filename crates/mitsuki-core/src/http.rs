@@ -27,9 +27,7 @@ impl fmt::Display for HttpError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::RateLimited { host, resets_at } => {
-                let when = resets_at.map_or("later".to_string(), |at| {
-                    format!("after {}", at.format("%H:%M"))
-                });
+                let when = resets_at.map_or("later".to_string(), |at| format!("after {}", at.format("%H:%M")));
                 write!(f, "{host} rate limit reached, try again {when}")?;
                 if host == GITHUB_API_HOST {
                     f.write_str(" or add a GitHub token in Settings > App")?;
@@ -88,21 +86,13 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 }
 
 // one client so the connection pool is actually reused; per-call clients redo TLS every time
-static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
-    reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .build()
-        .unwrap_or_default()
-});
+static CLIENT: LazyLock<reqwest::Client> =
+    LazyLock::new(|| reqwest::Client::builder().user_agent(USER_AGENT).build().unwrap_or_default());
 
 static PLAIN_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(reqwest::Client::new);
 
-static BLOCKING_CLIENT: LazyLock<blocking::Client> = LazyLock::new(|| {
-    blocking::Client::builder()
-        .user_agent(USER_AGENT)
-        .build()
-        .unwrap_or_default()
-});
+static BLOCKING_CLIENT: LazyLock<blocking::Client> =
+    LazyLock::new(|| blocking::Client::builder().user_agent(USER_AGENT).build().unwrap_or_default());
 
 pub fn client() -> &'static reqwest::Client {
     &CLIENT
@@ -117,16 +107,10 @@ pub fn blocking_client() -> &'static blocking::Client {
 }
 
 pub fn forge_api_get(url: &str) -> RequestBuilder {
-    let request = client()
-        .get(url)
-        .header(ACCEPT, "application/vnd.github+json");
+    let request = client().get(url).header(ACCEPT, "application/vnd.github+json");
     let token = settings::get().github.token.trim();
     let is_github = Url::parse(url).is_ok_and(|u| u.host_str() == Some(GITHUB_API_HOST));
-    if is_github && !token.is_empty() {
-        request.bearer_auth(token)
-    } else {
-        request
-    }
+    if is_github && !token.is_empty() { request.bearer_auth(token) } else { request }
 }
 
 pub async fn with_retries<T, F, Fut>(attempts: u32, mut op: F) -> Result<T>
@@ -158,27 +142,15 @@ pub fn url_file_name(url: &str) -> Option<String> {
 }
 
 pub fn join_url(base: &str, rel: &str) -> String {
-    format!(
-        "{}/{}",
-        base.trim_end_matches('/'),
-        rel.trim_start_matches('/')
-    )
+    format!("{}/{}", base.trim_end_matches('/'), rel.trim_start_matches('/'))
 }
 
 // on_percent fires at most once per whole percent, size_hint covers servers that send no content-length
-pub async fn download_with_progress(
-    url: &str,
-    size_hint: u64,
-    mut on_percent: impl FnMut(f64),
-) -> Result<Vec<u8>> {
+pub async fn download_with_progress(url: &str, size_hint: u64, mut on_percent: impl FnMut(f64)) -> Result<Vec<u8>> {
     let resp = client().get(url).send().await?.check()?;
 
     let total = resp.content_length().unwrap_or(size_hint);
-    let mut buf: Vec<u8> = if total > 0 {
-        Vec::with_capacity(total as usize)
-    } else {
-        Vec::new()
-    };
+    let mut buf: Vec<u8> = if total > 0 { Vec::with_capacity(total as usize) } else { Vec::new() };
 
     let mut stream = resp.bytes_stream();
     let mut last_pct = -1.0_f64;

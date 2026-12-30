@@ -43,36 +43,28 @@ impl super::qobject::GameModel {
     }
 
     pub fn remove_desktop_shortcut(&self, index: i32) -> bool {
-        self.game_at(index).is_some_and(|game| {
-            ok_bool(
-                "remove_desktop_shortcut",
-                desktop::remove_desktop_shortcut(game),
-            )
-        })
+        self.game_at(index)
+            .is_some_and(|game| ok_bool("remove_desktop_shortcut", desktop::remove_desktop_shortcut(game)))
     }
 
     pub fn remove_menu_shortcut(&self, index: i32) -> bool {
-        self.game_at(index).is_some_and(|game| {
-            ok_bool("remove_menu_shortcut", desktop::remove_menu_shortcut(game))
-        })
+        self.game_at(index)
+            .is_some_and(|game| ok_bool("remove_menu_shortcut", desktop::remove_menu_shortcut(game)))
     }
 
     pub fn has_desktop_shortcut(&self, index: i32) -> bool {
-        self.game_at(index)
-            .is_some_and(desktop::desktop_shortcut_exists)
+        self.game_at(index).is_some_and(desktop::desktop_shortcut_exists)
     }
 
     pub fn has_menu_shortcut(&self, index: i32) -> bool {
-        self.game_at(index)
-            .is_some_and(desktop::menu_shortcut_exists)
+        self.game_at(index).is_some_and(desktop::menu_shortcut_exists)
     }
 
     pub fn create_steam_shortcut(&self, index: i32) -> bool {
         self.shortcut_game(index).is_some_and(|game| {
             ok_bool(
                 "create_steam_shortcut",
-                steam::create_shortcut(&game)
-                    .inspect(|p| tracing::info!("created steam shortcut in {}", p.display())),
+                steam::create_shortcut(&game).inspect(|p| tracing::info!("created steam shortcut in {}", p.display())),
             )
         })
     }
@@ -96,10 +88,7 @@ impl super::qobject::GameModel {
             return;
         };
         if desktop::desktop_shortcut_exists(game) {
-            ok_bool(
-                "refresh_desktop_shortcut",
-                desktop::create_desktop_shortcut(game),
-            );
+            ok_bool("refresh_desktop_shortcut", desktop::create_desktop_shortcut(game));
         }
         if desktop::menu_shortcut_exists(game) {
             ok_bool("refresh_menu_shortcut", desktop::create_menu_shortcut(game));

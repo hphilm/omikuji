@@ -8,11 +8,7 @@ pub fn walk_files(dir: &Path, exts: &[&str]) -> io::Result<Vec<PathBuf>> {
         let p = entry?.path();
         if p.is_dir() {
             out.extend(walk_files(&p, exts)?);
-        } else if p
-            .extension()
-            .and_then(|s| s.to_str())
-            .is_some_and(|ext| exts.contains(&ext))
-        {
+        } else if p.extension().and_then(|s| s.to_str()).is_some_and(|ext| exts.contains(&ext)) {
             out.push(p);
         }
     }

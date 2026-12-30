@@ -27,10 +27,7 @@ pub async fn address() -> Option<SocketAddr> {
     match start().await {
         Ok(addr) => Some(*ADDR.get_or_init(|| addr)),
         Err(e) => {
-            tracing::error!(
-                "bandwidth proxy failed to start: {} - downloads will run unthrottled",
-                e
-            );
+            tracing::error!("bandwidth proxy failed to start: {} - downloads will run unthrottled", e);
             None
         }
     }
@@ -122,9 +119,7 @@ async fn tunnel(mut client: TcpStream, target: &str) -> Result<()> {
         }
     };
     clamp_read_ahead(&upstream);
-    client
-        .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
-        .await?;
+    client.write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n").await?;
 
     let (mut cr, mut cw) = client.split();
     let (mut ur, mut uw) = upstream.split();
@@ -154,11 +149,7 @@ async fn forward<'a>(
         Some(i) => (&rest[..i], &rest[i..]),
         None => (rest, "/"),
     };
-    let host_port = if authority.contains(':') {
-        authority.to_string()
-    } else {
-        format!("{}:80", authority)
-    };
+    let host_port = if authority.contains(':') { authority.to_string() } else { format!("{}:80", authority) };
 
     let mut request = format!("{} {} HTTP/1.1\r\n", method, path);
     for line in headers {
@@ -204,8 +195,7 @@ fn clamp_read_ahead(stream: &TcpStream) {
     if rate == 0 {
         return;
     }
-    let size =
-        (((rate as f64 * READ_AHEAD) as u64).clamp(RCVBUF_RANGE.0, RCVBUF_RANGE.1)) as libc::c_int;
+    let size = (((rate as f64 * READ_AHEAD) as u64).clamp(RCVBUF_RANGE.0, RCVBUF_RANGE.1)) as libc::c_int;
     unsafe {
         libc::setsockopt(
             stream.as_raw_fd(),

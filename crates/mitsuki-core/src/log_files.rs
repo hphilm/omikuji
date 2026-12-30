@@ -40,10 +40,7 @@ pub fn next_log_path(dir: &Path, stem: &str) -> std::io::Result<PathBuf> {
     fs_err::create_dir_all(dir)?;
     let keep = AppSettings::load().behavior.logs_kept.clamp(1, 10) as usize;
     prune(dir, keep - 1);
-    Ok(dir.join(format!(
-        "{stem}_{}.log",
-        chrono::Local::now().format("%Y%m%d_%H%M%S")
-    )))
+    Ok(dir.join(format!("{stem}_{}.log", chrono::Local::now().format("%Y%m%d_%H%M%S"))))
 }
 
 pub fn save_game_log(game: &Game) -> std::io::Result<Option<PathBuf>> {
@@ -66,9 +63,7 @@ pub fn clear_closed() -> u64 {
         .filter(|entry| !open.contains(&entry.path()))
         .filter_map(|entry| {
             let size = entry.metadata().ok()?.len();
-            fs_err::remove_file(entry.path())
-                .inspect_err(|e| tracing::warn!("{e}"))
-                .ok()?;
+            fs_err::remove_file(entry.path()).inspect_err(|e| tracing::warn!("{e}")).ok()?;
             Some(size)
         })
         .sum();

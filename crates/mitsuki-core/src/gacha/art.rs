@@ -20,11 +20,8 @@ pub const ICON: &str = "icon";
 const ART_FETCHES: usize = 4;
 const ART_ATTEMPTS: u32 = 3;
 
-const KINDS: &[(&str, MediaType)] = &[
-    (BANNER, MediaType::Banner),
-    (POSTER, MediaType::Coverart),
-    (ICON, MediaType::Icon),
-];
+const KINDS: &[(&str, MediaType)] =
+    &[(BANNER, MediaType::Banner), (POSTER, MediaType::Coverart), (ICON, MediaType::Icon)];
 
 fn asset_url(manifest: &GachaManifest, file: &str) -> String {
     settings::get()

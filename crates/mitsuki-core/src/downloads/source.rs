@@ -30,9 +30,7 @@ pub trait DownloadSource: Send + Sync {
     }
 
     async fn import_existing(&self, _entry: &DownloadEntry) -> Result<()> {
-        Err(anyhow!(
-            "this source does not support importing existing installs"
-        ))
+        Err(anyhow!("this source does not support importing existing installs"))
     }
 
     async fn add_pack(&self, _entry: &DownloadEntry, _pack: &str) -> Result<()> {

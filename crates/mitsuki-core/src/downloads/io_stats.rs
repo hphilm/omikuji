@@ -85,19 +85,12 @@ fn disk_total(inner: &mut Inner) -> u64 {
 pub fn tick(net_bps: u64, progress_bytes: u64) {
     let mut inner = STATE.lock().unwrap();
     let total = disk_total(&mut inner);
-    let disk_bps = inner
-        .last_total
-        .map(|prev| total.saturating_sub(prev))
-        .unwrap_or(0);
+    let disk_bps = inner.last_total.map(|prev| total.saturating_sub(prev)).unwrap_or(0);
     inner.last_total = Some(total);
     if inner.history.len() == HISTORY_LEN {
         inner.history.pop_front();
     }
-    inner.history.push_back(Sample {
-        net_bps,
-        disk_bps,
-        progress_bytes,
-    });
+    inner.history.push_back(Sample { net_bps, disk_bps, progress_bytes });
 }
 
 pub fn reset_history() {
@@ -110,6 +103,5 @@ pub fn history_json() -> String {
     let inner = STATE.lock().unwrap();
     let net: Vec<u64> = inner.history.iter().map(|s| s.net_bps).collect();
     let disk: Vec<u64> = inner.history.iter().map(|s| s.disk_bps).collect();
-    serde_json::json!({ "net": net, "disk": disk, "progress_bps": inner.progress_bps() })
-        .to_string()
+    serde_json::json!({ "net": net, "disk": disk, "progress_bps": inner.progress_bps() }).to_string()
 }

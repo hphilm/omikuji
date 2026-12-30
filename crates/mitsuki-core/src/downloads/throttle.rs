@@ -31,10 +31,7 @@ impl Throttle {
     fn new() -> Self {
         Self {
             rate: AtomicU64::new(0),
-            bucket: Mutex::new(Bucket {
-                tokens: 0.0,
-                last: Instant::now(),
-            }),
+            bucket: Mutex::new(Bucket { tokens: 0.0, last: Instant::now() }),
             wire: AtomicU64::new(0),
             meter: Mutex::new(RateMeter::new(0)),
         }
@@ -42,8 +39,7 @@ impl Throttle {
 
     pub fn reload(&self) {
         let mb = AppSettings::load().download.bandwidth_mb_per_sec.max(0.0);
-        self.rate
-            .store((mb * BYTES_PER_MB as f64) as u64, Ordering::Relaxed);
+        self.rate.store((mb * BYTES_PER_MB as f64) as u64, Ordering::Relaxed);
         self.wire.store(0, Ordering::Relaxed);
         *self.meter.lock().unwrap() = RateMeter::new(0);
     }

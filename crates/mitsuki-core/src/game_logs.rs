@@ -78,12 +78,7 @@ pub fn append_lines(game_id: &str, lines: impl IntoIterator<Item = String>) {
 }
 
 pub fn since(game_id: &str, seq: u64) -> LogDelta {
-    BUFFERS
-        .lock()
-        .unwrap()
-        .get(game_id)
-        .map(|b| b.since(seq))
-        .unwrap_or_default()
+    BUFFERS.lock().unwrap().get(game_id).map(|b| b.since(seq)).unwrap_or_default()
 }
 
 pub fn get_log(game_id: &str) -> String {
@@ -98,9 +93,7 @@ pub fn clear_log(game_id: &str) {
 }
 
 pub fn drain_dirty() -> Vec<String> {
-    std::mem::take(&mut *DIRTY.lock().unwrap())
-        .into_iter()
-        .collect()
+    std::mem::take(&mut *DIRTY.lock().unwrap()).into_iter().collect()
 }
 
 #[cfg(test)]
@@ -122,9 +115,6 @@ mod tests {
         assert_eq!((buf.first_seq, buf.next_seq()), (3, 3));
         buf.push("a".into());
         let delta = buf.since(3);
-        assert_eq!(
-            (delta.first_seq, delta.next_seq, delta.text.as_str()),
-            (3, 4, "a\n")
-        );
+        assert_eq!((delta.first_seq, delta.next_seq, delta.text.as_str()), (3, 4, "a\n"));
     }
 }

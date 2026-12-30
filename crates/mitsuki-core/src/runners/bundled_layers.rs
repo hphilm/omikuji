@@ -14,22 +14,12 @@ fn bundle_dirs(runner_dir: &Path, kind: DllKind) -> Option<(PathBuf, Option<Path
         let pe32 = bundle.join("i386-windows");
         return Some((pe64, pe32.is_dir().then_some(pe32)));
     }
-    let classic64 = runner_dir
-        .join("files/lib64/wine")
-        .join(kind.bundle_subdir());
-    let dir64 = if classic64.is_dir() {
-        classic64
-    } else {
-        bundle.clone()
-    };
+    let classic64 = runner_dir.join("files/lib64/wine").join(kind.bundle_subdir());
+    let dir64 = if classic64.is_dir() { classic64 } else { bundle.clone() };
     Some((dir64, Some(bundle)))
 }
 
-pub fn apply_for_launch(
-    runner_dir: &Path,
-    game: &Game,
-    env: &HashMap<String, String>,
-) -> Result<()> {
+pub fn apply_for_launch(runner_dir: &Path, game: &Game, env: &HashMap<String, String>) -> Result<()> {
     let Some(prefix) = env.get("WINEPREFIX").map(PathBuf::from) else {
         return Ok(());
     };

@@ -64,12 +64,7 @@ pub mod qobject {
         fn game_details_result(self: Pin<&mut GameModel>, request_id: &QString, payload: &QString);
 
         #[qsignal]
-        fn notification(
-            self: Pin<&mut GameModel>,
-            level: &QString,
-            title: &QString,
-            message: &QString,
-        );
+        fn notification(self: Pin<&mut GameModel>, level: &QString, title: &QString, message: &QString);
 
         // download_size is stringified u64, same js precision reason as install_size_result
         #[qsignal]
@@ -109,12 +104,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "mediaCandidatesReady"]
-        fn media_candidates_ready(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            kind: &QString,
-            payload: &QString,
-        );
+        fn media_candidates_ready(self: Pin<&mut GameModel>, game_id: &QString, kind: &QString, payload: &QString);
 
         #[qsignal]
         #[cxx_name = "mediaPickFailed"]
@@ -126,12 +116,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "pullsHistoryRefreshed"]
-        fn pulls_history_refreshed(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            account: &QString,
-            error: &QString,
-        );
+        fn pulls_history_refreshed(self: Pin<&mut GameModel>, game_id: &QString, account: &QString, error: &QString);
 
         #[qsignal]
         #[cxx_name = "showcaseChanged"]
@@ -280,12 +265,7 @@ pub mod qobject {
         fn launch_game_force(self: &GameModel, index: i32, option: &QString) -> bool;
 
         #[qinvokable]
-        fn launch_keeping_save(
-            self: &GameModel,
-            index: i32,
-            option: &QString,
-            side: &QString,
-        ) -> bool;
+        fn launch_keeping_save(self: &GameModel, index: i32, option: &QString, side: &QString) -> bool;
 
         #[qinvokable]
         fn launch_options(self: &GameModel, index: i32) -> QString;
@@ -303,37 +283,16 @@ pub mod qobject {
         fn prepare_prefix(self: Pin<&mut GameModel>, index: i32);
 
         #[qinvokable]
-        fn exe_needs_prefix_prep(
-            self: &GameModel,
-            target: &QString,
-            runner: &QString,
-            prefix: &QString,
-        ) -> bool;
+        fn exe_needs_prefix_prep(self: &GameModel, target: &QString, runner: &QString, prefix: &QString) -> bool;
 
         #[qinvokable]
-        fn prepare_exe_prefix(
-            self: Pin<&mut GameModel>,
-            target: &QString,
-            runner: &QString,
-            prefix: &QString,
-        );
+        fn prepare_exe_prefix(self: Pin<&mut GameModel>, target: &QString, runner: &QString, prefix: &QString);
 
         #[qinvokable]
-        fn launch_exe(
-            self: &GameModel,
-            target: &QString,
-            runner: &QString,
-            prefix: &QString,
-            show_logs: bool,
-        ) -> bool;
+        fn launch_exe(self: &GameModel, target: &QString, runner: &QString, prefix: &QString, show_logs: bool) -> bool;
 
         #[qinvokable]
-        fn launch_exe_in_game(
-            self: &GameModel,
-            target: &QString,
-            game_id: &QString,
-            show_logs: bool,
-        ) -> bool;
+        fn launch_exe_in_game(self: &GameModel, target: &QString, game_id: &QString, show_logs: bool) -> bool;
 
         #[qinvokable]
         fn run_target_label(self: &GameModel) -> QString;
@@ -388,12 +347,7 @@ pub mod qobject {
         fn get_game_config(self: &GameModel, index: i32) -> QMap_QString_QVariant;
 
         #[qinvokable]
-        fn update_game_field(
-            self: Pin<&mut GameModel>,
-            index: i32,
-            key: &QString,
-            value: &QString,
-        ) -> bool;
+        fn update_game_field(self: Pin<&mut GameModel>, index: i32, key: &QString, value: &QString) -> bool;
 
         // id is safer than index here; index can shift during a concurrent refresh
         #[qinvokable]
@@ -403,30 +357,15 @@ pub mod qobject {
         fn refetch_media(self: Pin<&mut GameModel>, game_id: &QString);
 
         #[qinvokable]
-        fn resolve_media(
-            self: &GameModel,
-            game_id: &QString,
-            manual_override: &QString,
-            kind: &QString,
-        ) -> QString;
+        fn resolve_media(self: &GameModel, game_id: &QString, manual_override: &QString, kind: &QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "searchMediaCandidates"]
-        fn search_media_candidates(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            kind: &QString,
-            sgdb_game_id: i64,
-        );
+        fn search_media_candidates(self: Pin<&mut GameModel>, game_id: &QString, kind: &QString, sgdb_game_id: i64);
 
         #[qinvokable]
         #[cxx_name = "pickMediaCandidate"]
-        fn pick_media_candidate(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            kind: &QString,
-            url: &QString,
-        );
+        fn pick_media_candidate(self: Pin<&mut GameModel>, game_id: &QString, kind: &QString, url: &QString);
 
         #[qinvokable]
         #[cxx_name = "removeMedia"]
@@ -542,11 +481,7 @@ pub mod qobject {
         fn index_of_id(self: &GameModel, game_id: &QString) -> i32;
 
         #[qinvokable]
-        fn enqueue_game_update(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            from_version: &QString,
-        ) -> QString;
+        fn enqueue_game_update(self: Pin<&mut GameModel>, game_id: &QString, from_version: &QString) -> QString;
 
         #[qinvokable]
         fn enqueue_game_predownload(
@@ -660,20 +595,10 @@ pub mod qobject {
         ) -> bool;
 
         #[qinvokable]
-        fn fetch_store_install_size(
-            self: Pin<&mut GameModel>,
-            request_id: &QString,
-            store: &QString,
-            app_id: &QString,
-        );
+        fn fetch_store_install_size(self: Pin<&mut GameModel>, request_id: &QString, store: &QString, app_id: &QString);
 
         #[qinvokable]
-        fn fetch_store_game_details(
-            self: Pin<&mut GameModel>,
-            request_id: &QString,
-            store: &QString,
-            app_id: &QString,
-        );
+        fn fetch_store_game_details(self: Pin<&mut GameModel>, request_id: &QString, store: &QString, app_id: &QString);
 
         #[qinvokable]
         fn drain_install_sizes(self: Pin<&mut GameModel>);
@@ -715,11 +640,7 @@ pub mod qobject {
         fn run_gacha_action(self: &GameModel, game_id: &QString, action: &QString);
 
         #[qinvokable]
-        fn remove_gacha_pack(
-            self: Pin<&mut GameModel>,
-            game_id: &QString,
-            pack: &QString,
-        ) -> QString;
+        fn remove_gacha_pack(self: Pin<&mut GameModel>, game_id: &QString, pack: &QString) -> QString;
 
         #[qinvokable]
         fn gacha_pack_removal(self: &GameModel, pack: &QString) -> QString;
@@ -746,11 +667,7 @@ pub mod qobject {
         fn gacha_launch_controls(self: &GameModel) -> QString;
 
         #[qinvokable]
-        fn select_gacha_launch_choice(
-            self: Pin<&mut GameModel>,
-            control_id: &QString,
-            choice_id: &QString,
-        ) -> QString;
+        fn select_gacha_launch_choice(self: Pin<&mut GameModel>, control_id: &QString, choice_id: &QString) -> QString;
 
         #[qinvokable]
         fn fetch_gacha_install_size(
@@ -762,22 +679,14 @@ pub mod qobject {
         );
 
         #[qinvokable]
-        fn gacha_folder_name(
-            self: &GameModel,
-            manifest_id: &QString,
-            edition_id: &QString,
-        ) -> QString;
+        fn gacha_folder_name(self: &GameModel, manifest_id: &QString, edition_id: &QString) -> QString;
 
         #[qinvokable]
         #[cxx_name = "gachaOtherEdition"]
         fn gacha_other_edition(self: &GameModel, app_id: &QString) -> QString;
 
         #[qinvokable]
-        fn gacha_pack_picker(
-            self: &GameModel,
-            manifest_id: &QString,
-            edition_id: &QString,
-        ) -> QString;
+        fn gacha_pack_picker(self: &GameModel, manifest_id: &QString, edition_id: &QString) -> QString;
 
         #[qinvokable]
         fn gacha_check_existing_install(
@@ -789,11 +698,7 @@ pub mod qobject {
         ) -> QString;
 
         #[qinvokable]
-        fn gacha_detect_edition(
-            self: &GameModel,
-            manifest_id: &QString,
-            install_path: &QString,
-        ) -> QString;
+        fn gacha_detect_edition(self: &GameModel, manifest_id: &QString, install_path: &QString) -> QString;
 
         #[qinvokable]
         fn gacha_import_after_install(
@@ -827,12 +732,7 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[cxx_name = "beginInsertRows"]
         #[inherit]
-        fn begin_insert_rows(
-            self: Pin<&mut GameModel>,
-            parent: &QModelIndex,
-            first: i32,
-            last: i32,
-        );
+        fn begin_insert_rows(self: Pin<&mut GameModel>, parent: &QModelIndex, first: i32, last: i32);
 
         #[cxx_name = "endInsertRows"]
         #[inherit]
@@ -840,12 +740,7 @@ pub mod qobject {
 
         #[cxx_name = "beginRemoveRows"]
         #[inherit]
-        fn begin_remove_rows(
-            self: Pin<&mut GameModel>,
-            parent: &QModelIndex,
-            first: i32,
-            last: i32,
-        );
+        fn begin_remove_rows(self: Pin<&mut GameModel>, parent: &QModelIndex, first: i32, last: i32);
 
         #[cxx_name = "endRemoveRows"]
         #[inherit]
@@ -876,12 +771,7 @@ pub mod qobject {
 
         #[cxx_name = "index"]
         #[inherit]
-        fn model_index(
-            self: &GameModel,
-            row: i32,
-            column: i32,
-            parent: &QModelIndex,
-        ) -> QModelIndex;
+        fn model_index(self: &GameModel, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
 
         #[cxx_name = "dataChanged"]
         #[inherit]
@@ -903,23 +793,19 @@ use std::pin::Pin;
 
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{
-    QByteArray, QHash, QHashPair_i32_QByteArray, QMap, QMapPair_QString_QVariant, QModelIndex,
-    QString, QVariant,
+    QByteArray, QHash, QHashPair_i32_QByteArray, QMap, QMapPair_QString_QVariant, QModelIndex, QString, QVariant,
 };
 
 use mitsuki_core::app_settings::AppSettings;
 use mitsuki_core::defaults::Defaults;
 use mitsuki_core::i18n::Phrase;
-use mitsuki_core::launch::{
-    WineVariant, effective_prefix, format_env_as_shell, missing_component, prefix_path_for,
-};
+use mitsuki_core::launch::{WineVariant, effective_prefix, format_env_as_shell, missing_component, prefix_path_for};
 use mitsuki_core::library::{Game, Library, SourceKind, rfc3339_now, version_labels};
 use mitsuki_core::media::{self, MediaSlot, MediaType};
 use mitsuki_core::process::{self, ErrorAction, ErrorNotification};
 use mitsuki_core::template_vars::TemplateVars;
 use mitsuki_core::{
-    desktop, dll_packs, fs_util, log_files, notifications, packaging, prefixes, runners,
-    shell_args, store,
+    desktop, dll_packs, fs_util, log_files, notifications, packaging, prefixes, runners, shell_args, store,
 };
 
 use super::{csv_ids, expand_path, path_qstring};
@@ -985,9 +871,7 @@ impl CardOrder {
 
     fn added<'a>(&'a self, game: &'a Game) -> (&'a str, &'a str) {
         let own = game.added_key();
-        self.first_added
-            .get(game.id())
-            .map_or(own, |(added, id)| own.min((added, id)))
+        self.first_added.get(game.id()).map_or(own, |(added, id)| own.min((added, id)))
     }
 
     fn cmp(&self, a: &Game, b: &Game) -> Ordering {
@@ -1028,10 +912,7 @@ struct Draft {
 
 impl Draft {
     fn new(game: Game) -> Self {
-        Self {
-            game,
-            edits: Vec::new(),
-        }
+        Self { game, edits: Vec::new() }
     }
 
     fn edit(&mut self, key: String, value: String) -> bool {
@@ -1123,16 +1004,10 @@ macro_rules! field_get {
         }
     };
     (args, $m:ident, $key:literal, $v:expr) => {
-        $m.insert(
-            QString::from($key),
-            QVariant::from(&QString::from(&*shell_args::join(&$v))),
-        );
+        $m.insert(QString::from($key), QVariant::from(&QString::from(&*shell_args::join(&$v))));
     };
     (choice, $m:ident, $key:literal, $v:expr) => {
-        $m.insert(
-            QString::from($key),
-            QVariant::from(&QString::from($v.as_str())),
-        );
+        $m.insert(QString::from($key), QVariant::from(&QString::from($v.as_str())));
     };
 }
 
@@ -1289,11 +1164,7 @@ game_fields! {
 }
 
 fn unit_variant_name(value: &impl serde::Serialize) -> QString {
-    QString::from(
-        serde_json::to_string(value)
-            .unwrap_or_default()
-            .trim_matches('"'),
-    )
+    QString::from(serde_json::to_string(value).unwrap_or_default().trim_matches('"'))
 }
 
 fn config_map(game: &Game) -> QMap<QMapPair_QString_QVariant> {
@@ -1301,10 +1172,7 @@ fn config_map(game: &Game) -> QMap<QMapPair_QString_QVariant> {
     populate_config_map(game, &mut m);
     if !game.metadata.id.is_empty() || !game.wine.prefix.is_empty() {
         let resolved = prefix_path_for(game);
-        m.insert(
-            QString::from("wine.prefix.resolved"),
-            QVariant::from(&path_qstring(&resolved)),
-        );
+        m.insert(QString::from("wine.prefix.resolved"), QVariant::from(&path_qstring(&resolved)));
     }
     m
 }
@@ -1319,9 +1187,7 @@ fn media_changed_notifier(
             let Some(row) = obj.library.index_of(&id_inner) else {
                 return;
             };
-            let idx = obj
-                .as_ref()
-                .model_index(row as i32, 0, &QModelIndex::default());
+            let idx = obj.as_ref().model_index(row as i32, 0, &QModelIndex::default());
             let roles = cxx_qt_lib::QList::<i32>::default();
             obj.as_mut().data_changed(&idx, &idx, &roles);
             obj.as_mut().media_changed(&QString::from(&id_inner));
@@ -1380,9 +1246,7 @@ fn ok_bool<T, E: std::fmt::Display>(op: &str, result: Result<T, E>) -> bool {
 
 impl qobject::GameModel {
     pub(crate) fn game_at(&self, index: i32) -> Option<&Game> {
-        usize::try_from(index)
-            .ok()
-            .and_then(|i| self.library.game.get(i))
+        usize::try_from(index).ok().and_then(|i| self.library.game.get(i))
     }
 
     fn cards(&self) -> &[Game] {
@@ -1410,24 +1274,15 @@ impl qobject::GameModel {
 
             // resolve order: manual override > cached file > empty string
             ROLE_BANNER => {
-                let path = media::resolve_image(
-                    &game.metadata.id,
-                    &game.metadata.banner,
-                    &MediaType::Banner,
-                );
+                let path = media::resolve_image(&game.metadata.id, &game.metadata.banner, &MediaType::Banner);
                 QVariant::from(&QString::from(&*path))
             }
             ROLE_COVERART => {
-                let path = media::resolve_image(
-                    &game.metadata.id,
-                    &game.metadata.coverart,
-                    &MediaType::Coverart,
-                );
+                let path = media::resolve_image(&game.metadata.id, &game.metadata.coverart, &MediaType::Coverart);
                 QVariant::from(&QString::from(&*path))
             }
             ROLE_ICON => {
-                let path =
-                    media::resolve_image(&game.metadata.id, &game.metadata.icon, &MediaType::Icon);
+                let path = media::resolve_image(&game.metadata.id, &game.metadata.icon, &MediaType::Icon);
                 QVariant::from(&QString::from(&*path))
             }
             ROLE_SHOWCASE_BACKGROUND => {
@@ -1471,10 +1326,7 @@ impl qobject::GameModel {
         hash.insert_clone(&ROLE_CATEGORIES, &QByteArray::from("categories"));
         hash.insert_clone(&ROLE_RUNNER_TYPE, &QByteArray::from("runnerType"));
         hash.insert_clone(&ROLE_VERSION, &QByteArray::from("version"));
-        hash.insert_clone(
-            &ROLE_SHOWCASE_BACKGROUND,
-            &QByteArray::from("showcaseBackground"),
-        );
+        hash.insert_clone(&ROLE_SHOWCASE_BACKGROUND, &QByteArray::from("showcaseBackground"));
         hash.insert_clone(&ROLE_SHOWCASE_FRAME, &QByteArray::from("showcaseFrame"));
         hash
     }
@@ -1546,11 +1398,7 @@ impl qobject::GameModel {
         self.bump_draft_revision();
     }
 
-    pub(crate) fn update_game(
-        mut self: Pin<&mut Self>,
-        game_id: &str,
-        change: impl FnOnce(&mut Game),
-    ) -> Option<Game> {
+    pub(crate) fn update_game(mut self: Pin<&mut Self>, game_id: &str, change: impl FnOnce(&mut Game)) -> Option<Game> {
         let row = self.library.index_of(game_id)?;
         let game = &mut self.as_mut().rust_mut().get_mut().library.game[row];
         change(game);
@@ -1580,18 +1428,9 @@ impl qobject::GameModel {
 
     fn insert_game_sorted(mut self: Pin<&mut Self>, game: Game) -> i32 {
         let order = CardOrder::new(self.sort_mode, &self.library.game);
-        let row = self
-            .library
-            .game
-            .partition_point(|g| order.cmp(g, &game) != Ordering::Greater) as i32;
-        self.as_mut()
-            .begin_insert_rows(&QModelIndex::default(), row, row);
-        self.as_mut()
-            .rust_mut()
-            .get_mut()
-            .library
-            .game
-            .insert(row as usize, game);
+        let row = self.library.game.partition_point(|g| order.cmp(g, &game) != Ordering::Greater) as i32;
+        self.as_mut().begin_insert_rows(&QModelIndex::default(), row, row);
+        self.as_mut().rust_mut().get_mut().library.game.insert(row as usize, game);
         let count = card_count(&self.library.game);
         self.as_mut().set_count(count);
         self.as_mut().end_insert_rows();
@@ -1652,25 +1491,16 @@ impl qobject::GameModel {
         }
         let ids = csv_ids(ids);
         let order: Vec<String> = self.cards().iter().map(|g| g.metadata.id.clone()).collect();
-        let (block, rest): (Vec<&String>, Vec<&String>) =
-            order.iter().partition(|id| ids.contains(id));
+        let (block, rest): (Vec<&String>, Vec<&String>) = order.iter().partition(|id| ids.contains(id));
         let Some(first) = order.iter().position(|id| ids.contains(id)) else {
             return;
         };
         let at = (to.max(0) as usize).min(rest.len());
         let mut target: Vec<&String> = rest;
         target.splice(at..at, block);
-        let slots: Vec<usize> = if first < at {
-            (0..order.len()).rev().collect()
-        } else {
-            (0..order.len()).collect()
-        };
+        let slots: Vec<usize> = if first < at { (0..order.len()).rev().collect() } else { (0..order.len()).collect() };
         for slot in slots {
-            let current = self
-                .library
-                .game
-                .iter()
-                .position(|g| g.metadata.id == *target[slot]);
+            let current = self.library.game.iter().position(|g| g.metadata.id == *target[slot]);
             if let Some(from) = current.filter(|&from| from != slot) {
                 self.as_mut().move_row(from, slot);
             }
@@ -1751,9 +1581,7 @@ impl qobject::GameModel {
         if row >= self.cards().len() {
             return;
         }
-        let idx = self
-            .as_ref()
-            .model_index(row as i32, 0, &QModelIndex::default());
+        let idx = self.as_ref().model_index(row as i32, 0, &QModelIndex::default());
         let roles = cxx_qt_lib::QList::<i32>::default();
         self.as_mut().data_changed(&idx, &idx, &roles);
     }
@@ -1843,8 +1671,7 @@ impl qobject::GameModel {
     fn take_row(mut self: Pin<&mut Self>, row: usize) -> Game {
         let visible = row < self.cards().len();
         if visible {
-            self.as_mut()
-                .begin_remove_rows(&QModelIndex::default(), row as i32, row as i32);
+            self.as_mut().begin_remove_rows(&QModelIndex::default(), row as i32, row as i32);
         }
         let game = self.as_mut().rust_mut().get_mut().library.game.remove(row);
         if visible {
@@ -1881,12 +1708,7 @@ impl qobject::GameModel {
     fn prefixes_for(&self, ids: &QString) -> QString {
         let ids = csv_ids(ids);
         let mut paths: Vec<PathBuf> = Vec::new();
-        for game in self
-            .library
-            .game
-            .iter()
-            .filter(|g| ids.contains(&g.metadata.id))
-        {
+        for game in self.library.game.iter().filter(|g| ids.contains(&g.metadata.id)) {
             let path = prefix_path_for(game);
             if game.uses_wine_prefix() && path.is_dir() && !paths.contains(&path) {
                 paths.push(path);
@@ -1918,12 +1740,8 @@ impl qobject::GameModel {
             return QString::from("[]");
         };
         let json = match game.source.kind {
-            SourceKind::Epic => {
-                serde_json::to_string(&store::epic::installed_dlcs(&game.source.app_id))
-            }
-            SourceKind::Gog => {
-                serde_json::to_string(&store::gog::installed_dlcs(&game.source.app_id))
-            }
+            SourceKind::Epic => serde_json::to_string(&store::epic::installed_dlcs(&game.source.app_id)),
+            SourceKind::Gog => serde_json::to_string(&store::gog::installed_dlcs(&game.source.app_id)),
             _ => return QString::from("[]"),
         };
         QString::from(&json.unwrap_or_else(|_| "[]".to_string()))
@@ -2083,91 +1901,33 @@ impl qobject::GameModel {
         };
 
         let mut map = QMap::<QMapPair_QString_QVariant>::default();
-        map.insert(
-            QString::from("name"),
-            QVariant::from(&QString::from(&*game.metadata.name)),
-        );
-        map.insert(
-            QString::from("playtime"),
-            QVariant::from(&game.metadata.playtime),
-        );
-        map.insert(
-            QString::from("lastPlayed"),
-            QVariant::from(&QString::from(&*game.metadata.last_played)),
-        );
-        map.insert(
-            QString::from("runner"),
-            QVariant::from(&QString::from(&*runner_display(game))),
-        );
-        map.insert(
-            QString::from("runnerType"),
-            QVariant::from(&QString::from(game.runner.runner_type.as_str())),
-        );
-        map.insert(
-            QString::from("exe"),
-            QVariant::from(&path_qstring(&game.metadata.exe)),
-        );
-        map.insert(
-            QString::from("color"),
-            QVariant::from(&QString::from(&*game.metadata.color)),
-        );
-        map.insert(
-            QString::from("gameId"),
-            QVariant::from(&QString::from(&*game.metadata.id)),
-        );
-        map.insert(
-            QString::from("favourite"),
-            QVariant::from(&game.metadata.favourite),
-        );
+        map.insert(QString::from("name"), QVariant::from(&QString::from(&*game.metadata.name)));
+        map.insert(QString::from("playtime"), QVariant::from(&game.metadata.playtime));
+        map.insert(QString::from("lastPlayed"), QVariant::from(&QString::from(&*game.metadata.last_played)));
+        map.insert(QString::from("runner"), QVariant::from(&QString::from(&*runner_display(game))));
+        map.insert(QString::from("runnerType"), QVariant::from(&QString::from(game.runner.runner_type.as_str())));
+        map.insert(QString::from("exe"), QVariant::from(&path_qstring(&game.metadata.exe)));
+        map.insert(QString::from("color"), QVariant::from(&QString::from(&*game.metadata.color)));
+        map.insert(QString::from("gameId"), QVariant::from(&QString::from(&*game.metadata.id)));
+        map.insert(QString::from("favourite"), QVariant::from(&game.metadata.favourite));
         let prefix_path = effective_prefix(game).unwrap_or_default();
-        map.insert(
-            QString::from("prefixPath"),
-            QVariant::from(&path_qstring(&prefix_path)),
-        );
-        map.insert(
-            QString::from("hidden"),
-            QVariant::from(&game.metadata.hidden),
-        );
-        let cats_json =
-            serde_json::to_string(&game.metadata.categories).unwrap_or_else(|_| "[]".to_string());
-        map.insert(
-            QString::from("categories"),
-            QVariant::from(&QString::from(&cats_json)),
-        );
+        map.insert(QString::from("prefixPath"), QVariant::from(&path_qstring(&prefix_path)));
+        map.insert(QString::from("hidden"), QVariant::from(&game.metadata.hidden));
+        let cats_json = serde_json::to_string(&game.metadata.categories).unwrap_or_else(|_| "[]".to_string());
+        map.insert(QString::from("categories"), QVariant::from(&QString::from(&cats_json)));
 
-        let banner_path =
-            media::resolve_image(&game.metadata.id, &game.metadata.banner, &MediaType::Banner);
-        let coverart_path = media::resolve_image(
-            &game.metadata.id,
-            &game.metadata.coverart,
-            &MediaType::Coverart,
-        );
-        let icon_path =
-            media::resolve_image(&game.metadata.id, &game.metadata.icon, &MediaType::Icon);
+        let banner_path = media::resolve_image(&game.metadata.id, &game.metadata.banner, &MediaType::Banner);
+        let coverart_path = media::resolve_image(&game.metadata.id, &game.metadata.coverart, &MediaType::Coverart);
+        let icon_path = media::resolve_image(&game.metadata.id, &game.metadata.icon, &MediaType::Icon);
 
-        map.insert(
-            QString::from("banner"),
-            QVariant::from(&QString::from(&*banner_path)),
-        );
-        map.insert(
-            QString::from("coverart"),
-            QVariant::from(&QString::from(&*coverart_path)),
-        );
-        map.insert(
-            QString::from("icon"),
-            QVariant::from(&QString::from(&*icon_path)),
-        );
+        map.insert(QString::from("banner"), QVariant::from(&QString::from(&*banner_path)));
+        map.insert(QString::from("coverart"), QVariant::from(&QString::from(&*coverart_path)));
+        map.insert(QString::from("icon"), QVariant::from(&QString::from(&*icon_path)));
 
         // sourceKind and sourceAppId are needed by the context menu to branch behavior
         // (e.g., epic uninstall only shows for epic games)
-        map.insert(
-            QString::from("sourceKind"),
-            QVariant::from(&QString::from(game.source.kind.as_str())),
-        );
-        map.insert(
-            QString::from("sourceAppId"),
-            QVariant::from(&QString::from(&*game.source.app_id)),
-        );
+        map.insert(QString::from("sourceKind"), QVariant::from(&QString::from(game.source.kind.as_str())));
+        map.insert(QString::from("sourceAppId"), QVariant::from(&QString::from(&*game.source.app_id)));
 
         map
     }
@@ -2212,12 +1972,7 @@ impl qobject::GameModel {
         config_map(game)
     }
 
-    fn update_game_field(
-        mut self: Pin<&mut Self>,
-        index: i32,
-        key: &QString,
-        value: &QString,
-    ) -> bool {
+    fn update_game_field(mut self: Pin<&mut Self>, index: i32, key: &QString, value: &QString) -> bool {
         let idx = index as usize;
         let k = key.to_string();
         let v = value.to_string();
@@ -2242,11 +1997,7 @@ impl qobject::GameModel {
             }
         };
 
-        tracing::debug!(
-            "saving game '{}' id '{}'",
-            game.metadata.name,
-            game.metadata.id
-        );
+        tracing::debug!("saving game '{}' id '{}'", game.metadata.name, game.metadata.id);
 
         if let Err(e) = Library::save_game(&game) {
             tracing::error!("failed to save game config: {}", e);
@@ -2264,12 +2015,7 @@ impl qobject::GameModel {
         self.fetch_media(MediaSlot::Pending, game);
     }
 
-    fn search_media_candidates(
-        mut self: Pin<&mut Self>,
-        game_id: &QString,
-        kind: &QString,
-        sgdb_game_id: i64,
-    ) {
+    fn search_media_candidates(mut self: Pin<&mut Self>, game_id: &QString, kind: &QString, sgdb_game_id: i64) {
         let id = game_id.to_string();
         let kind = kind.to_string();
         let Some(media_type) = MediaType::from_suffix(&kind) else {
@@ -2295,12 +2041,7 @@ impl qobject::GameModel {
         });
     }
 
-    fn pick_media_candidate(
-        mut self: Pin<&mut Self>,
-        game_id: &QString,
-        kind: &QString,
-        url: &QString,
-    ) {
+    fn pick_media_candidate(mut self: Pin<&mut Self>, game_id: &QString, kind: &QString, url: &QString) {
         let id = game_id.to_string();
         let kind = kind.to_string();
         let Some(media_type) = MediaType::from_suffix(&kind) else {
@@ -2315,15 +2056,13 @@ impl qobject::GameModel {
 
         let qt_thread = self.as_mut().qt_thread();
         let mut on_asset = media_changed_notifier(qt_thread.clone(), id.clone());
-        std::thread::spawn(move || {
-            match media::download_into(MediaSlot::Pending, &id, &media_type, &url) {
-                Ok(_) => on_asset(&media_type),
-                Err(e) => {
-                    tracing::error!("pick_media_candidate: {e:#}");
-                    let _ = qt_thread.queue(move |obj: Pin<&mut qobject::GameModel>| {
-                        obj.media_pick_failed(&QString::from(&id), &QString::from(&e.to_string()));
-                    });
-                }
+        std::thread::spawn(move || match media::download_into(MediaSlot::Pending, &id, &media_type, &url) {
+            Ok(_) => on_asset(&media_type),
+            Err(e) => {
+                tracing::error!("pick_media_candidate: {e:#}");
+                let _ = qt_thread.queue(move |obj: Pin<&mut qobject::GameModel>| {
+                    obj.media_pick_failed(&QString::from(&id), &QString::from(&e.to_string()));
+                });
             }
         });
     }
@@ -2340,20 +2079,11 @@ impl qobject::GameModel {
         }
     }
 
-    fn resolve_media(
-        &self,
-        game_id: &QString,
-        manual_override: &QString,
-        kind: &QString,
-    ) -> QString {
+    fn resolve_media(&self, game_id: &QString, manual_override: &QString, kind: &QString) -> QString {
         let Some(media_type) = MediaType::from_suffix(&kind.to_string()) else {
             return QString::default();
         };
-        QString::from(&*media::resolve_image(
-            &game_id.to_string(),
-            &manual_override.to_string(),
-            &media_type,
-        ))
+        QString::from(&*media::resolve_image(&game_id.to_string(), &manual_override.to_string(), &media_type))
     }
 
     fn apply_defaults_to_existing_games(
@@ -2365,10 +2095,7 @@ impl qobject::GameModel {
         use mitsuki_core::defaults::CopyMode;
 
         fn split_csv(csv: &str) -> Vec<&str> {
-            csv.split(',')
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect()
+            csv.split(',').map(str::trim).filter(|s| !s.is_empty()).collect()
         }
 
         let keys_csv = keys_csv.to_string();
@@ -2380,20 +2107,12 @@ impl qobject::GameModel {
         }
 
         let defaults = Defaults::load();
-        let mode = if replace_maps {
-            CopyMode::Replace
-        } else {
-            CopyMode::Merge
-        };
+        let mode = if replace_maps { CopyMode::Replace } else { CopyMode::Merge };
         let mut written = 0i32;
 
         self.as_mut().begin_reset_model();
         let library = &mut self.as_mut().rust_mut().get_mut().library;
-        for game in library
-            .game
-            .iter_mut()
-            .filter(|g| game_ids.contains(&g.metadata.id.as_str()))
-        {
+        for game in library.game.iter_mut().filter(|g| game_ids.contains(&g.metadata.id.as_str())) {
             defaults.apply_to(game, keys.iter().copied(), mode);
             match Library::save_game(game) {
                 Ok(_) => written += 1,
@@ -2415,10 +2134,7 @@ impl qobject::GameModel {
     }
 
     fn runner_is_proton(&self, version: &QString) -> bool {
-        matches!(
-            WineVariant::from_version(&version.to_string()),
-            WineVariant::Proton
-        )
+        matches!(WineVariant::from_version(&version.to_string()), WineVariant::Proton)
     }
 
     fn proton_patch_state(&self, version: &QString) -> QString {
@@ -2440,9 +2156,7 @@ impl qobject::GameModel {
     fn prefix_layer(&self, prefix: &QString, kind: &QString) -> QString {
         use mitsuki_core::dll_packs::{DllKind, PrefixLayer, prefix_layer};
         let state = DllKind::from_pack_kind(&kind.to_string())
-            .map_or(PrefixLayer::Present, |kind| {
-                prefix_layer(std::path::Path::new(&prefix.to_string()), kind)
-            });
+            .map_or(PrefixLayer::Present, |kind| prefix_layer(std::path::Path::new(&prefix.to_string()), kind));
         unit_variant_name(&state)
     }
 
@@ -2463,9 +2177,7 @@ impl qobject::GameModel {
     }
 
     fn session_log_path(&self) -> QString {
-        app_log::session_path()
-            .map(path_qstring)
-            .unwrap_or_default()
+        app_log::session_path().map(path_qstring).unwrap_or_default()
     }
 
     fn logs_size(&self) -> u64 {
@@ -2477,9 +2189,7 @@ impl qobject::GameModel {
     }
 
     fn cpu_core_count(&self) -> i32 {
-        std::thread::available_parallelism()
-            .map(|n| n.get() as i32)
-            .unwrap_or(0)
+        std::thread::available_parallelism().map(|n| n.get() as i32).unwrap_or(0)
     }
 
     fn index_of_id(&self, game_id: &QString) -> i32 {
@@ -2501,12 +2211,7 @@ impl qobject::GameModel {
                 let new_id = new_game.metadata.id.clone();
                 self.as_mut().add_game(new_game);
 
-                tracing::info!(
-                    "duplicated game '{}' -> '{}' (id: {})",
-                    game.metadata.name,
-                    new_name,
-                    new_id
-                );
+                tracing::info!("duplicated game '{}' -> '{}' (id: {})", game.metadata.name, new_name, new_id);
                 true
             }
             Err(e) => {

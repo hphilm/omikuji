@@ -236,11 +236,7 @@ impl LaunchConfig {
             return None;
         }
         let command = [vec![self.companion.clone()], self.spliced_companion_args()].concat();
-        Some(if self.companion_needs_wine() {
-            WrapCommand::Wine(command)
-        } else {
-            WrapCommand::Host(command)
-        })
+        Some(if self.companion_needs_wine() { WrapCommand::Wine(command) } else { WrapCommand::Host(command) })
     }
 }
 

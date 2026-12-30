@@ -7,10 +7,7 @@ pub struct SessionTally {
 
 impl SessionTally {
     pub fn new(total: u64) -> Self {
-        Self {
-            total,
-            ..Self::default()
-        }
+        Self { total, ..Self::default() }
     }
 
     pub fn set_session_total(&mut self, bytes: u64) {

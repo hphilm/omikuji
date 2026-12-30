@@ -61,15 +61,9 @@ impl SessionQueue {
         fs_err::create_dir_all(state_dir())?;
         let file = File::create(state_dir().join("queue.lock"))?;
         let lock = Flock::lock(OwnedFd::from(file), FlockArg::LockExclusive).map_err(|(_, e)| e)?;
-        let sessions = if Self::path().exists() {
-            serde_json::from_slice(&fs_err::read(Self::path())?)?
-        } else {
-            Vec::new()
-        };
-        Ok(Self {
-            sessions,
-            _lock: lock,
-        })
+        let sessions =
+            if Self::path().exists() { serde_json::from_slice(&fs_err::read(Self::path())?)? } else { Vec::new() };
+        Ok(Self { sessions, _lock: lock })
     }
 
     fn save(&self) -> Result<()> {

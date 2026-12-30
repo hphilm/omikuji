@@ -24,10 +24,7 @@ impl super::qobject::GameModel {
 
     pub(super) fn refresh_version_labels(mut self: Pin<&mut Self>) {
         let labels = version_labels(&self.library.game);
-        let old = mem::replace(
-            &mut self.as_mut().rust_mut().get_mut().version_labels,
-            labels,
-        );
+        let old = mem::replace(&mut self.as_mut().rust_mut().get_mut().version_labels, labels);
         let changed: Vec<usize> = self
             .cards()
             .iter()
@@ -41,11 +38,7 @@ impl super::qobject::GameModel {
     }
 
     pub fn merge_games(mut self: Pin<&mut Self>, ids: &QString, shown: &QString) {
-        let Some(shown) = self
-            .library
-            .game(&shown.to_string())
-            .map(|g| g.card_id().to_string())
-        else {
+        let Some(shown) = self.library.game(&shown.to_string()).map(|g| g.card_id().to_string()) else {
             return;
         };
         let versions: HashSet<String> = csv_ids(ids)
@@ -76,11 +69,7 @@ impl super::qobject::GameModel {
             return;
         };
         for id in versions {
-            let Some(row) = self
-                .library
-                .index_of(&id)
-                .filter(|&row| self.library.game[row].is_merged())
-            else {
+            let Some(row) = self.library.index_of(&id).filter(|&row| self.library.game[row].is_merged()) else {
                 continue;
             };
             let mut game = self.as_mut().take_row(row);
@@ -103,18 +92,14 @@ impl super::qobject::GameModel {
         else {
             return;
         };
-        let (Some(row), Some(from)) = (self.library.index_of(&card), self.library.index_of(&id))
-        else {
+        let (Some(row), Some(from)) = (self.library.index_of(&card), self.library.index_of(&id)) else {
             return;
         };
         let versions = ids_of(&self.library.versions_of(&id));
         let games = &mut self.as_mut().rust_mut().get_mut().library.game;
         let position = games[row].metadata.custom_pos;
         games.swap(row, from);
-        for game in games
-            .iter_mut()
-            .filter(|g| versions.contains(&g.metadata.id))
-        {
+        for game in games.iter_mut().filter(|g| versions.contains(&g.metadata.id)) {
             let shown = game.metadata.id == id;
             game.metadata.merged_into = (!shown).then(|| id.clone());
             if shown {

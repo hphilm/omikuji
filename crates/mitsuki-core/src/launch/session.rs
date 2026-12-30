@@ -13,10 +13,7 @@ pub fn claim(game: &Game) -> bool {
         return true;
     }
 
-    tracing::warn!(
-        "game '{}' is already running or launching",
-        game.metadata.name
-    );
+    tracing::warn!("game '{}' is already running or launching", game.metadata.name);
     process::notify_error(ErrorNotification {
         game_id: id.to_string(),
         title: Phrase::LaunchFailed.into(),

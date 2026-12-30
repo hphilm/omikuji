@@ -35,10 +35,7 @@ fn write_version(name: &str, tag: &str) -> std::io::Result<()> {
 pub fn status_for(spec: &ComponentSpec) -> ComponentStatus {
     let canary = crate::runtime_dir().join(spec.dest);
     match (canary.exists(), read_version(spec.name)) {
-        (true, Some(ver)) => ComponentStatus::Installed {
-            version: ver,
-            path: canary,
-        },
+        (true, Some(ver)) => ComponentStatus::Installed { version: ver, path: canary },
         (true, None) => ComponentStatus::Custom { path: canary },
         (false, _) => match spec.system_probe.and_then(|probe| probe()) {
             Some(path) => ComponentStatus::System { path },
@@ -53,10 +50,7 @@ pub fn path_for(key: SettingsKey) -> Option<PathBuf> {
 }
 
 fn specs_with(keys: &[SettingsKey]) -> Vec<&'static ComponentSpec> {
-    specs::all()
-        .iter()
-        .filter(|s| keys.contains(&s.settings_key))
-        .collect()
+    specs::all().iter().filter(|s| keys.contains(&s.settings_key)).collect()
 }
 
 pub fn epic_tools() -> Vec<&'static ComponentSpec> {
@@ -91,16 +85,11 @@ pub fn updatable() -> Vec<&'static ComponentSpec> {
 }
 
 pub fn ready(specs: &[&'static ComponentSpec]) -> bool {
-    specs
-        .iter()
-        .all(|s| !matches!(status_for(s), ComponentStatus::Missing))
+    specs.iter().all(|s| !matches!(status_for(s), ComponentStatus::Missing))
 }
 
 pub fn remove(spec: &ComponentSpec) -> Result<()> {
-    for path in [
-        crate::runtime_dir().join(spec.dest),
-        version_marker(spec.name),
-    ] {
+    for path in [crate::runtime_dir().join(spec.dest), version_marker(spec.name)] {
         if path.exists() {
             fs::remove_file(&path)?;
         }
@@ -176,9 +165,7 @@ async fn fetch_latest_release(api_url: &str) -> Result<GhRelease> {
 }
 
 pub async fn install_one(spec: &'static ComponentSpec) -> Result<()> {
-    push(ComponentEvent::Started {
-        name: spec.name.to_string(),
-    });
+    push(ComponentEvent::Started { name: spec.name.to_string() });
 
     match install_one_inner(spec).await {
         Ok(tag) => {
@@ -213,10 +200,7 @@ pub async fn check_update(spec: &'static ComponentSpec) {
             String::new()
         }
     };
-    push(ComponentEvent::UpdateChecked {
-        name: spec.name.to_string(),
-        latest,
-    });
+    push(ComponentEvent::UpdateChecked { name: spec.name.to_string(), latest });
 }
 
 fn url_for(key: SettingsKey) -> Result<String> {
@@ -232,9 +216,7 @@ fn url_for(key: SettingsKey) -> Result<String> {
         SettingsKey::Noisette => &s.noisette,
     };
     if value.trim().is_empty() {
-        return Err(anyhow!(
-            "component URL in settings.toml [components] is empty"
-        ));
+        return Err(anyhow!("component URL in settings.toml [components] is empty"));
     }
     Ok(value.clone())
 }
@@ -264,36 +246,19 @@ async fn install_one_inner(spec: &ComponentSpec) -> Result<String> {
                     .join("\n  - ")
             );
 
-            let asset = release
-                .assets
-                .iter()
-                .find(|a| asset_matcher(&a.name))
-                .ok_or_else(|| {
-                    anyhow!(
-                        "no asset in release {} matched the filter (found: {})",
-                        release.tag_name,
-                        release
-                            .assets
-                            .iter()
-                            .map(|a| a.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    )
-                })?;
+            let asset = release.assets.iter().find(|a| asset_matcher(&a.name)).ok_or_else(|| {
+                anyhow!(
+                    "no asset in release {} matched the filter (found: {})",
+                    release.tag_name,
+                    release.assets.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+                )
+            })?;
 
-            (
-                asset.browser_download_url.clone(),
-                asset.name.clone(),
-                release.tag_name.clone(),
-            )
+            (asset.browser_download_url.clone(), asset.name.clone(), release.tag_name.clone())
         }
         Source::DirectUrl { marker } => (
             settings_url.clone(),
-            settings_url
-                .rsplit('/')
-                .next()
-                .unwrap_or("download")
-                .to_string(),
+            settings_url.rsplit('/').next().unwrap_or("download").to_string(),
             marker.to_string(),
         ),
     };
@@ -350,13 +315,8 @@ fn promote_from_archive(
     fs::create_dir_all(&staging)?;
     kind.unpack(Cursor::new(bytes), &staging)?;
 
-    let src = find_file_named(&staging, inner_path).ok_or_else(|| {
-        anyhow!(
-            "{} not found after extracting. contents:\n  - {}",
-            inner_path,
-            list_tree(&staging)
-        )
-    })?;
+    let src = find_file_named(&staging, inner_path)
+        .ok_or_else(|| anyhow!("{} not found after extracting. contents:\n  - {}", inner_path, list_tree(&staging)))?;
     write_executable_atomic(dest, fs::read(&src)?)?;
     let _ = fs::remove_dir_all(&staging);
     Ok(())

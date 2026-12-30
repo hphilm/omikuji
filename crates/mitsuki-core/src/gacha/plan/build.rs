@@ -29,10 +29,7 @@ type Write = (usize, Vec<u8>);
 
 fn pending(builds: Vec<Build>, journal: &Journal) -> Vec<Build> {
     let done: HashSet<String> = journal.entries();
-    builds
-        .into_iter()
-        .filter(|b| !done.contains(&b.id))
-        .collect()
+    builds.into_iter().filter(|b| !done.contains(&b.id)).collect()
 }
 
 pub async fn fetch(
@@ -49,16 +46,7 @@ pub async fn fetch(
     if downloads.is_empty() {
         return Ok(());
     }
-    apply_install(
-        downloads,
-        sources,
-        fetched,
-        Existing::TrustSize,
-        Some(worker),
-        on_progress,
-        is_cancelled,
-    )
-    .await
+    apply_install(downloads, sources, fetched, Existing::TrustSize, Some(worker), on_progress, is_cancelled).await
 }
 
 pub async fn run(
@@ -77,15 +65,7 @@ pub async fn run(
     let journal = Journal::at(staging.join(JOURNAL));
     let mut builds = pending(builds, &journal);
     builds.sort_by_key(|b| Reverse(b.makes.iter().map(|f| f.size).sum::<u64>()));
-    fetch(
-        &builds,
-        sources,
-        staging,
-        worker.clone(),
-        on_progress.clone(),
-        is_cancelled.clone(),
-    )
-    .await?;
+    fetch(&builds, sources, staging, worker.clone(), on_progress.clone(), is_cancelled.clone()).await?;
 
     let mut waiting: HashMap<String, usize> = HashMap::new();
     for original in builds.iter().flat_map(|b| &b.originals) {
@@ -187,13 +167,7 @@ fn run_one(
         bail!("interrupted");
     }
     let refs = |files: &[PlannedFile]| -> Vec<FileRef> {
-        files
-            .iter()
-            .map(|f| FileRef {
-                path: f.path.clone(),
-                size: f.size,
-            })
-            .collect()
+        files.iter().map(|f| FileRef { path: f.path.clone(), size: f.size }).collect()
     };
     let files = Files {
         fetched: refs(&build.fetch),
@@ -213,11 +187,7 @@ fn run_one(
         .collect::<Result<_>>()?;
 
     let (written, hashers) = hash_writes(&build.makes);
-    let built = worker.build(
-        &build.id,
-        files,
-        Workshop::new(inputs, outputs, progress.on_write(written)),
-    );
+    let built = worker.build(&build.id, files, Workshop::new(inputs, outputs, progress.on_write(written)));
     let hashers = hashers.join().map_err(|_| anyhow!("hashing panicked"))?;
     built?;
     for (file, hasher) in build.makes.iter().zip(hashers) {

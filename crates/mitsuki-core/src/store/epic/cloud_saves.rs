@@ -37,11 +37,7 @@ impl SaveCloud for EpicCloud<'_> {
         if self.save_path.is_empty() {
             return Ok(Vec::new());
         }
-        Ok(vec![SaveFolder::new(
-            self.app_id,
-            "saves",
-            self.save_path.into(),
-        )])
+        Ok(vec![SaveFolder::new(self.app_id, "saves", self.save_path.into())])
     }
 
     fn newest(&self, folder: &SaveFolder) -> Result<Option<i64>> {

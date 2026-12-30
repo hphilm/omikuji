@@ -26,9 +26,7 @@ fn unit_multiplier(s: &str) -> Option<f64> {
 
 fn parse(s: &str) -> Option<u64> {
     let trimmed = s.trim_start();
-    let num_end = trimmed
-        .find(|c: char| !c.is_ascii_digit() && c != '.')
-        .unwrap_or(trimmed.len());
+    let num_end = trimmed.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(trimmed.len());
     let num: f64 = trimmed[..num_end].parse().ok()?;
     let rest = trimmed[num_end..].trim_start();
     let mult = unit_multiplier(rest)?;

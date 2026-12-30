@@ -64,20 +64,10 @@ pub mod qobject {
 
         #[qinvokable]
         #[cxx_name = "backUp"]
-        fn back_up(
-            self: Pin<&mut SavesBridge>,
-            kind: &QString,
-            path: &QString,
-            games_json: &QString,
-        );
+        fn back_up(self: Pin<&mut SavesBridge>, kind: &QString, path: &QString, games_json: &QString);
 
         #[qinvokable]
-        fn restore(
-            self: Pin<&mut SavesBridge>,
-            kind: &QString,
-            path: &QString,
-            picks_json: &QString,
-        );
+        fn restore(self: Pin<&mut SavesBridge>, kind: &QString, path: &QString, picks_json: &QString);
 
         #[qinvokable]
         fn forget(self: Pin<&mut SavesBridge>, games_json: &QString, snapshot: &QString);
@@ -139,8 +129,7 @@ impl qobject::SavesBridge {
                 obj.as_mut().set_tool_ready(result.is_ok());
                 if let Err(e) = result {
                     tracing::error!("noisette install failed: {e:#}");
-                    obj.as_mut()
-                        .tool_install_failed(QString::from(&format!("{e:#}")));
+                    obj.as_mut().tool_install_failed(QString::from(&format!("{e:#}")));
                 }
             });
         });
@@ -156,9 +145,7 @@ impl qobject::SavesBridge {
     }
 
     fn list_backups(self: Pin<&mut Self>) {
-        self.spawn_listing(saves::list_backups, |mut obj, json, error| {
-            obj.as_mut().backups_listed(json, error)
-        });
+        self.spawn_listing(saves::list_backups, |mut obj, json, error| obj.as_mut().backups_listed(json, error));
     }
 
     fn spawn_listing(
@@ -183,9 +170,9 @@ impl qobject::SavesBridge {
         let target = target_of(kind, path);
         let picks: Vec<SnapshotPick> = from_json(picks_json);
         self.run_job(move |on_progress| {
-            picks.iter().try_for_each(|pick| {
-                saves::restore(&target, &pick.game, &pick.snapshot, &mut *on_progress)
-            })
+            picks
+                .iter()
+                .try_for_each(|pick| saves::restore(&target, &pick.game, &pick.snapshot, &mut *on_progress))
         });
     }
 
@@ -220,10 +207,7 @@ impl qobject::SavesBridge {
 
 fn report_progress(qt: &Qt, progress: Progress) {
     let _ = qt.queue(move |mut obj: Pin<&mut qobject::SavesBridge>| {
-        obj.as_mut().progress(
-            QString::from(&progress.game),
-            progress.done as f64,
-            progress.total as f64,
-        );
+        obj.as_mut()
+            .progress(QString::from(&progress.game), progress.done as f64, progress.total as f64);
     });
 }

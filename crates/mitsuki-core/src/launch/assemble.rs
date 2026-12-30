@@ -29,12 +29,7 @@ pub struct ResolvedLaunch {
 }
 
 impl ResolvedLaunch {
-    fn from_game(
-        game: &Game,
-        command: Vec<String>,
-        env: HashMap<String, String>,
-        working_dir: PathBuf,
-    ) -> Self {
+    fn from_game(game: &Game, command: Vec<String>, env: HashMap<String, String>, working_dir: PathBuf) -> Self {
         let vars = TemplateVars::for_game(game);
         Self {
             command: command.into_iter().map(|c| vars.expand(&c)).collect(),
@@ -49,10 +44,7 @@ impl ResolvedLaunch {
     }
 
     pub(crate) fn wine_exe(&self) -> PathBuf {
-        self.env
-            .get("WINE")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("wine"))
+        self.env.get("WINE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("wine"))
     }
 
     pub fn to_command(&self) -> Result<Command> {
@@ -92,9 +84,7 @@ pub(super) fn assemble_launch(game: &Game, purpose: EnvPurpose) -> Result<Resolv
     } else if game.is_epic() {
         let legendary = epic::require_legendary()?;
         if !epic::logged_in() {
-            return Err(anyhow::Error::new(StoreSignedOut {
-                store: "Epic Games".to_string(),
-            }));
+            return Err(anyhow::Error::new(StoreSignedOut { store: "Epic Games".to_string() }));
         }
         let prefix = resolve_prefix(game);
 
@@ -130,12 +120,7 @@ pub(super) fn assemble_launch(game: &Game, purpose: EnvPurpose) -> Result<Resolv
     Ok(ResolvedLaunch::from_game(game, command, env, working_dir))
 }
 
-fn apply_wrapping(
-    command: &mut Vec<String>,
-    env: &mut HashMap<String, String>,
-    game: &Game,
-    wrap_mangohud: bool,
-) {
+fn apply_wrapping(command: &mut Vec<String>, env: &mut HashMap<String, String>, game: &Game, wrap_mangohud: bool) {
     if let Some(WrapCommand::Host(wrap)) = game.launch.wrap_command() {
         *command = wrap;
     }
@@ -242,12 +227,7 @@ fn build_flatpak_launch(game: &Game, working_dir: PathBuf) -> Result<ResolvedLau
 
 fn host_command<const N: usize>(args: [&str; N]) -> Vec<String> {
     let spawn = in_flatpak().then_some(["flatpak-spawn", "--host"]);
-    spawn
-        .into_iter()
-        .flatten()
-        .chain(args)
-        .map(String::from)
-        .collect()
+    spawn.into_iter().flatten().chain(args).map(String::from).collect()
 }
 
 fn build_native_launch(game: &Game, working_dir: PathBuf) -> Result<ResolvedLaunch> {
@@ -360,10 +340,7 @@ fn build_steam_command(appid: &str, args: &[String]) -> Vec<String> {
         return cmd;
     }
 
-    vec![
-        "xdg-open".to_string(),
-        format!("steam://rungameid/{}", appid),
-    ]
+    vec!["xdg-open".to_string(), format!("steam://rungameid/{}", appid)]
 }
 
 fn resolve_working_dir(game: &Game) -> PathBuf {

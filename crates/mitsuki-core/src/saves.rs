@@ -51,18 +51,10 @@ pub struct SaveEntry {
 impl From<NoisetteGame> for SaveEntry {
     fn from(game: NoisetteGame) -> Self {
         Self {
-            native: game
-                .files
-                .iter()
-                .any(|file| LINUX_ROOTS.contains(&file.root.as_str())),
+            native: game.files.iter().any(|file| LINUX_ROOTS.contains(&file.root.as_str())),
             files: game.files.len(),
             size: game.files.iter().map(|file| file.size).sum(),
-            modified: game
-                .files
-                .iter()
-                .map(|file| file.modified)
-                .max()
-                .unwrap_or_default(),
+            modified: game.files.iter().map(|file| file.modified).max().unwrap_or_default(),
             name: game.name,
             snapshots: game.snapshots,
         }
@@ -138,11 +130,7 @@ pub fn list_backups() -> Result<Vec<SaveEntry>> {
     list([OsStr::new("--from"), dir.as_os_str()])
 }
 
-pub fn back_up(
-    target: &SaveTarget,
-    games: &[String],
-    on_progress: impl FnMut(Progress),
-) -> Result<()> {
+pub fn back_up(target: &SaveTarget, games: &[String], on_progress: impl FnMut(Progress)) -> Result<()> {
     let mut cmd = noisette()?;
     cmd.arg("export")
         .args(target.flags())
@@ -154,27 +142,20 @@ pub fn back_up(
     transfer(cmd, on_progress)
 }
 
-pub fn restore(
-    target: &SaveTarget,
-    game: &str,
-    snapshot: &str,
-    on_progress: impl FnMut(Progress),
-) -> Result<()> {
+pub fn restore(target: &SaveTarget, game: &str, snapshot: &str, on_progress: impl FnMut(Progress)) -> Result<()> {
     let mut cmd = noisette()?;
-    cmd.arg("import")
-        .arg("--from")
-        .arg(saves_dir())
-        .args(target.flags())
-        .args(["--game", game, "--snapshot", snapshot]);
+    cmd.arg("import").arg("--from").arg(saves_dir()).args(target.flags()).args([
+        "--game",
+        game,
+        "--snapshot",
+        snapshot,
+    ]);
     transfer(cmd, on_progress)
 }
 
 pub fn forget(games: &[String], snapshot: Option<&str>) -> Result<()> {
     let mut cmd = noisette()?;
-    cmd.arg("forget")
-        .arg("--from")
-        .arg(saves_dir())
-        .args(game_flags(games));
+    cmd.arg("forget").arg("--from").arg(saves_dir()).args(game_flags(games));
     if let Some(id) = snapshot {
         cmd.args(["--snapshot", id]);
     }
@@ -199,15 +180,10 @@ fn noisette() -> Result<Command> {
 }
 
 fn list<'a>(source: impl IntoIterator<Item = &'a OsStr>) -> Result<Vec<SaveEntry>> {
-    let output = noisette()?
-        .arg("list")
-        .args(source)
-        .arg("--json")
-        .output()?;
+    let output = noisette()?.arg("list").args(source).arg("--json").output()?;
     match output.status.code() {
         Some(0) => {
-            let games: Vec<NoisetteGame> =
-                serde_json::from_slice(&output.stdout).context("reading noisette output")?;
+            let games: Vec<NoisetteGame> = serde_json::from_slice(&output.stdout).context("reading noisette output")?;
             Ok(games.into_iter().map(SaveEntry::from).collect())
         }
         Some(NOTHING_FOUND) => Ok(Vec::new()),
@@ -226,9 +202,7 @@ fn transfer(mut cmd: Command, mut on_progress: impl FnMut(Progress)) -> Result<(
         for line in BufReader::new(stderr).lines().map_while(Result::ok) {
             match serde_json::from_str(&line) {
                 Ok(StderrLine::Progress(progress)) => on_progress(progress),
-                Ok(StderrLine::Report(report)) if report.level == Level::Error => {
-                    error = Some(report)
-                }
+                Ok(StderrLine::Report(report)) if report.level == Level::Error => error = Some(report),
                 _ => {}
             }
         }

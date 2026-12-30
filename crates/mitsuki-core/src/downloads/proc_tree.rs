@@ -4,12 +4,7 @@ use tokio::process::Child;
 
 pub(super) fn start_time(pid: u32) -> Option<u64> {
     let stat = fs_err::read_to_string(format!("/proc/{}/stat", pid)).ok()?;
-    stat.rsplit(')')
-        .next()?
-        .split_whitespace()
-        .nth(19)?
-        .parse()
-        .ok()
+    stat.rsplit(')').next()?.split_whitespace().nth(19)?.parse().ok()
 }
 
 pub(super) fn descendants(root: u32, out: &mut HashSet<u32>) {
@@ -25,10 +20,7 @@ pub(super) fn descendants(root: u32, out: &mut HashSet<u32>) {
             let Ok(kids) = fs_err::read_to_string(task.path().join("children")) else {
                 continue;
             };
-            queue.extend(
-                kids.split_whitespace()
-                    .filter_map(|s| s.parse::<u32>().ok()),
-            );
+            queue.extend(kids.split_whitespace().filter_map(|s| s.parse::<u32>().ok()));
         }
     }
 }

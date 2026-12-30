@@ -1,6 +1,5 @@
 use super::config::{
-    GraphicsConfig, LaunchConfig, RunnerConfig, RunnerType, SourceConfig, SourceKind, SystemConfig,
-    WineConfig,
+    GraphicsConfig, LaunchConfig, RunnerConfig, RunnerType, SourceConfig, SourceKind, SystemConfig, WineConfig,
 };
 use super::storage::Library;
 use crate::defaults::{CopyMode, Defaults, FIELDS};
@@ -80,11 +79,7 @@ pub struct ShowcaseFrame {
 
 impl Default for ShowcaseFrame {
     fn default() -> Self {
-        Self {
-            x: 0.5,
-            y: 0.5,
-            zoom: 1.0,
-        }
+        Self { x: 0.5, y: 0.5, zoom: 1.0 }
     }
 }
 
@@ -132,11 +127,7 @@ impl Metadata {
     }
 
     pub fn slug(&self) -> String {
-        if self.slug.trim().is_empty() {
-            slugify(&self.name)
-        } else {
-            self.slug.clone()
-        }
+        if self.slug.trim().is_empty() { slugify(&self.name) } else { self.slug.clone() }
     }
 }
 
@@ -223,21 +214,13 @@ impl Game {
 
     pub fn display_sort_key(&self) -> String {
         let m = &self.metadata;
-        let s = if m.sort_name.trim().is_empty() {
-            &m.name
-        } else {
-            &m.sort_name
-        };
+        let s = if m.sort_name.trim().is_empty() { &m.name } else { &m.sort_name };
         s.trim().to_lowercase()
     }
 
     // falls back to metadata.id for games imported before the source section existed
     pub fn effective_app_id(&self) -> &str {
-        if self.source.app_id.is_empty() {
-            &self.metadata.id
-        } else {
-            &self.source.app_id
-        }
+        if self.source.app_id.is_empty() { &self.metadata.id } else { &self.source.app_id }
     }
 
     pub fn is_epic(&self) -> bool {

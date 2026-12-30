@@ -28,12 +28,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "componentProgress"]
-        fn component_progress(
-            self: Pin<&mut ComponentsBridge>,
-            name: QString,
-            phase: QString,
-            percent: f64,
-        );
+        fn component_progress(self: Pin<&mut ComponentsBridge>, name: QString, phase: QString, percent: f64);
 
         #[qsignal]
         #[cxx_name = "componentCompleted"]
@@ -91,9 +86,7 @@ struct ComponentStatusEntry {
 }
 
 fn spec_by_name(name: &str) -> Option<&'static core_components::ComponentSpec> {
-    core_components::specs::all()
-        .iter()
-        .find(|s| s.name == name)
+    core_components::specs::all().iter().find(|s| s.name == name)
 }
 
 fn report_setup_failure(result: Result<(), String>) {
@@ -103,10 +96,7 @@ fn report_setup_failure(result: Result<(), String>) {
 }
 
 fn is_busy(status: &str) -> bool {
-    matches!(
-        status,
-        "resolving" | "installing" | "downloading" | "extracting"
-    )
+    matches!(status, "resolving" | "installing" | "downloading" | "extracting")
 }
 
 fn fresh_entry(spec: &core_components::ComponentSpec, latest: String) -> ComponentStatusEntry {
@@ -182,39 +172,23 @@ impl qobject::ComponentsBridge {
     fn refresh(mut self: Pin<&mut Self>) {
         for spec in core_components::specs::all() {
             let current = self.statuses.get(spec.name).cloned();
-            let latest = current
-                .as_ref()
-                .map(|c| c.latest.clone())
-                .unwrap_or_default();
+            let latest = current.as_ref().map(|c| c.latest.clone()).unwrap_or_default();
             let entry = match current {
                 Some(c) if is_busy(&c.status) => c,
                 _ => fresh_entry(spec, latest),
             };
-            self.as_mut()
-                .rust_mut()
-                .get_mut()
-                .statuses
-                .insert(spec.name.into(), entry);
+            self.as_mut().rust_mut().get_mut().statuses.insert(spec.name.into(), entry);
         }
     }
 
-    fn spawn_install(
-        mut self: Pin<&mut Self>,
-        specs: Vec<&'static core_components::ComponentSpec>,
-    ) {
+    fn spawn_install(mut self: Pin<&mut Self>, specs: Vec<&'static core_components::ComponentSpec>) {
         if self.in_progress || specs.is_empty() {
             return;
         }
         self.as_mut().set_in_progress(true);
 
         for spec in &specs {
-            if let Some(entry) = self
-                .as_mut()
-                .rust_mut()
-                .get_mut()
-                .statuses
-                .get_mut(spec.name)
-            {
+            if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(spec.name) {
                 entry.status = "installing".into();
                 entry.percent = 0.0;
                 entry.error.clear();
@@ -295,46 +269,33 @@ impl qobject::ComponentsBridge {
                     );
                     self.as_mut().component_started(QString::from(&name));
                 }
-                core_components::ComponentEvent::Progress {
-                    name,
-                    phase,
-                    percent,
-                } => {
-                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name)
-                    {
+                core_components::ComponentEvent::Progress { name, phase, percent } => {
+                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name) {
                         entry.status = phase.clone();
                         entry.percent = percent;
                     }
-                    self.as_mut().component_progress(
-                        QString::from(&name),
-                        QString::from(&phase),
-                        percent,
-                    );
+                    self.as_mut()
+                        .component_progress(QString::from(&name), QString::from(&phase), percent);
                 }
                 core_components::ComponentEvent::Completed { name, version } => {
-                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name)
-                    {
+                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name) {
                         entry.status = "completed".into();
                         entry.percent = 100.0;
                         entry.version = version.clone();
                         entry.error.clear();
                     }
-                    self.as_mut()
-                        .component_completed(QString::from(&name), QString::from(&version));
+                    self.as_mut().component_completed(QString::from(&name), QString::from(&version));
                     self.as_mut().refresh();
                 }
                 core_components::ComponentEvent::Failed { name, error } => {
-                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name)
-                    {
+                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name) {
                         entry.status = "failed".into();
                         entry.error = error.clone();
                     }
-                    self.as_mut()
-                        .component_failed(QString::from(&name), QString::from(&error));
+                    self.as_mut().component_failed(QString::from(&name), QString::from(&error));
                 }
                 core_components::ComponentEvent::UpdateChecked { name, latest } => {
-                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name)
-                    {
+                    if let Some(entry) = self.as_mut().rust_mut().get_mut().statuses.get_mut(&name) {
                         entry.latest = latest;
                     }
                     let left = (self.checks_pending - 1).max(0);

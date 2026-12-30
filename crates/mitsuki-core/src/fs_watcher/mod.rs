@@ -64,10 +64,7 @@ impl FileWatcher {
             }
         });
 
-        Ok(Self {
-            _watcher: watcher,
-            _thread: handle,
-        })
+        Ok(Self { _watcher: watcher, _thread: handle })
     }
 }
 
@@ -77,10 +74,7 @@ fn matches_target(event: &notify::Event, target: &std::ffi::OsStr) -> bool {
 
 // access events would spam from reads, skip them
 fn interesting(kind: &EventKind) -> bool {
-    matches!(
-        kind,
-        EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-    )
+    matches!(kind, EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_))
 }
 
 pub struct DirWatcher {
@@ -132,9 +126,6 @@ impl DirWatcher {
             }
         });
 
-        Ok(Self {
-            _watcher: watcher,
-            _thread: handle,
-        })
+        Ok(Self { _watcher: watcher, _thread: handle })
     }
 }

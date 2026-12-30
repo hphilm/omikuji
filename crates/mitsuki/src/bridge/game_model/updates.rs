@@ -40,9 +40,7 @@ impl super::qobject::GameModel {
 
     pub fn dismiss_predownload(self: Pin<&mut Self>, game_id: &QString, version: &QString) {
         let version = version.to_string();
-        self.update_game(&game_id.to_string(), |g| {
-            g.source.predownload_dismissed = version
-        });
+        self.update_game(&game_id.to_string(), |g| g.source.predownload_dismissed = version);
     }
 
     pub fn refresh_latest_runners(mut self: Pin<&mut Self>) {
@@ -94,8 +92,7 @@ impl super::qobject::GameModel {
         std::thread::spawn(move || {
             if let Some(counts) = updates::boot(&games) {
                 let _ = sender.queue(move |mut m: Pin<&mut super::qobject::GameModel>| {
-                    m.as_mut()
-                        .updates_queued(counts.epic, counts.gog, counts.nile, counts.gacha);
+                    m.as_mut().updates_queued(counts.epic, counts.gog, counts.nile, counts.gacha);
                 });
             }
             background::detach(async move {
@@ -112,14 +109,8 @@ impl super::qobject::GameModel {
         std::thread::spawn(move || playtime::sync(&games));
     }
 
-    pub fn enqueue_game_update(
-        self: Pin<&mut Self>,
-        game_id: &QString,
-        from_version: &QString,
-    ) -> QString {
-        let kind = DownloadKind::Update {
-            from_version: from_version.to_string(),
-        };
+    pub fn enqueue_game_update(self: Pin<&mut Self>, game_id: &QString, from_version: &QString) -> QString {
+        let kind = DownloadKind::Update { from_version: from_version.to_string() };
         self.enqueue_for_game(game_id, kind)
     }
 

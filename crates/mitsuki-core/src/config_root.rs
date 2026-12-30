@@ -17,11 +17,9 @@ static ENV_DIR: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
 });
 
 static DIR: LazyLock<PathBuf> = LazyLock::new(|| {
-    ENV_DIR.clone().unwrap_or_else(|| {
-        dirs::config_dir()
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join("mitsuki")
-    })
+    ENV_DIR
+        .clone()
+        .unwrap_or_else(|| dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("mitsuki"))
 });
 
 static ADOPTED: AtomicBool = AtomicBool::new(false);

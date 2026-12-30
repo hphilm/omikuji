@@ -84,10 +84,7 @@ fn key_for(name: &str) -> Option<(i32, i32)> {
         "west" => Some((qt_key::Q, 0)),
         "right_thumb" => Some((qt_key::V, 0)),
         "rb" => Some((qt_key::TAB, qt_key::CONTROL_MODIFIER)),
-        "lb" => Some((
-            qt_key::TAB,
-            qt_key::CONTROL_MODIFIER | qt_key::SHIFT_MODIFIER,
-        )),
+        "lb" => Some((qt_key::TAB, qt_key::CONTROL_MODIFIER | qt_key::SHIFT_MODIFIER)),
         "rt" => Some((qt_key::TAB, 0)),
         "lt" => Some((qt_key::BACKTAB, qt_key::SHIFT_MODIFIER)),
         _ => None,
@@ -108,11 +105,7 @@ fn is_direction(name: &str) -> bool {
 }
 
 fn range_mods(select_held: bool, name: &str) -> i32 {
-    if select_held && is_direction(name) {
-        qt_key::SHIFT_MODIFIER
-    } else {
-        0
-    }
+    if select_held && is_direction(name) { qt_key::SHIFT_MODIFIER } else { 0 }
 }
 
 const REPEAT_DELAY: Duration = Duration::from_millis(300);
@@ -128,12 +121,7 @@ struct Repeat {
 impl Repeat {
     fn new(name: &'static str, from_stick: bool) -> Self {
         let now = Instant::now();
-        Self {
-            name,
-            from_stick,
-            since: now,
-            last: now,
-        }
+        Self { name, from_stick, since: now, last: now }
     }
 
     fn due(&mut self) -> bool {
@@ -197,10 +185,7 @@ fn classify(name: &str) -> &'static str {
 }
 
 fn detect_kind(gilrs: &Gilrs) -> &'static str {
-    gilrs
-        .gamepads()
-        .next()
-        .map_or("xbox", |(_, gp)| classify(gp.name()))
+    gilrs.gamepads().next().map_or("xbox", |(_, gp)| classify(gp.name()))
 }
 
 fn stick_dir(x: f32, y: f32, deadzone: f32) -> Option<&'static str> {
@@ -245,8 +230,7 @@ impl qobject::GamepadBridge {
 
             let initial_kind = detect_kind(&gilrs);
             let _ = qt_thread.queue(move |mut obj: Pin<&mut qobject::GamepadBridge>| {
-                obj.as_mut()
-                    .set_controller_kind(QString::from(initial_kind));
+                obj.as_mut().set_controller_kind(QString::from(initial_kind));
             });
 
             let stick_deadzone = 0.5_f32;
@@ -282,17 +266,12 @@ impl qobject::GamepadBridge {
                                 if name == "select" {
                                     select_held = false;
                                 }
-                                if repeat
-                                    .as_ref()
-                                    .is_some_and(|r| !r.from_stick && r.name == name)
-                                {
+                                if repeat.as_ref().is_some_and(|r| !r.from_stick && r.name == name) {
                                     repeat = None;
                                 }
-                                let _ = qt_thread.queue(
-                                    move |mut obj: Pin<&mut qobject::GamepadBridge>| {
-                                        obj.as_mut().button_released(&QString::from(name));
-                                    },
-                                );
+                                let _ = qt_thread.queue(move |mut obj: Pin<&mut qobject::GamepadBridge>| {
+                                    obj.as_mut().button_released(&QString::from(name));
+                                });
                             }
                         }
                         EventType::AxisChanged(axis, _, _)
@@ -318,19 +297,16 @@ impl qobject::GamepadBridge {
                         }
                         EventType::AxisChanged(Axis::RightStickY, y, _) => {
                             let amount = scroll_amount(y);
-                            let _ =
-                                qt_thread.queue(move |obj: Pin<&mut qobject::GamepadBridge>| {
-                                    obj.set_stick_scroll(amount);
-                                });
+                            let _ = qt_thread.queue(move |obj: Pin<&mut qobject::GamepadBridge>| {
+                                obj.set_stick_scroll(amount);
+                            });
                         }
                         EventType::Connected => {
                             let kind = classify(gilrs.gamepad(event.id).name());
-                            let _ = qt_thread.queue(
-                                move |mut obj: Pin<&mut qobject::GamepadBridge>| {
-                                    obj.as_mut().set_controller_kind(QString::from(kind));
-                                    obj.as_mut().gamepad_connected();
-                                },
-                            );
+                            let _ = qt_thread.queue(move |mut obj: Pin<&mut qobject::GamepadBridge>| {
+                                obj.as_mut().set_controller_kind(QString::from(kind));
+                                obj.as_mut().gamepad_connected();
+                            });
                         }
                         EventType::Disconnected => {
                             let _ = qt_thread.queue(|mut obj: Pin<&mut qobject::GamepadBridge>| {

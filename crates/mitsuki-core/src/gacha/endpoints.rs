@@ -14,16 +14,8 @@ use crate::string_enum::string_enum;
 
 const PARALLEL_CHECKS: usize = 8;
 const LANGUAGE: &str = "en_US";
-const BIZ_KEYS: [&str; 8] = [
-    "/biz_id",
-    "/game_appcode",
-    "/game_tag",
-    "/game_id",
-    "/repo_id",
-    "/app_id",
-    "/launcher/id",
-    "/channel",
-];
+const BIZ_KEYS: [&str; 8] =
+    ["/biz_id", "/game_appcode", "/game_tag", "/game_id", "/repo_id", "/app_id", "/launcher/id", "/channel"];
 
 #[derive(Debug, Clone)]
 pub struct Reply {
@@ -108,10 +100,7 @@ pub async fn check_all() -> Report {
             editions.map(move |edition| Target { manifest, edition })
         })
         .flat_map(|target| purposes_of(target.edition).map(move |purpose| check(target, purpose)));
-    let checks: Vec<Check> = stream::iter(checks)
-        .buffered(PARALLEL_CHECKS)
-        .collect()
-        .await;
+    let checks: Vec<Check> = stream::iter(checks).buffered(PARALLEL_CHECKS).collect().await;
     report(checks)
 }
 

@@ -8,9 +8,7 @@ use crate::downloads::io_stats::track_child;
 use crate::downloads::proc_tree::shutdown;
 use crate::downloads::proxy;
 use crate::downloads::rate::{RateMeter, seeded_update};
-use crate::downloads::{
-    ControlSignal, DownloadEntry, DownloadSource, check_control, report_progress,
-};
+use crate::downloads::{ControlSignal, DownloadEntry, DownloadSource, check_control, report_progress};
 
 pub struct NileSource;
 
@@ -96,12 +94,7 @@ async fn run(entry: &DownloadEntry, verb: Verb) -> Result<()> {
     run_with_progress(child, entry, verb, on_disk).await
 }
 
-async fn run_with_progress(
-    mut child: Child,
-    entry: &DownloadEntry,
-    verb: Verb,
-    on_disk: u64,
-) -> Result<()> {
+async fn run_with_progress(mut child: Child, entry: &DownloadEntry, verb: Verb, on_disk: u64) -> Result<()> {
     if let Some(pid) = child.id() {
         track_child(pid);
     }
@@ -131,18 +124,8 @@ async fn run_with_progress(
             *total = line_total;
         }
         let done = (downloaded + on_disk).min(*total);
-        let pct = if *total > 0 {
-            done as f64 / *total as f64 * 100.0
-        } else {
-            0.0
-        };
-        report_progress(
-            &entry.id,
-            pct,
-            done,
-            *total,
-            seeded_update(meter, downloaded),
-        );
+        let pct = if *total > 0 { done as f64 / *total as f64 * 100.0 } else { 0.0 };
+        report_progress(&entry.id, pct, done, *total, seeded_update(meter, downloaded));
     };
 
     loop {
@@ -168,10 +151,7 @@ async fn run_with_progress(
         }
     }
 
-    let status = child
-        .wait()
-        .await
-        .map_err(|e| anyhow!("nile wait failed: {}", e))?;
+    let status = child.wait().await.map_err(|e| anyhow!("nile wait failed: {}", e))?;
 
     if !status.success() {
         return Err(anyhow!("nile exited with status: {}", status));
@@ -230,10 +210,7 @@ mod tests {
     #[test]
     fn ignores_lines_without_progress() {
         assert_eq!(parse_progress("INFO [CLI]:\t Found: Metal Slug 4"), None);
-        assert_eq!(
-            parse_progress("INFO [PROGRESS]:\t = Downloaded: 0.68 MiB"),
-            None
-        );
+        assert_eq!(parse_progress("INFO [PROGRESS]:\t = Downloaded: 0.68 MiB"), None);
     }
 
     #[test]

@@ -11,9 +11,9 @@ impl super::qobject::GameModel {
             return QString::default();
         }
         match changelog::notes_since(&last_seen, current) {
-            Some(body) => QString::from(
-                &serde_json::json!({ "from": last_seen, "to": current, "body": body }).to_string(),
-            ),
+            Some(body) => {
+                QString::from(&serde_json::json!({ "from": last_seen, "to": current, "body": body }).to_string())
+            }
             None => QString::default(),
         }
     }

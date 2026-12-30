@@ -46,12 +46,7 @@ impl qobject::LibraryWatcher {
         let qt_thread = self.as_mut().qt_thread();
         let watcher = DirWatcher::watch(
             path_buf,
-            |p| {
-                p.extension()
-                    .and_then(|e| e.to_str())
-                    .map(|e| e == "toml")
-                    .unwrap_or(false)
-            },
+            |p| p.extension().and_then(|e| e.to_str()).map(|e| e == "toml").unwrap_or(false),
             move || {
                 let _ = qt_thread.queue(move |mut obj: Pin<&mut qobject::LibraryWatcher>| {
                     obj.as_mut().changed();

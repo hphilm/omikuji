@@ -22,13 +22,9 @@ mod wine;
 
 pub use assemble::ResolvedLaunch;
 pub use command::wine_command;
-pub use env::{
-    EnvPurpose, build_env, env_overrides, format_env_as_shell, proton_app_id, set_theme_colors,
-};
+pub use env::{EnvPurpose, build_env, env_overrides, format_env_as_shell, proton_app_id, set_theme_colors};
 pub use prefix::{effective_prefix, prefix_path_for, resolve_prefix, wineserver_alive};
-pub use wine::{
-    ProtonVerb, WineVariant, find_umu_run, missing_component, resolve_wine_exe, umu_system_path,
-};
+pub use wine::{ProtonVerb, WineVariant, find_umu_run, missing_component, resolve_wine_exe, umu_system_path};
 
 use assemble::assemble_launch;
 
@@ -177,11 +173,7 @@ fn run_pre_launch_script(game: &Game, config: &ResolvedLaunch) {
 }
 
 pub fn precheck_exe(game: &Game) -> Result<()> {
-    if game.launch.pre_launch_script.is_empty() {
-        validate_exe(game)
-    } else {
-        Ok(())
-    }
+    if game.launch.pre_launch_script.is_empty() { validate_exe(game) } else { Ok(()) }
 }
 
 pub fn validate_exe(game: &Game) -> Result<()> {

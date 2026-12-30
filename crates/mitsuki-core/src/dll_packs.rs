@@ -21,17 +21,8 @@ pub fn source_root(source: &ArchiveSource) -> PathBuf {
     crate::layers_dir().join(&source.name)
 }
 
-pub async fn install_version(
-    source: &ArchiveSource,
-    release: &archive_source::ReleaseInfo,
-) -> Result<PathBuf> {
-    archive_source::install_version(
-        InstallChannel::Layers,
-        source,
-        release,
-        &source_root(source),
-    )
-    .await
+pub async fn install_version(source: &ArchiveSource, release: &archive_source::ReleaseInfo) -> Result<PathBuf> {
+    archive_source::install_version(InstallChannel::Layers, source, release, &source_root(source)).await
 }
 
 pub fn list_installed(source: &ArchiveSource) -> Vec<String> {
@@ -102,10 +93,7 @@ pub enum Layer {
 fn game_layer(game: &Game, kind: DllKind) -> (bool, &str) {
     match kind {
         DllKind::Dxvk => (game.wine.dxvk, game.wine.dxvk_version.as_str()),
-        DllKind::Vkd3d => (
-            game.wine.vkd3d && game.wine.dxvk,
-            game.wine.vkd3d_version.as_str(),
-        ),
+        DllKind::Vkd3d => (game.wine.vkd3d && game.wine.dxvk, game.wine.vkd3d_version.as_str()),
         DllKind::Nvapi => (game.wine.dxvk_nvapi, game.wine.dxvk_nvapi_version.as_str()),
     }
 }
@@ -115,20 +103,12 @@ pub fn resolved_layer(game: &Game, kind: DllKind) -> Layer {
     if !enabled {
         return Layer::Off;
     }
-    if pack_dir(kind.pack_kind(), pinned).is_some() {
-        Layer::Pack(pinned.to_string())
-    } else {
-        Layer::Builtin
-    }
+    if pack_dir(kind.pack_kind(), pinned).is_some() { Layer::Pack(pinned.to_string()) } else { Layer::Builtin }
 }
 
 pub fn installed_versions_for_kind(kind: &str) -> Vec<String> {
     let mut out = Vec::new();
-    for source in components_config::get()
-        .layers
-        .iter()
-        .filter(|s| s.kind == kind)
-    {
+    for source in components_config::get().layers.iter().filter(|s| s.kind == kind) {
         for v in list_installed(source) {
             if !out.contains(&v) {
                 out.push(v);
@@ -145,21 +125,12 @@ pub fn pack_dir(kind: &str, tag: &str) -> Option<PathBuf> {
         .filter(|s| s.kind == kind)
         .find(|s| list_installed(s).iter().any(|v| v == tag))?;
     let root = source_root(&source);
-    archive_source::installed_dir(&source.name, &root, tag)
-        .or_else(|| root.join(tag).exists().then(|| root.join(tag)))
+    archive_source::installed_dir(&source.name, &root, tag).or_else(|| root.join(tag).exists().then(|| root.join(tag)))
 }
 
 pub fn pack_arch_dirs(pack_root: &Path) -> (Option<PathBuf>, Option<PathBuf>) {
-    let first_dir = |candidates: &[&str]| {
-        candidates
-            .iter()
-            .map(|d| pack_root.join(d))
-            .find(|p| p.is_dir())
-    };
-    (
-        first_dir(&["x64", "build/x64"]),
-        first_dir(&["x32", "x86", "build/x32", "build/x86"]),
-    )
+    let first_dir = |candidates: &[&str]| candidates.iter().map(|d| pack_root.join(d)).find(|p| p.is_dir());
+    (first_dir(&["x64", "build/x64"]), first_dir(&["x32", "x86", "build/x32", "build/x86"]))
 }
 
 fn is_layer_dir(path: &Path) -> bool {
@@ -256,8 +227,7 @@ pub enum PrefixLayer {
 fn auto_installs_into_new_prefixes(kind: DllKind) -> bool {
     let kind = kind.pack_kind();
     components_config::get().layers.iter().any(|source| {
-        source.kind == kind
-            && prefix_install_tag(source).is_some_and(|tag| pack_dir(kind, tag).is_some())
+        source.kind == kind && prefix_install_tag(source).is_some_and(|tag| pack_dir(kind, tag).is_some())
     })
 }
 
@@ -283,10 +253,7 @@ pub fn inject_all(game: &Game, env: &HashMap<String, String>) -> Result<()> {
         return Ok(());
     };
     let prefix = PathBuf::from(prefix_str);
-    let wine_exe = env
-        .get("WINE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("wine"));
+    let wine_exe = env.get("WINE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("wine"));
     let variant = WineVariant::from_version(&game.wine.version);
 
     let system32 = prefixes::system32_dir(&prefix);
@@ -294,10 +261,7 @@ pub fn inject_all(game: &Game, env: &HashMap<String, String>) -> Result<()> {
         ensure_prefix_bootstrapped(&prefix, &wine_exe, variant, env)?;
     }
     if !system32.exists() {
-        tracing::warn!(
-            "prefix bootstrap left no system32, skipping injection for {}",
-            prefix.display()
-        );
+        tracing::warn!("prefix bootstrap left no system32, skipping injection for {}", prefix.display());
         return Ok(());
     }
     let syswow64 = prefixes::syswow64_dir(&prefix);
@@ -307,12 +271,7 @@ pub fn inject_all(game: &Game, env: &HashMap<String, String>) -> Result<()> {
         let Layer::Pack(tag) = resolved_layer(game, kind) else {
             continue;
         };
-        install_pack(
-            kind.pack_kind(),
-            &tag,
-            &system32,
-            is_64bit.then_some(&syswow64),
-        )?;
+        install_pack(kind.pack_kind(), &tag, &system32, is_64bit.then_some(&syswow64))?;
     }
 
     if game.wine.dxvk_nvapi && is_64bit {
@@ -330,11 +289,7 @@ pub fn inject_all(game: &Game, env: &HashMap<String, String>) -> Result<()> {
                 }
             }
             if copied {
-                tracing::info!(
-                    "copied nvngx from {} -> {}",
-                    nvidia_wine_dir.display(),
-                    system32.display()
-                );
+                tracing::info!("copied nvngx from {} -> {}", nvidia_wine_dir.display(), system32.display());
                 if let Err(e) = set_ngx_registry(&wine_exe, variant, env) {
                     tracing::error!("ngx registry set failed: {}", e);
                 }
@@ -386,19 +341,11 @@ fn ensure_prefix_bootstrapped(
 ) -> Result<()> {
     tracing::info!("bootstrapping prefix via wineboot: {}", prefix.display());
     // waitforexitandrun so umu-run waits for the wineboot child before tearing the session down
-    let mut cmd = wine_command(
-        wine_exe,
-        env,
-        variant,
-        Some(ProtonVerb::WaitForExitAndRun),
-        ["wineboot", "-u"],
-    );
+    let mut cmd = wine_command(wine_exe, env, variant, Some(ProtonVerb::WaitForExitAndRun), ["wineboot", "-u"]);
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
     cmd.stderr(Stdio::null());
-    let status = cmd
-        .status()
-        .map_err(|e| anyhow::anyhow!("failed to spawn wineboot: {}", e))?;
+    let status = cmd.status().map_err(|e| anyhow::anyhow!("failed to spawn wineboot: {}", e))?;
     if !status.success() {
         anyhow::bail!("wineboot -u exited with {}", status);
     }
@@ -423,11 +370,7 @@ fn find_nvidia_wine_dir() -> Option<PathBuf> {
 }
 
 // without this registry key dlss silently falls back to whatever the engine ships,which on linux is nothing
-fn set_ngx_registry(
-    wine_exe: &Path,
-    variant: WineVariant,
-    env: &HashMap<String, String>,
-) -> Result<()> {
+fn set_ngx_registry(wine_exe: &Path, variant: WineVariant, env: &HashMap<String, String>) -> Result<()> {
     let mut cmd = wine_command(
         wine_exe,
         env,

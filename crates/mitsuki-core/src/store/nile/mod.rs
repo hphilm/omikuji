@@ -147,10 +147,7 @@ pub fn product_ids(app_id: &str) -> Option<ProductIds> {
     read_entitlements()
         .into_iter()
         .find(|e| e.product.id == app_id)
-        .map(|e| ProductIds {
-            entitlement_id: e.id,
-            sku: e.product.sku,
-        })
+        .map(|e| ProductIds { entitlement_id: e.id, sku: e.product.sku })
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -189,14 +186,8 @@ pub use crate::store::registry::InstalledInfo;
 
 pub fn find_installed_info(app_id: &str) -> Option<InstalledInfo> {
     let install_path = read_installed().remove(app_id)?.path;
-    let executable = fuel::load(&install_path)
-        .map(|f| f.exe(&install_path))
-        .unwrap_or_default();
-    Some(InstalledInfo {
-        install_path,
-        executable,
-        title: None,
-    })
+    let executable = fuel::load(&install_path).map(|f| f.exe(&install_path)).unwrap_or_default();
+    Some(InstalledInfo { install_path, executable, title: None })
 }
 
 // nile has no resume marker, it hash-checks at run time
@@ -246,10 +237,7 @@ pub fn uninstall(app_id: &str) -> Result<()> {
 fn run_uninstall(app_id: &str) -> Result<()> {
     let output = blocking_command()?.arg("uninstall").arg(app_id).output()?;
     if !output.status.success() {
-        anyhow::bail!(
-            "nile uninstall failed: {}",
-            String::from_utf8_lossy(&output.stderr).trim()
-        );
+        anyhow::bail!("nile uninstall failed: {}", String::from_utf8_lossy(&output.stderr).trim());
     }
     Ok(())
 }
@@ -259,13 +247,7 @@ pub fn post_install_summary(install_root: &Path) -> Option<String> {
         .ok()?
         .post_install
         .iter()
-        .map(|p| {
-            p.command
-                .rsplit(['\\', '/'])
-                .next()
-                .unwrap_or(&p.command)
-                .to_string()
-        })
+        .map(|p| p.command.rsplit(['\\', '/']).next().unwrap_or(&p.command).to_string())
         .collect();
     (!names.is_empty()).then(|| names.join(", "))
 }
@@ -334,12 +316,7 @@ impl NileStore {
     }
 
     pub async fn begin_login(&mut self) -> Result<String> {
-        let output = command()?
-            .arg("auth")
-            .arg("--login")
-            .arg("--non-interactive")
-            .output()
-            .await?;
+        let output = command()?.arg("auth").arg("--login").arg("--non-interactive").output().await?;
 
         if !output.status.success() {
             let err = String::from_utf8_lossy(&output.stderr);
@@ -457,17 +434,11 @@ mod tests {
 
     #[test]
     fn accepts_a_bare_code() {
-        assert_eq!(
-            NileStore::auth_code_from("  ANmBLdtqoBFbtsrK \n"),
-            "ANmBLdtqoBFbtsrK"
-        );
+        assert_eq!(NileStore::auth_code_from("  ANmBLdtqoBFbtsrK \n"), "ANmBLdtqoBFbtsrK");
     }
 
     #[test]
     fn handles_the_code_being_the_last_param() {
-        assert_eq!(
-            NileStore::auth_code_from("https://x/?a=1&openid.oa2.authorization_code=ZZZ"),
-            "ZZZ"
-        );
+        assert_eq!(NileStore::auth_code_from("https://x/?a=1&openid.oa2.authorization_code=ZZZ"), "ZZZ");
     }
 }

@@ -106,11 +106,7 @@ impl Parts {
             Some(opened) if opened.index == index => opened,
             _ => {
                 let Span { path, start, end } = &self.spans.0[index];
-                if self
-                    .wait
-                    .as_ref()
-                    .is_some_and(|wait| !wait(path, end - start))
-                {
+                if self.wait.as_ref().is_some_and(|wait| !wait(path, end - start)) {
                     return Err(io::Error::other("the next part never arrived"));
                 }
                 Opened {
@@ -191,17 +187,11 @@ pub struct SplitZip {
 
 impl SplitZip {
     pub fn new(parts: Vec<Part>) -> Self {
-        Self {
-            spans: Spans::new(parts),
-            wait: None,
-        }
+        Self { spans: Spans::new(parts), wait: None }
     }
 
     pub fn waiting(self, wait: WaitForPart) -> Self {
-        Self {
-            wait: Some(wait),
-            ..self
-        }
+        Self { wait: Some(wait), ..self }
     }
 
     fn reader(&self, capacity: usize) -> BufReader<Parts> {
@@ -251,10 +241,7 @@ impl SplitZip {
         reader.seek(SeekFrom::Start(tail_start))?;
         let mut tail = Vec::new();
         reader.read_to_end(&mut tail)?;
-        let Some(at) = tail
-            .windows(END_RECORD)
-            .rposition(|record| record.starts_with(END_MAGIC))
-        else {
+        let Some(at) = tail.windows(END_RECORD).rposition(|record| record.starts_with(END_MAGIC)) else {
             return Ok(None);
         };
         let end = &tail[at..];
@@ -272,15 +259,11 @@ impl SplitZip {
         };
         reader.seek(SeekFrom::Start(u64_at(locator, 8)))?;
         let end: [u8; END_RECORD64] = read_array(reader)?;
-        Ok(end
-            .starts_with(END64_MAGIC)
-            .then(|| (u64_at(&end, 48), u64_at(&end, 32))))
+        Ok(end.starts_with(END64_MAGIC).then(|| (u64_at(&end, 48), u64_at(&end, 32))))
     }
 
     pub fn streamable(&self) -> Result<bool> {
-        let config = Config {
-            archive_offset: ArchiveOffset::Known(0),
-        };
+        let config = Config { archive_offset: ArchiveOffset::Known(0) };
         let Ok(mut archive) = ZipArchive::with_config(config, self.reader(HEADER_BUFFER)) else {
             return Ok(false);
         };
@@ -288,10 +271,7 @@ impl SplitZip {
         for index in 0..archive.len() {
             let entry = archive.by_index_raw(index)?;
             let plain = !entry.encrypted()
-                && matches!(
-                    entry.compression(),
-                    CompressionMethod::Stored | CompressionMethod::Deflated
-                );
+                && matches!(entry.compression(), CompressionMethod::Stored | CompressionMethod::Deflated);
             if !plain || entry.header_start() != next {
                 return Ok(false);
             }

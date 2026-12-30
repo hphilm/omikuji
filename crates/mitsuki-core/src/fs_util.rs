@@ -52,8 +52,7 @@ pub fn disk_total_space(path: &Path) -> u64 {
 }
 
 pub fn is_tmpfs(path: &Path) -> bool {
-    nearest_existing(path)
-        .is_some_and(|p| statfs(p).is_ok_and(|fs| fs.filesystem_type() == TMPFS_MAGIC))
+    nearest_existing(path).is_some_and(|p| statfs(p).is_ok_and(|fs| fs.filesystem_type() == TMPFS_MAGIC))
 }
 
 pub fn find_executable_in_paths(names: &[&str], extra_paths: &[&str]) -> Option<PathBuf> {
@@ -82,10 +81,7 @@ pub fn set_executable(path: &Path) -> std::io::Result<()> {
     fs_err::set_permissions(path, std::fs::Permissions::from_mode(0o755))
 }
 
-pub(crate) fn replace_via_tmp(
-    path: &Path,
-    write: impl FnOnce(&Path) -> std::io::Result<()>,
-) -> std::io::Result<()> {
+pub(crate) fn replace_via_tmp(path: &Path, write: impl FnOnce(&Path) -> std::io::Result<()>) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         fs_err::create_dir_all(parent)?;
     }
@@ -138,22 +134,14 @@ pub fn subdirs(dir: &Path) -> impl Iterator<Item = PathBuf> + use<> {
 
 pub fn find_dirs_two_levels(root: &Path, matches: impl Fn(&Path) -> bool) -> Vec<PathBuf> {
     subdirs(root)
-        .flat_map(|dir| {
-            if matches(&dir) {
-                vec![dir]
-            } else {
-                subdirs(&dir).filter(|p| matches(p)).collect()
-            }
-        })
+        .flat_map(|dir| if matches(&dir) { vec![dir] } else { subdirs(&dir).filter(|p| matches(p)).collect() })
         .collect()
 }
 
 pub fn resolve_windows_path(root: &Path, rel: &str) -> PathBuf {
     rel.split(['/', '\\'])
         .filter(|part| !part.is_empty() && *part != ".")
-        .fold(root.to_path_buf(), |dir, part| {
-            find_entry_ignoring_case(&dir, part).unwrap_or_else(|| dir.join(part))
-        })
+        .fold(root.to_path_buf(), |dir, part| find_entry_ignoring_case(&dir, part).unwrap_or_else(|| dir.join(part)))
 }
 
 fn find_entry_ignoring_case(dir: &Path, name: &str) -> Option<PathBuf> {
@@ -240,11 +228,7 @@ pub fn create_parent(path: &Path) -> std::io::Result<()> {
 }
 
 pub fn remove_all(path: &Path) -> std::io::Result<()> {
-    let removed = if path.is_dir() {
-        fs_err::remove_dir_all(path)
-    } else {
-        fs_err::remove_file(path)
-    };
+    let removed = if path.is_dir() { fs_err::remove_dir_all(path) } else { fs_err::remove_file(path) };
     match removed {
         Err(e) if e.kind() != ErrorKind::NotFound => Err(e),
         _ => Ok(()),

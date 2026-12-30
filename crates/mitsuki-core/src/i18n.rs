@@ -102,7 +102,10 @@ impl Phrase {
 #[serde(untagged)]
 pub enum Text {
     Plain(String),
-    Phrase { phrase: Phrase, args: Vec<String> },
+    Phrase {
+        phrase: Phrase,
+        args: Vec<String>,
+    },
 }
 
 impl Text {
@@ -128,10 +131,7 @@ impl From<String> for Text {
 
 impl From<Phrase> for Text {
     fn from(phrase: Phrase) -> Self {
-        Self::Phrase {
-            phrase,
-            args: Vec::new(),
-        }
+        Self::Phrase { phrase, args: Vec::new() }
     }
 }
 
@@ -144,8 +144,7 @@ pub fn set_languages(preferred: Vec<String>) {
 }
 
 fn same_language(a: &str, b: &str) -> bool {
-    a.replace('_', "-")
-        .eq_ignore_ascii_case(&b.replace('_', "-"))
+    a.replace('_', "-").eq_ignore_ascii_case(&b.replace('_', "-"))
 }
 
 fn broader_languages(language: &str) -> impl Iterator<Item = &str> {
@@ -197,10 +196,7 @@ impl TryFrom<LocalizedForm> for Localized {
 
     fn try_from(form: LocalizedForm) -> Result<Self, Self::Error> {
         match form {
-            LocalizedForm::Source(source) => Ok(Self {
-                source,
-                translations: IndexMap::new(),
-            }),
+            LocalizedForm::Source(source) => Ok(Self { source, translations: IndexMap::new() }),
             LocalizedForm::Translated(mut translations) => Ok(Self {
                 source: translations
                     .shift_remove(SOURCE_LANGUAGE)

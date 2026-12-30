@@ -28,17 +28,8 @@ pub fn source_root(source: &ArchiveSource) -> PathBuf {
     runners_dir().join(&source.name)
 }
 
-pub async fn install_version(
-    source: &ArchiveSource,
-    release: &archive_source::ReleaseInfo,
-) -> Result<PathBuf> {
-    archive_source::install_version(
-        InstallChannel::Runners,
-        source,
-        release,
-        &source_root(source),
-    )
-    .await
+pub async fn install_version(source: &ArchiveSource, release: &archive_source::ReleaseInfo) -> Result<PathBuf> {
+    archive_source::install_version(InstallChannel::Runners, source, release, &source_root(source)).await
 }
 
 pub fn list_installed(source: &ArchiveSource) -> Vec<String> {
@@ -68,11 +59,7 @@ async fn latest_release(source: &ArchiveSource) -> Result<archive_source::Releas
     .await?;
     release.ok_or_else(|| {
         if filtered {
-            anyhow!(
-                "no {} release has a build matching {}",
-                source.name,
-                source.asset_priority.join(" ")
-            )
+            anyhow!("no {} release has a build matching {}", source.name, source.asset_priority.join(" "))
         } else {
             anyhow!("{} has no installable release", source.name)
         }
@@ -95,16 +82,10 @@ pub fn is_latest_updating(version: &str) -> bool {
     let Some(name) = version.strip_suffix(LATEST_SUFFIX) else {
         return false;
     };
-    UPDATING_LATEST
-        .lock()
-        .map(|set| set.contains(name))
-        .unwrap_or(false)
+    UPDATING_LATEST.lock().map(|set| set.contains(name)).unwrap_or(false)
 }
 
-pub async fn install_latest_release(
-    source: &ArchiveSource,
-    release: &archive_source::ReleaseInfo,
-) -> Result<PathBuf> {
+pub async fn install_latest_release(source: &ArchiveSource, release: &archive_source::ReleaseInfo) -> Result<PathBuf> {
     if let Ok(mut set) = UPDATING_LATEST.lock() {
         set.insert(source.name.clone());
     }
@@ -183,11 +164,7 @@ pub fn ensure_latest_blocking(version: &str) -> Result<()> {
         .map(|_| ())
 }
 
-pub async fn refresh_latest(
-    sources: Vec<ArchiveSource>,
-    on_queued: impl FnOnce(&[&str]),
-    on_done: impl Fn(&str),
-) {
+pub async fn refresh_latest(sources: Vec<ArchiveSource>, on_queued: impl FnOnce(&[&str]), on_done: impl Fn(&str)) {
     let mut pending = Vec::new();
     for source in sources {
         match latest_update(&source).await {
@@ -252,24 +229,16 @@ pub struct PinnedRunner {
 
 impl PinnedRunner {
     pub fn dest_root(&self) -> PathBuf {
-        if self.registered {
-            source_root(&self.source)
-        } else {
-            runners_dir()
-        }
+        if self.registered { source_root(&self.source) } else { runners_dir() }
     }
 
     pub async fn release(&self) -> Result<archive_source::ReleaseInfo> {
-        let mut releases = archive_source::fetch_versions(&self.source)
-            .await?
-            .into_iter();
+        let mut releases = archive_source::fetch_versions(&self.source).await?.into_iter();
         match &self.tag {
             Some(tag) => releases
                 .find(|r| r.tag == *tag)
                 .ok_or_else(|| anyhow!("no release tagged {tag}")),
-            None => releases
-                .next()
-                .ok_or_else(|| anyhow!("{} has no releases", self.source.name)),
+            None => releases.next().ok_or_else(|| anyhow!("{} has no releases", self.source.name)),
         }
     }
 }
@@ -296,11 +265,7 @@ pub fn resolve_advised(link: &str) -> Option<AdvisedRunner> {
         require_asset_match: false,
         prefix_install_version: String::new(),
     });
-    Some(AdvisedRunner::Pinned(PinnedRunner {
-        source,
-        tag,
-        registered,
-    }))
+    Some(AdvisedRunner::Pinned(PinnedRunner { source, tag, registered }))
 }
 
 pub fn delete_version(source: &ArchiveSource, tag: &str) -> Result<()> {
@@ -317,18 +282,11 @@ pub fn steam_proton_dirs_by_name(names: &[String]) -> BTreeMap<String, String> {
     let ours = runners_dir();
     let mut out = BTreeMap::new();
     for (dir_name, path) in steam_local::iter_steam_protons() {
-        if path
-            .canonicalize()
-            .unwrap_or_else(|_| path.clone())
-            .starts_with(&ours)
-        {
+        if path.canonicalize().unwrap_or_else(|_| path.clone()).starts_with(&ours) {
             continue;
         }
         let display = steam_local::proton_display_name(&path);
-        if let Some(name) = names
-            .iter()
-            .find(|n| **n == dir_name || Some(n.as_str()) == display.as_deref())
-        {
+        if let Some(name) = names.iter().find(|n| **n == dir_name || Some(n.as_str()) == display.as_deref()) {
             out.insert(name.clone(), dir_name);
         }
     }
@@ -412,10 +370,7 @@ pub fn set_steam_links(src: &Path, roots: &[PathBuf]) -> Result<()> {
         anyhow::bail!("{name} ships no compatibilitytool.vdf, Steam would not list it");
     }
 
-    let wanted: Vec<PathBuf> = roots
-        .iter()
-        .map(|r| r.join("compatibilitytools.d").join(name))
-        .collect();
+    let wanted: Vec<PathBuf> = roots.iter().map(|r| r.join("compatibilitytools.d").join(name)).collect();
     for stale in steam_links(src).iter().filter(|p| !wanted.contains(p)) {
         clear_compat_entry(stale)?;
     }
@@ -427,11 +382,7 @@ pub fn set_steam_links(src: &Path, roots: &[PathBuf]) -> Result<()> {
         fs_err::os::unix::fs::symlink(src, dest)?;
     }
 
-    if wanted.is_empty() {
-        Ok(())
-    } else {
-        stamp_steam_identity(src)
-    }
+    if wanted.is_empty() { Ok(()) } else { stamp_steam_identity(src) }
 }
 
 pub fn unlink_from_steam(src: &Path) -> Result<()> {
@@ -484,11 +435,7 @@ fn iter_local_runner_dirs() -> Vec<PathBuf> {
 }
 
 fn runner_kind(path: &Path) -> &'static str {
-    if is_proton_dir(path) {
-        "proton"
-    } else {
-        "wine"
-    }
+    if is_proton_dir(path) { "proton" } else { "wine" }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -525,9 +472,7 @@ pub fn steam_action(path: &Path) -> SteamAction {
 }
 
 pub fn found_runners() -> Vec<FoundInstall> {
-    let local = iter_local_runner_dirs()
-        .into_iter()
-        .map(|path| (path, "Mitsuki"));
+    let local = iter_local_runner_dirs().into_iter().map(|path| (path, "Mitsuki"));
     let steam = steam_local::iter_steam_protons()
         .into_iter()
         .map(|(_name, path)| (path, "Steam"));
@@ -542,11 +487,7 @@ pub fn list_installed_runners() -> Vec<(String, String, String)> {
 
     for path in iter_local_runner_dirs() {
         if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-            runners.push((
-                name.to_string(),
-                String::new(),
-                runner_kind(&path).to_string(),
-            ));
+            runners.push((name.to_string(), String::new(), runner_kind(&path).to_string()));
         }
     }
 
@@ -570,8 +511,7 @@ pub fn list_installed_runners() -> Vec<(String, String, String)> {
     runners
 }
 
-static WINE_VERSIONS: LazyLock<Mutex<HashMap<PathBuf, Option<String>>>> =
-    LazyLock::new(Default::default);
+static WINE_VERSIONS: LazyLock<Mutex<HashMap<PathBuf, Option<String>>>> = LazyLock::new(Default::default);
 
 pub fn wine_version(exe: &Path) -> Option<String> {
     if let Ok(cache) = WINE_VERSIONS.lock()
@@ -645,13 +585,8 @@ pub fn system_wine_paths() -> HashMap<String, PathBuf> {
         }
     }
 
-    let primary = which::which("wine")
-        .ok()
-        .and_then(|p| fs_err::canonicalize(p).ok());
-    for dir in std::env::var_os("PATH")
-        .iter()
-        .flat_map(std::env::split_paths)
-    {
+    let primary = which::which("wine").ok().and_then(|p| fs_err::canonicalize(p).ok());
+    for dir in std::env::var_os("PATH").iter().flat_map(std::env::split_paths) {
         let bin = dir.join("wine");
         if !bin.is_file() {
             continue;
@@ -662,10 +597,7 @@ pub fn system_wine_paths() -> HashMap<String, PathBuf> {
         if primary.as_ref() == Some(&real) {
             continue;
         }
-        if paths
-            .values()
-            .any(|p| fs_err::canonicalize(p).ok().as_ref() == Some(&real))
-        {
+        if paths.values().any(|p| fs_err::canonicalize(p).ok().as_ref() == Some(&real)) {
             continue;
         }
         if let Some(name) = wine_root_name(&dir) {
@@ -703,10 +635,7 @@ pub fn list_gpus() -> Vec<(String, String)> {
     if let Ok(output) = Command::new("lspci").output() {
         let stdout = String::from_utf8_lossy(&output.stdout);
         for line in stdout.lines() {
-            if line.contains("VGA")
-                || line.contains("3D controller")
-                || line.contains("Display controller")
-            {
+            if line.contains("VGA") || line.contains("3D controller") || line.contains("Display controller") {
                 let parts: Vec<&str> = line.splitn(2, ':').collect();
                 if parts.len() >= 2 {
                     let desc = parts[1].trim();

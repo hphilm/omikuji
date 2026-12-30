@@ -73,8 +73,7 @@ impl qobject::RenameMigrationBridge {
     }
 
     fn resuming(&self) -> bool {
-        rename_migration::pending() == Some(Pending::Unfinished)
-            && rename_migration::blockers().is_empty()
+        rename_migration::pending() == Some(Pending::Unfinished) && rename_migration::blockers().is_empty()
     }
 
     fn folders_moved(&self) -> bool {

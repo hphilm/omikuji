@@ -27,10 +27,7 @@ impl super::qobject::GameModel {
         if !self.is_epic_game(&id) {
             return false;
         }
-        let Some(game) = self
-            .as_mut()
-            .update_game(&id, |g| g.source.eos_overlay = enable)
-        else {
+        let Some(game) = self.as_mut().update_game(&id, |g| g.source.eos_overlay = enable) else {
             return false;
         };
         let game_name = game.metadata.name.clone();
@@ -42,25 +39,13 @@ impl super::qobject::GameModel {
 
             let title = Text::from("EOS Overlay".to_string());
             let (starting, done, failed) = if enable {
-                (
-                    Phrase::OverlayEnabling,
-                    Phrase::OverlayEnabled,
-                    Phrase::OverlayEnableFailed,
-                )
+                (Phrase::OverlayEnabling, Phrase::OverlayEnabled, Phrase::OverlayEnableFailed)
             } else {
-                (
-                    Phrase::OverlayDisabling,
-                    Phrase::OverlayDisabled,
-                    Phrase::OverlayDisableFailed,
-                )
+                (Phrase::OverlayDisabling, Phrase::OverlayDisabled, Phrase::OverlayDisableFailed)
             };
             notifications::info(title.clone(), starting.with([&game_name]));
 
-            let result = if enable {
-                eos_overlay::enable(&prefix)
-            } else {
-                eos_overlay::disable(&prefix)
-            };
+            let result = if enable { eos_overlay::enable(&prefix) } else { eos_overlay::disable(&prefix) };
 
             match result {
                 Ok(_) => {

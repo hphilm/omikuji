@@ -8,8 +8,7 @@ use fs_err as fs;
 use super::GAME_ID_VAR;
 use crate::library::Library;
 
-static MARKED_IDS: LazyLock<Mutex<(Option<Instant>, HashSet<String>)>> =
-    LazyLock::new(Default::default);
+static MARKED_IDS: LazyLock<Mutex<(Option<Instant>, HashSet<String>)>> = LazyLock::new(Default::default);
 const MARKED_IDS_TTL: Duration = Duration::from_millis(400);
 
 #[cfg(target_os = "linux")]
@@ -40,9 +39,7 @@ pub(crate) fn open_files_under(root: &Path) -> HashSet<PathBuf> {
 
 #[cfg(target_os = "linux")]
 pub(super) fn session_pids(sid: u32) -> Vec<u32> {
-    proc_pids()
-        .filter(|pid| session_of(*pid) == Some(sid))
-        .collect()
+    proc_pids().filter(|pid| session_of(*pid) == Some(sid)).collect()
 }
 
 #[cfg(target_os = "linux")]
@@ -57,9 +54,7 @@ pub(crate) fn env_var(pid: u32, key: &str) -> Option<String> {
 
 #[cfg(target_os = "linux")]
 fn marked_processes() -> Vec<(u32, String)> {
-    proc_pids()
-        .filter_map(|pid| Some((pid, env_var(pid, GAME_ID_VAR)?)))
-        .collect()
+    proc_pids().filter_map(|pid| Some((pid, env_var(pid, GAME_ID_VAR)?))).collect()
 }
 
 #[cfg(target_os = "linux")]
@@ -98,9 +93,7 @@ pub(super) fn is_wineserver(pid: u32) -> bool {
 }
 
 pub(super) fn exe_of(pid: u32) -> Option<PathBuf> {
-    fs::read_link(format!("/proc/{pid}/exe"))
-        .ok()
-        .filter(|exe| exe.exists())
+    fs::read_link(format!("/proc/{pid}/exe")).ok().filter(|exe| exe.exists())
 }
 
 pub(super) fn marker_pids(game_id: &str) -> Vec<u32> {
@@ -177,12 +170,7 @@ pub(super) fn running_marked_ids() -> HashSet<String> {
             Library::load_game_by_id(game_id)
                 .ok()
                 .flatten()
-                .and_then(|g| {
-                    g.metadata
-                        .exe
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                })
+                .and_then(|g| g.metadata.exe.file_name().map(|n| n.to_string_lossy().into_owned()))
                 .is_some_and(|exe| pids.iter().any(|pid| runs_exe(*pid, &exe)))
         })
         .map(|(game_id, _)| game_id)

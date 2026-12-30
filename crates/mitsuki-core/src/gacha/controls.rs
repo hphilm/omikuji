@@ -41,21 +41,11 @@ pub struct LaunchControl {
 
 impl LaunchControl {
     fn new(id: String, label: String, kind: ControlKind, choices: Vec<ControlChoice>) -> Self {
-        Self {
-            id,
-            label,
-            kind,
-            choices,
-            selected: None,
-        }
+        Self { id, label, kind, choices, selected: None }
     }
 
     fn derive_selected(mut self, launch: &LaunchConfig) -> Self {
-        self.selected = self
-            .choices
-            .iter()
-            .find(|c| c.effect.is_applied(launch))
-            .map(|c| c.id.clone());
+        self.selected = self.choices.iter().find(|c| c.effect.is_applied(launch)).map(|c| c.id.clone());
         self
     }
 
@@ -111,9 +101,7 @@ fn pack_controls(game: &Game, target: Target) -> Vec<LaunchControl> {
         .filter(|p| p.installed)
         .map(|p| p.pack.id)
         .collect();
-    sets.into_iter()
-        .map(|set| pack_control(set, &installed))
-        .collect()
+    sets.into_iter().map(|set| pack_control(set, &installed)).collect()
 }
 
 fn pack_control(set: PackSet, installed: &[String]) -> LaunchControl {
@@ -128,12 +116,7 @@ fn pack_control(set: PackSet, installed: &[String]) -> LaunchControl {
             effect: pack.effect.into(),
         })
         .collect();
-    LaunchControl::new(
-        pack_control_id(set.kind).into(),
-        "Active pack".into(),
-        ControlKind::Choice,
-        choices,
-    )
+    LaunchControl::new(pack_control_id(set.kind).into(), "Active pack".into(), ControlKind::Choice, choices)
 }
 
 pub fn active_pack_control(game: &Game, pack: &str) -> Option<LaunchControl> {
@@ -166,10 +149,5 @@ fn option_toggle(option: &ManifestOption) -> LaunchControl {
         available: true,
         effect: option.effect.clone(),
     };
-    LaunchControl::new(
-        option.id.clone(),
-        option.label.to_string(),
-        ControlKind::Toggle,
-        vec![choice],
-    )
+    LaunchControl::new(option.id.clone(), option.label.to_string(), ControlKind::Toggle, vec![choice])
 }

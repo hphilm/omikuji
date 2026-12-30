@@ -60,16 +60,11 @@ impl EpicPlaytime {
     }
 
     fn url(&self) -> String {
-        format!(
-            "{LIBRARY_SERVICE}/library/api/public/playtime/account/{}",
-            self.login.account_id
-        )
+        format!("{LIBRARY_SERVICE}/library/api/public/playtime/account/{}", self.login.account_id)
     }
 
     fn authorized(&self, request: RequestBuilder) -> RequestBuilder {
-        request
-            .bearer_auth(&self.login.access_token)
-            .timeout(TIMEOUT)
+        request.bearer_auth(&self.login.access_token).timeout(TIMEOUT)
     }
 }
 
@@ -81,10 +76,7 @@ impl PlaytimeCloud for EpicPlaytime {
     fn totals(&self, _app_ids: &[&str]) -> Result<HashMap<String, u64>> {
         let request = http::blocking_client().get(format!("{}/all", self.url()));
         let totals: Vec<ArtifactTotal> = self.authorized(request).send()?.check()?.json()?;
-        Ok(totals
-            .into_iter()
-            .map(|total| (total.artifact_id, total.total_time))
-            .collect())
+        Ok(totals.into_iter().map(|total| (total.artifact_id, total.total_time)).collect())
     }
 
     fn post(&self, session: &PlaySession) -> Result<u64> {

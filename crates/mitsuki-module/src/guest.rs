@@ -94,10 +94,7 @@ pub mod folder {
     /// Paths are relative to the game folder and a path that leads outside of it fails.
     /// Reading more than 64 MiB at once fails.
     pub fn read(path: &str) -> Result<Option<Vec<u8>>> {
-        ask_read(FileRead {
-            path: path.to_string(),
-            range: None,
-        })
+        ask_read(FileRead { path: path.to_string(), range: None })
     }
 
     /// Reads `len` bytes from `start` like [`read`] does.
@@ -157,9 +154,9 @@ pub fn fetch(request: &Request) -> Result<Response> {
 pub unsafe fn answer<M: GameModule>(ptr: *mut u8, len: usize) -> u64 {
     panic::set_hook(Box::new(|info| log(&info.to_string())));
     let call = unsafe { take(ptr, len) };
-    give(respond::<M>(&call).unwrap_or_else(|e| {
-        frame::encode(&Err::<(), _>(format!("{e:#}")), &[]).unwrap_or_default()
-    }))
+    give(
+        respond::<M>(&call).unwrap_or_else(|e| frame::encode(&Err::<(), _>(format!("{e:#}")), &[]).unwrap_or_default()),
+    )
 }
 
 fn respond<M: GameModule>(call: &[u8]) -> Result<Vec<u8>> {

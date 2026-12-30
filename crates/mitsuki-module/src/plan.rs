@@ -154,10 +154,7 @@ pub enum Unpack {
 impl Source {
     /// A remote source.
     pub fn https(url: impl Into<String>) -> Self {
-        Self {
-            url: url.into(),
-            ..Self::default()
-        }
+        Self { url: url.into(), ..Self::default() }
     }
 
     /// A folder inside the game folder.
@@ -195,22 +192,14 @@ impl Hash {
     pub fn hex(&self) -> &str {
         match self {
             Self::None => "",
-            Self::Md5(hex)
-            | Self::Sha1(hex)
-            | Self::Sha256(hex)
-            | Self::Crc32(hex)
-            | Self::Crc64(hex) => hex,
+            Self::Md5(hex) | Self::Sha1(hex) | Self::Sha256(hex) | Self::Crc32(hex) | Self::Crc64(hex) => hex,
         }
     }
 
     /// An md5 hash from hex in any case.
     /// An empty string gives [`Hash::None`].
     pub fn md5(hex: &str) -> Self {
-        if hex.is_empty() {
-            Self::None
-        } else {
-            Self::Md5(hex.to_ascii_lowercase())
-        }
+        if hex.is_empty() { Self::None } else { Self::Md5(hex.to_ascii_lowercase()) }
     }
 }
 

@@ -27,8 +27,7 @@ use tokio::process::Command as AsyncCommand;
 const STORE: &str = "epic";
 const DLC_SIZE_FETCHES: usize = 4;
 const INSTALLED_LOCK: &str = "installed.json.lock";
-const MARKETPLACE_CATEGORIES: [&str; 5] =
-    ["assets", "plugins", "asset-format", "projects", "engines"];
+const MARKETPLACE_CATEGORIES: [&str; 5] = ["assets", "plugins", "asset-format", "projects", "engines"];
 
 pub fn find_legendary() -> Option<PathBuf> {
     components::path_for(SettingsKey::Legendary)
@@ -47,11 +46,7 @@ pub fn legendary_system_path() -> Option<PathBuf> {
 }
 
 pub fn require_legendary() -> Result<PathBuf> {
-    find_legendary().ok_or_else(|| {
-        anyhow::Error::new(ComponentMissing {
-            name: "Legendary".to_string(),
-        })
-    })
+    find_legendary().ok_or_else(|| anyhow::Error::new(ComponentMissing { name: "Legendary".to_string() }))
 }
 
 fn legendary_command() -> Result<Command> {
@@ -86,9 +81,7 @@ async fn legendary_output_async(cmd: &mut AsyncCommand) -> Result<Output> {
 }
 
 pub fn legendary_dir() -> PathBuf {
-    dirs::config_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("legendary")
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("legendary")
 }
 
 fn user_json() -> PathBuf {
@@ -100,15 +93,11 @@ fn installed_json() -> PathBuf {
 }
 
 fn metadata_json(app_name: &str) -> PathBuf {
-    legendary_dir()
-        .join("metadata")
-        .join(format!("{app_name}.json"))
+    legendary_dir().join("metadata").join(format!("{app_name}.json"))
 }
 
 fn tmp_file(app_name: &str, extension: &str) -> PathBuf {
-    legendary_dir()
-        .join("tmp")
-        .join(format!("{app_name}.{extension}"))
+    legendary_dir().join("tmp").join(format!("{app_name}.{extension}"))
 }
 
 fn resume_file(app_name: &str) -> PathBuf {
@@ -176,9 +165,7 @@ impl EpicStore {
         let output = legendary_output_async(legendary_async()?.args(["list", "--json"])).await?;
 
         let raw: serde_json::Value = serde_json::from_slice(&output.stdout)?;
-        let arr = raw
-            .as_array()
-            .ok_or_else(|| anyhow!("expected array from legendary list"))?;
+        let arr = raw.as_array().ok_or_else(|| anyhow!("expected array from legendary list"))?;
 
         let installed = list_installed_map();
 
@@ -188,11 +175,7 @@ impl EpicStore {
                 continue;
             }
 
-            let app_name = entry
-                .get("app_name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
+            let app_name = entry.get("app_name").and_then(|v| v.as_str()).unwrap_or("").to_string();
             if app_name.is_empty() {
                 continue;
             }
@@ -205,8 +188,7 @@ impl EpicStore {
 
             let images = key_images(entry);
             let banner = resolve_epic_image(&app_name, "banner", key_image(images, WIDE_IMAGES));
-            let coverart =
-                resolve_epic_image(&app_name, "coverart", key_image(images, TALL_IMAGES));
+            let coverart = resolve_epic_image(&app_name, "coverart", key_image(images, TALL_IMAGES));
             let icon = resolve_epic_image(&app_name, "icon", key_image(images, LOGO_IMAGES));
 
             let legendary_path = installed.get(&app_name).cloned();
@@ -219,11 +201,7 @@ impl EpicStore {
                 coverart,
                 icon,
                 is_installed: really_installed,
-                install_path: if really_installed {
-                    legendary_path
-                } else {
-                    None
-                },
+                install_path: if really_installed { legendary_path } else { None },
             });
         }
 
@@ -251,8 +229,7 @@ pub fn logged_in() -> bool {
 }
 
 fn read_display_name() -> Option<String> {
-    let v: serde_json::Value =
-        serde_json::from_str(&fs_err::read_to_string(user_json()).ok()?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&fs_err::read_to_string(user_json()).ok()?).ok()?;
     v.get("displayName")?.as_str().map(String::from)
 }
 
@@ -283,14 +260,9 @@ struct ManifestFile {
 }
 
 async fn manifest_files(app_name: &str) -> Result<HashSet<String>> {
-    let output = legendary_output_async(legendary_async()?.args([
-        "list-files",
-        app_name,
-        "--platform",
-        "Windows",
-        "--json",
-    ]))
-    .await?;
+    let output =
+        legendary_output_async(legendary_async()?.args(["list-files", app_name, "--platform", "Windows", "--json"]))
+            .await?;
     let files: Vec<ManifestFile> = serde_json::from_slice(&output.stdout)?;
     Ok(files.into_iter().map(|f| f.filename).collect())
 }
@@ -300,9 +272,7 @@ fn installed_record(app_name: &str) -> Option<InstalledRecord> {
 }
 
 fn read_metadata(app_name: &str) -> Result<serde_json::Value> {
-    Ok(serde_json::from_str(&fs_err::read_to_string(
-        metadata_json(app_name),
-    )?)?)
+    Ok(serde_json::from_str(&fs_err::read_to_string(metadata_json(app_name))?)?)
 }
 
 pub fn launch_options(app_name: &str) -> Vec<LaunchOption> {
@@ -317,10 +287,7 @@ pub fn launch_options(app_name: &str) -> Vec<LaunchOption> {
         .map_while(|i| {
             let name = attr(format!("extraLaunchOption_{i:03}_Name"))?;
             let args = attr(format!("extraLaunchOption_{i:03}_Args")).unwrap_or_default();
-            Some(LaunchOption::with_args(
-                name.to_string(),
-                shell_args::split_windows(args),
-            ))
+            Some(LaunchOption::with_args(name.to_string(), shell_args::split_windows(args)))
         })
         .collect()
 }
@@ -336,11 +303,7 @@ fn dlc_id(item: &serde_json::Value) -> Option<&str> {
 }
 
 const WIDE_IMAGES: &[&str] = &["DieselGameBox", "OfferImageWide"];
-const TALL_IMAGES: &[&str] = &[
-    "DieselGameBoxTall",
-    "OfferImageTall",
-    "DieselStoreFrontTall",
-];
+const TALL_IMAGES: &[&str] = &["DieselGameBoxTall", "OfferImageTall", "DieselStoreFrontTall"];
 const LOGO_IMAGES: &[&str] = &["DieselGameBoxLogo"];
 
 fn key_images(meta: &serde_json::Value) -> &[serde_json::Value] {
@@ -382,47 +345,24 @@ fn extract_dlcs(v: &serde_json::Value, art: &HashMap<String, String>) -> Vec<Dlc
         return Vec::new();
     };
     list.iter()
-        .filter(|d| {
-            d.get("installable")
-                .and_then(|i| i.as_array())
-                .is_some_and(|a| !a.is_empty())
-        })
+        .filter(|d| d.get("installable").and_then(|i| i.as_array()).is_some_and(|a| !a.is_empty()))
         .filter_map(|d| {
             let id = d.get("app_name")?.as_str()?.to_string();
-            let title = d
-                .get("title")
-                .and_then(|t| t.as_str())
-                .unwrap_or_default()
-                .to_string();
+            let title = d.get("title").and_then(|t| t.as_str()).unwrap_or_default().to_string();
             let image = art.get(&id).cloned().unwrap_or_default();
-            Some(Dlc {
-                id,
-                title,
-                image,
-                ..Dlc::default()
-            })
+            Some(Dlc { id, title, image, ..Dlc::default() })
         })
         .collect()
 }
 
 async fn legendary_info(app_name: &str) -> Result<serde_json::Value> {
-    let output = legendary_output_async(legendary_async()?.args([
-        "info",
-        app_name,
-        "--json",
-        "--platform",
-        "Windows",
-    ]))
-    .await?;
+    let output =
+        legendary_output_async(legendary_async()?.args(["info", app_name, "--json", "--platform", "Windows"])).await?;
     Ok(serde_json::from_slice(&output.stdout)?)
 }
 
 fn manifest_sizes(v: &serde_json::Value) -> (u64, u64) {
-    let size = |key: &str| {
-        v.pointer(&format!("/manifest/{key}"))
-            .and_then(|x| x.as_u64())
-            .unwrap_or(0)
-    };
+    let size = |key: &str| v.pointer(&format!("/manifest/{key}")).and_then(|x| x.as_u64()).unwrap_or(0);
     (size("disk_size"), size("download_size"))
 }
 
@@ -477,10 +417,7 @@ async fn planned_sizes(app_name: &str) -> Option<(u64, u64)> {
     child.stdin.take()?.write_all(b"n\n").await.ok()?;
     let output = child.wait_with_output().await.ok()?;
     let log = String::from_utf8_lossy(&output.stderr);
-    Some((
-        logged_mib(&log, "Install size:")?,
-        logged_mib(&log, "Download size:")?,
-    ))
+    Some((logged_mib(&log, "Install size:")?, logged_mib(&log, "Download size:")?))
 }
 
 async fn with_sizes(mut dlc: Dlc) -> Dlc {
@@ -493,12 +430,7 @@ async fn with_sizes(mut dlc: Dlc) -> Dlc {
 
 pub async fn fetch_install_size(app_name: &str) -> Result<InstallSize> {
     let v = legendary_info(app_name).await?;
-    let dlcs = extract_dlcs(
-        &v,
-        &read_metadata(app_name)
-            .map(|m| dlc_art(&m))
-            .unwrap_or_default(),
-    );
+    let dlcs = extract_dlcs(&v, &read_metadata(app_name).map(|m| dlc_art(&m)).unwrap_or_default());
     let (planned, dlcs) = tokio::join!(
         planned_sizes(app_name),
         stream::iter(dlcs)
@@ -531,10 +463,7 @@ pub fn inspect_existing_install(app_name: &str, install_path: &Path) -> (u64, bo
     if !install_path.exists() {
         return (0, false);
     }
-    (
-        fs_util::dir_size(install_path),
-        resume_file(app_name).exists(),
-    )
+    (fs_util::dir_size(install_path), resume_file(app_name).exists())
 }
 
 pub fn installed_dlcs(app_name: &str) -> Vec<Dlc> {
@@ -570,10 +499,7 @@ pub fn uninstall(app_name: &str) -> Result<()> {
     if let Some(path) = install_path
         && path.exists()
     {
-        tracing::warn!(
-            "legendary exited 0 but {} still exists, forcing cleanup",
-            path.display()
-        );
+        tracing::warn!("legendary exited 0 but {} still exists, forcing cleanup", path.display());
         downloads::cleanup_install_dir_blocking(&path);
     }
     Ok(())
@@ -592,13 +518,7 @@ pub fn discover_save_path(game: &Game) -> Result<String> {
     tracing::info!("discovering save path for '{}'", app_name);
 
     let status = legendary_command()?
-        .args([
-            "sync-saves",
-            app_name,
-            "--skip-upload",
-            "--skip-download",
-            "--accept-path",
-        ])
+        .args(["sync-saves", app_name, "--skip-upload", "--skip-download", "--accept-path"])
         .envs(&config.env)
         .status()?;
 
@@ -606,9 +526,7 @@ pub fn discover_save_path(game: &Game) -> Result<String> {
         tracing::warn!("sync-saves path discovery exited with {}", status);
     }
 
-    Ok(installed_record(app_name)
-        .and_then(|r| r.save_path)
-        .unwrap_or_default())
+    Ok(installed_record(app_name).and_then(|r| r.save_path).unwrap_or_default())
 }
 
 fn thumbnail_url(url: &str) -> String {
@@ -649,9 +567,7 @@ pub async fn fetch_game_details(app_name: &str) -> Result<String> {
         let client = http::client();
         let slug = product_slug(client, &namespace, &title).await;
         if let Ok(resp) = client
-            .get(format!(
-                "https://store-content.ak.epicgames.com/api/en-US/content/products/{slug}"
-            ))
+            .get(format!("https://store-content.ak.epicgames.com/api/en-US/content/products/{slug}"))
             .send()
             .await
             && let Ok(v) = resp.json::<serde_json::Value>().await
@@ -664,10 +580,7 @@ pub async fn fetch_game_details(app_name: &str) -> Result<String> {
                 .pointer("/data/about/description")
                 .and_then(|d| d.as_str())
                 .filter(|s| !s.trim().is_empty())
-                .or_else(|| {
-                    home.pointer("/data/about/shortDescription")
-                        .and_then(|d| d.as_str())
-                })
+                .or_else(|| home.pointer("/data/about/shortDescription").and_then(|d| d.as_str()))
                 .map(strip_markdown_headers)
                 .unwrap_or_default();
             reqs = extract_store_reqs(home);
@@ -740,10 +653,7 @@ fn strip_markdown_headers(s: &str) -> String {
 }
 
 fn extract_store_reqs(home: &serde_json::Value) -> Vec<serde_json::Value> {
-    let Some(systems) = home
-        .pointer("/data/requirements/systems")
-        .and_then(|s| s.as_array())
-    else {
+    let Some(systems) = home.pointer("/data/requirements/systems").and_then(|s| s.as_array()) else {
         return Vec::new();
     };
     let Some(system) = systems
@@ -760,16 +670,8 @@ fn extract_store_reqs(home: &serde_json::Value) -> Vec<serde_json::Value> {
             ds.iter()
                 .filter_map(|d| {
                     let t = d.get("title")?.as_str()?.trim();
-                    let min = d
-                        .get("minimum")
-                        .and_then(|m| m.as_str())
-                        .unwrap_or_default()
-                        .trim();
-                    let rec = d
-                        .get("recommended")
-                        .and_then(|m| m.as_str())
-                        .unwrap_or_default()
-                        .trim();
+                    let min = d.get("minimum").and_then(|m| m.as_str()).unwrap_or_default().trim();
+                    let rec = d.get("recommended").and_then(|m| m.as_str()).unwrap_or_default().trim();
                     if t.is_empty() || min.is_empty() {
                         return None;
                     }
@@ -782,17 +684,13 @@ fn extract_store_reqs(home: &serde_json::Value) -> Vec<serde_json::Value> {
 }
 
 fn local_description(meta: &serde_json::Value, title: &str) -> Option<String> {
-    [
-        "/metadata/longDescription",
-        "/metadata/description",
-        "/metadata/shortDescription",
-    ]
-    .iter()
-    .find_map(|p| {
-        meta.pointer(p)
-            .and_then(|d| d.as_str())
-            .map(str::trim)
-            .filter(|s| s.len() > 40 && *s != title)
-    })
-    .map(str::to_string)
+    ["/metadata/longDescription", "/metadata/description", "/metadata/shortDescription"]
+        .iter()
+        .find_map(|p| {
+            meta.pointer(p)
+                .and_then(|d| d.as_str())
+                .map(str::trim)
+                .filter(|s| s.len() > 40 && *s != title)
+        })
+        .map(str::to_string)
 }

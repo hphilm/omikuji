@@ -1,7 +1,7 @@
 use crate::i18n::{Phrase, Text};
 use crate::launch::{
-    EnvPurpose, ProtonVerb, WineVariant, build_env, build_launch, error_text, resolve_prefix,
-    resolve_wine_exe, wine_command,
+    EnvPurpose, ProtonVerb, WineVariant, build_env, build_launch, error_text, resolve_prefix, resolve_wine_exe,
+    wine_command,
 };
 use crate::library::Game;
 use crate::process::{self, ErrorAction, ErrorNotification};
@@ -41,9 +41,7 @@ pub fn is_starting(game_id: &str, tool: &str) -> bool {
 
 pub fn try_start(game_id: &str, tool: &str) -> Option<StartGuard> {
     let key = start_key(game_id, tool);
-    starting()
-        .insert(key.clone())
-        .then(move || StartGuard { key })
+    starting().insert(key.clone()).then(move || StartGuard { key })
 }
 
 #[derive(Debug, Clone)]
@@ -97,9 +95,7 @@ pub enum RunTarget {
 impl RunTarget {
     pub fn parse(arg: &str) -> Self {
         match reqwest::Url::parse(arg) {
-            Ok(url) if url.scheme() == "file" => {
-                Self::Exe(url.to_file_path().unwrap_or_else(|_| PathBuf::from(arg)))
-            }
+            Ok(url) if url.scheme() == "file" => Self::Exe(url.to_file_path().unwrap_or_else(|_| PathBuf::from(arg))),
             Ok(url) if url.scheme().len() > 1 => Self::Uri(arg.to_string()),
             _ => Self::Exe(PathBuf::from(arg)),
         }
@@ -140,11 +136,9 @@ impl RunTarget {
         match self {
             Self::Exe(path) => WineTool::RunExe(path.clone()),
             // wine /start apparntly cant handle long arguments lol
-            Self::Uri(uri) => WineTool::Custom(vec![
-                "rundll32".into(),
-                "url.dll,FileProtocolHandler".into(),
-                uri.clone(),
-            ]),
+            Self::Uri(uri) => {
+                WineTool::Custom(vec!["rundll32".into(), "url.dll,FileProtocolHandler".into(), uri.clone()])
+            }
         }
     }
 }
@@ -156,8 +150,7 @@ pub enum Invoked {
 
 pub fn run(game: &Game, tool: WineTool) -> Result<Child> {
     let mut cmd = build_wine_command(game, &tool)?;
-    cmd.spawn()
-        .map_err(|e| anyhow!("failed to spawn wine tool: {}", e))
+    cmd.spawn().map_err(|e| anyhow!("failed to spawn wine tool: {}", e))
 }
 
 pub fn invoke(game: &Game, tool: WineTool) -> Result<Invoked> {
@@ -204,11 +197,7 @@ pub fn open_exe(game: Game, exe: PathBuf) {
     let label = target.label();
     std::thread::spawn(move || match run(&game, target.tool()) {
         Ok(_) => notifications::info(game.metadata.name.clone(), Phrase::ExeRunning.with([label])),
-        Err(e) => report_failure(
-            &game,
-            Phrase::ExeRunFailed.into(),
-            Phrase::ExeFailed.with([label, e.to_string()]),
-        ),
+        Err(e) => report_failure(&game, Phrase::ExeRunFailed.into(), Phrase::ExeFailed.with([label, e.to_string()])),
     });
 }
 
@@ -226,9 +215,7 @@ pub fn run_streamed<F: FnMut(&str)>(game: &Game, tool: WineTool, mut on_line: F)
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| anyhow!("failed to spawn wine tool: {}", e))?;
+    let mut child = cmd.spawn().map_err(|e| anyhow!("failed to spawn wine tool: {}", e))?;
     for line in output_lines(&mut child) {
         on_line(&line);
     }
@@ -267,10 +254,7 @@ pub fn output_lines(child: &mut Child) -> Receiver<String> {
 fn pipe_lines<R: std::io::Read + Send + 'static>(reader: R, tx: Sender<String>) {
     std::thread::spawn(move || {
         use std::io::BufRead;
-        for line in std::io::BufReader::new(reader)
-            .lines()
-            .map_while(Result::ok)
-        {
+        for line in std::io::BufReader::new(reader).lines().map_while(Result::ok) {
             let _ = tx.send(line);
         }
     });
@@ -300,36 +284,25 @@ pub fn build_wine_command(game: &Game, tool: &WineTool) -> Result<Command> {
     let env = vars.expand_env(env);
     let args: Vec<String> = args.into_iter().map(|a| vars.expand(&a)).collect();
 
-    let verb = (variant == WineVariant::Proton)
-        .then(|| ProtonVerb::for_prefix(&resolve_prefix(g), ProtonVerb::Run));
+    let verb = (variant == WineVariant::Proton).then(|| ProtonVerb::for_prefix(&resolve_prefix(g), ProtonVerb::Run));
     let cmd = wine_command(&program, &env, variant, verb, &args);
 
     tracing::debug!("{:?} :: {} {}", tool, program.display(), args.join(" "));
     Ok(cmd)
 }
 
-fn build_command(
-    tool: &WineTool,
-    variant: WineVariant,
-    wine_exe: &Path,
-) -> Result<(PathBuf, Vec<String>)> {
+fn build_command(tool: &WineTool, variant: WineVariant, wine_exe: &Path) -> Result<(PathBuf, Vec<String>)> {
     match tool {
         WineTool::Winecfg => Ok((wine_exe.to_path_buf(), vec!["winecfg".into()])),
         WineTool::Regedit => Ok((wine_exe.to_path_buf(), vec!["regedit".into()])),
         WineTool::Cmd => Ok((wine_exe.to_path_buf(), vec!["wineconsole".into()])),
         WineTool::Explorer => Ok((wine_exe.to_path_buf(), vec!["explorer".into()])),
-        WineTool::RunExe(path) => Ok((
-            wine_exe.to_path_buf(),
-            vec![path.to_string_lossy().into_owned()],
-        )),
+        WineTool::RunExe(path) => Ok((wine_exe.to_path_buf(), vec![path.to_string_lossy().into_owned()])),
         WineTool::Wineboot => Ok((wine_exe.to_path_buf(), vec!["wineboot".into(), "-u".into()])),
         WineTool::Winetricks => {
             if variant == WineVariant::Proton {
                 // umu-run ships its own winetricks verb apparently
-                Ok((
-                    wine_exe.to_path_buf(),
-                    vec!["winetricks".into(), "--gui".into()],
-                ))
+                Ok((wine_exe.to_path_buf(), vec!["winetricks".into(), "--gui".into()]))
             } else {
                 let wt = find_winetricks()?;
                 Ok((wt, vec!["--gui".into()]))
@@ -379,9 +352,7 @@ fn staged_ca_bundle() -> Option<PathBuf> {
     let src = ca_bundle()?;
     let cache = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache")
-        });
+        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".cache"));
     let dir = cache.join("mitsuki");
     if fs_err::create_dir_all(&dir).is_err() {
         return Some(src);

@@ -34,11 +34,7 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[cxx_name = "setUndoRedoEnabled"]
         #[qinvokable]
-        unsafe fn set_undo_redo_enabled(
-            self: &TextEdits,
-            doc: *mut QQuickTextDocument,
-            enabled: bool,
-        );
+        unsafe fn set_undo_redo_enabled(self: &TextEdits, doc: *mut QQuickTextDocument, enabled: bool);
 
         #[cxx_name = "setObservesViewport"]
         #[qinvokable]

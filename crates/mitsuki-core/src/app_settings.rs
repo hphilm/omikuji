@@ -187,10 +187,7 @@ pub struct NavSettings {
 
 impl Default for NavSettings {
     fn default() -> Self {
-        Self {
-            width: 180,
-            collapsed: false,
-        }
+        Self { width: 180, collapsed: false }
     }
 }
 
@@ -281,10 +278,7 @@ pub struct GachaDownloadSettings {
 
 impl Default for GachaDownloadSettings {
     fn default() -> Self {
-        Self {
-            max_connections: 32,
-            patch_threads: 4,
-        }
+        Self { max_connections: 32, patch_threads: 4 }
     }
 }
 
@@ -458,12 +452,7 @@ impl ThemeSettings {
             .inspect_err(|e| tracing::warn!("{e} - using the default theme"))
             .ok()?;
         toml::from_str(&body)
-            .inspect_err(|e| {
-                tracing::warn!(
-                    "couldn't parse {}: {e} - using the default theme",
-                    path.display()
-                )
-            })
+            .inspect_err(|e| tracing::warn!("couldn't parse {}: {e} - using the default theme", path.display()))
             .ok()
     }
 

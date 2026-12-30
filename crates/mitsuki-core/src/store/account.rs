@@ -10,11 +10,9 @@ use super::nile::NileStore;
 use crate::components::{self, ComponentSpec};
 use crate::library::SourceKind;
 
-static EPIC: LazyLock<Mutex<Account>> =
-    LazyLock::new(|| Mutex::new(Account::Epic(EpicStore::new())));
+static EPIC: LazyLock<Mutex<Account>> = LazyLock::new(|| Mutex::new(Account::Epic(EpicStore::new())));
 static GOG: LazyLock<Mutex<Account>> = LazyLock::new(|| Mutex::new(Account::Gog(GogStore::new())));
-static NILE: LazyLock<Mutex<Account>> =
-    LazyLock::new(|| Mutex::new(Account::Nile(NileStore::new())));
+static NILE: LazyLock<Mutex<Account>> = LazyLock::new(|| Mutex::new(Account::Nile(NileStore::new())));
 
 pub enum Account {
     Epic(EpicStore),

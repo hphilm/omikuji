@@ -159,10 +159,7 @@ fn installable_assets(assets: &[serde_json::Value]) -> Vec<AssetInfo> {
             ArchiveKind::from_name(name)?;
             Some(AssetInfo {
                 name: name.to_string(),
-                url: a
-                    .get("browser_download_url")
-                    .and_then(|v| v.as_str())?
-                    .to_string(),
+                url: a.get("browser_download_url").and_then(|v| v.as_str())?.to_string(),
                 size: a.get("size").and_then(|v| v.as_u64()).unwrap_or(0),
             })
         })
@@ -170,40 +167,25 @@ fn installable_assets(assets: &[serde_json::Value]) -> Vec<AssetInfo> {
 }
 
 pub fn matches_priority(asset_name: &str, priority: &[String]) -> bool {
-    priority
-        .iter()
-        .any(|want| asset_name.contains(want.as_str()))
+    priority.iter().any(|want| asset_name.contains(want.as_str()))
 }
 
 fn pick_asset(assets: &[AssetInfo], priority: &[String]) -> Option<AssetInfo> {
     priority
         .iter()
-        .find_map(|want| {
-            assets
-                .iter()
-                .find(|a| a.name.contains(want.as_str()))
-                .cloned()
-        })
+        .find_map(|want| assets.iter().find(|a| a.name.contains(want.as_str())).cloned())
         .or_else(|| default_asset(assets))
 }
 
 fn default_asset(assets: &[AssetInfo]) -> Option<AssetInfo> {
     let native = |a: &&AssetInfo| !a.name.contains("arm64") && !a.name.contains("aarch64");
-    assets
-        .iter()
-        .find(native)
-        .or_else(|| assets.first())
-        .cloned()
+    assets.iter().find(native).or_else(|| assets.first()).cloned()
 }
 
 const RELEASE_PAGE_SIZE: usize = 15;
 const RELEASE_SCAN_LIMIT: usize = 100;
 
-async fn fetch_release_page(
-    api_url: &str,
-    per_page: usize,
-    page: usize,
-) -> Result<Vec<serde_json::Value>> {
+async fn fetch_release_page(api_url: &str, per_page: usize, page: usize) -> Result<Vec<serde_json::Value>> {
     let resp = http::forge_api_get(api_url)
         .query(&[("per_page", per_page), ("page", page)])
         .send()
@@ -217,20 +199,9 @@ async fn fetch_releases(api_url: &str) -> Result<Vec<serde_json::Value>> {
 }
 
 fn release_info(release: &serde_json::Value, source: &ArchiveSource) -> Option<ReleaseInfo> {
-    let field = |key: &str| {
-        release
-            .get(key)
-            .and_then(|v| v.as_str())
-            .unwrap_or_default()
-            .to_string()
-    };
+    let field = |key: &str| release.get(key).and_then(|v| v.as_str()).unwrap_or_default().to_string();
     let tag = field("tag_name");
-    let assets = installable_assets(
-        release
-            .get("assets")
-            .and_then(|v| v.as_array())
-            .map_or(&[][..], Vec::as_slice),
-    );
+    let assets = installable_assets(release.get("assets").and_then(|v| v.as_array()).map_or(&[][..], Vec::as_slice));
     let default = pick_asset(&assets, &source.asset_priority)?;
     if tag.is_empty() {
         return None;
@@ -247,10 +218,7 @@ fn release_info(release: &serde_json::Value, source: &ArchiveSource) -> Option<R
 
 pub async fn fetch_versions(source: &ArchiveSource) -> Result<Vec<ReleaseInfo>> {
     let releases = fetch_releases(&source.api_url).await?;
-    Ok(releases
-        .iter()
-        .filter_map(|r| release_info(r, source))
-        .collect())
+    Ok(releases.iter().filter_map(|r| release_info(r, source)).collect())
 }
 
 pub async fn find_release(
@@ -259,10 +227,7 @@ pub async fn find_release(
 ) -> Result<Option<ReleaseInfo>> {
     for page in 1..=RELEASE_SCAN_LIMIT.div_ceil(RELEASE_PAGE_SIZE) {
         let releases = fetch_release_page(&source.api_url, RELEASE_PAGE_SIZE, page).await?;
-        let found = releases
-            .iter()
-            .filter_map(|r| release_info(r, source))
-            .find(|r| accept(r));
+        let found = releases.iter().filter_map(|r| release_info(r, source)).find(|r| accept(r));
         if found.is_some() || releases.len() < RELEASE_PAGE_SIZE {
             return Ok(found);
         }
@@ -282,10 +247,7 @@ pub async fn latest_asset(api_url: &str, asset_name: &str) -> Result<(String, St
                 .find(|a| a.get("name").and_then(|v| v.as_str()) == Some(asset_name))?
                 .get("browser_download_url")?
                 .as_str()?;
-            let tag = release
-                .get("tag_name")
-                .and_then(|v| v.as_str())
-                .unwrap_or_default();
+            let tag = release.get("tag_name").and_then(|v| v.as_str()).unwrap_or_default();
             Some((tag.to_string(), url.to_string()))
         })
         .ok_or_else(|| anyhow!("no asset named {} at {}", asset_name, api_url))
@@ -298,11 +260,7 @@ pub fn stored_revision(file: &Path, revision_file: &Path) -> Option<String> {
         .filter(|revision| !revision.is_empty())
 }
 
-pub async fn download_if_changed(
-    url: &str,
-    dest: &Path,
-    etag: Option<&str>,
-) -> Result<Option<String>> {
+pub async fn download_if_changed(url: &str, dest: &Path, etag: Option<&str>) -> Result<Option<String>> {
     let mut request = http::client().get(url);
     if let Some(etag) = etag {
         request = request.header(IF_NONE_MATCH, etag);
@@ -389,12 +347,7 @@ struct ExtractProgress<'a> {
 }
 
 impl<'a> ExtractProgress<'a> {
-    fn new(
-        bytes: &'a [u8],
-        channel: InstallChannel,
-        source: &ArchiveSource,
-        release: &ReleaseInfo,
-    ) -> Self {
+    fn new(bytes: &'a [u8], channel: InstallChannel, source: &ArchiveSource, release: &ReleaseInfo) -> Self {
         Self {
             inner: Cursor::new(bytes),
             total: bytes.len() as u64,
@@ -457,17 +410,10 @@ async fn install_inner(
     let staging = dest_root.join(format!(".staging-{}-{}", source.name, release.tag));
     let _ = fs::remove_dir_all(&staging);
     fs::create_dir_all(&staging)?;
-    kind.unpack(
-        ExtractProgress::new(&bytes, channel, source, release),
-        &staging,
-    )?;
+    kind.unpack(ExtractProgress::new(&bytes, channel, source, release), &staging)?;
 
     let stem = archive::stem(&release.asset_name);
-    let default_name = if stem.is_empty() {
-        release.tag.as_str()
-    } else {
-        stem
-    };
+    let default_name = if stem.is_empty() { release.tag.as_str() } else { stem };
     let final_dir = dest_root.join(dir_name.unwrap_or(default_name));
     if let Some(old) = installed_dir(&source.name, dest_root, &release.tag)
         && old.file_name().and_then(|n| n.to_str()) == Some(release.tag.as_str())
@@ -476,9 +422,7 @@ async fn install_inner(
     }
     let _ = fs::remove_dir_all(&final_dir);
 
-    let entries: Vec<PathBuf> = fs::read_dir(&staging)?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .collect();
+    let entries: Vec<PathBuf> = fs::read_dir(&staging)?.filter_map(|e| e.ok().map(|e| e.path())).collect();
 
     if entries.len() == 1 && entries[0].is_dir() {
         fs::rename(&entries[0], &final_dir)?;
@@ -520,11 +464,7 @@ pub fn installed_source_tag(dir: &Path) -> Option<(String, String)> {
     read_sidecar(dir).map(|sc| (sc.source, sc.tag))
 }
 
-async fn download_bytes(
-    channel: InstallChannel,
-    source: &ArchiveSource,
-    release: &ReleaseInfo,
-) -> Result<Vec<u8>> {
+async fn download_bytes(channel: InstallChannel, source: &ArchiveSource, release: &ReleaseInfo) -> Result<Vec<u8>> {
     http::download_with_progress(&release.asset_url, release.asset_size, |pct| {
         push(ArchiveEvent::Progress {
             channel,
@@ -563,10 +503,7 @@ pub fn installed_dir(source_name: &str, dest_root: &Path, tag: &str) -> Option<P
         .ok()?
         .flatten()
         .map(|e| e.path())
-        .find(|p| {
-            p.is_dir()
-                && read_sidecar(p).is_some_and(|sc| sc.source == source_name && sc.tag == tag)
-        })
+        .find(|p| p.is_dir() && read_sidecar(p).is_some_and(|sc| sc.source == source_name && sc.tag == tag))
 }
 
 pub fn delete_version(source: &ArchiveSource, dest_root: &Path, name: &str) -> Result<()> {
@@ -579,10 +516,6 @@ pub fn delete_version(source: &ArchiveSource, dest_root: &Path, name: &str) -> R
             fs::remove_dir_all(&dir)?;
             Ok(())
         }
-        _ => Err(anyhow!(
-            "refusing to delete {}: not installed by {}",
-            dir.display(),
-            source.name
-        )),
+        _ => Err(anyhow!("refusing to delete {}: not installed by {}", dir.display(), source.name)),
     }
 }

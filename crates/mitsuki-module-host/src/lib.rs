@@ -14,9 +14,8 @@ use mitsuki_module::{API_VERSION, Call, frame};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use wasmtime::{
-    AsContextMut, Cache, CacheConfig, Caller, Config, Engine, Error as WasmError, Extern, Instance,
-    InstancePre, Linker, Memory, Module as Code, Store, StoreLimits, StoreLimitsBuilder, Trap,
-    TypedFunc, WasmParams, WasmResults,
+    AsContextMut, Cache, CacheConfig, Caller, Config, Engine, Error as WasmError, Extern, Instance, InstancePre,
+    Linker, Memory, Module as Code, Store, StoreLimits, StoreLimitsBuilder, Trap, TypedFunc, WasmParams, WasmResults,
 };
 pub use workshop::{OnWrite, Workshop};
 
@@ -112,11 +111,7 @@ impl Runtime {
                 thread::sleep(TICK);
             }
         });
-        Ok(Self {
-            engine,
-            linker,
-            limits,
-        })
+        Ok(Self { engine, linker, limits })
     }
 
     pub fn load(&self, wasm: &[u8]) -> Result<Module> {
@@ -139,8 +134,7 @@ impl Module {
     }
 
     pub fn unpack(&self, host: Arc<dyn Host>, call: &Call, packed: &[u8]) -> Result<Vec<u8>> {
-        self.run::<()>(host, call, packed, None)
-            .map(|(_, body)| body)
+        self.run::<()>(host, call, packed, None).map(|(_, body)| body)
     }
 
     pub fn build(&self, host: Arc<dyn Host>, call: &Call, workshop: Workshop) -> Result<()> {
@@ -159,9 +153,7 @@ impl Module {
         let state = State {
             host,
             workshop,
-            store_limits: StoreLimitsBuilder::new()
-                .memory_size(self.limits.memory_bytes)
-                .build(),
+            store_limits: StoreLimitsBuilder::new().memory_size(self.limits.memory_bytes).build(),
             ticks,
         };
         let mut store = Store::new(self.ready.module().engine(), state);
@@ -177,17 +169,14 @@ impl Module {
         }
         let alloc = func::<u32, u32>(&instance, &mut store, "alloc")?;
         let answer = func::<(u32, u32), u64>(&instance, &mut store, "answer")?;
-        let memory = instance
-            .get_memory(&mut store, "memory")
-            .context("module exports no memory")?;
+        let memory = instance.get_memory(&mut store, "memory").context("module exports no memory")?;
 
         let len = u32::try_from(question.len())?;
         let ptr = alloc.call(&mut store, len).map_err(plain)?;
         memory.write(&mut store, ptr as usize, &question)?;
         let packed = answer.call(&mut store, (ptr, len)).map_err(plain)?;
         let bytes = slice(memory.data(&store), (packed >> 32) as u32, packed as u32)?;
-        let (answer, body) =
-            frame::decode::<Result<T, String>>(bytes).context("unreadable answer from module")?;
+        let (answer, body) = frame::decode::<Result<T, String>>(bytes).context("unreadable answer from module")?;
         Ok((answer.map_err(|e| anyhow!(e))?, body.to_vec()))
     }
 }
@@ -205,15 +194,11 @@ fn span(ptr: u32, len: u32) -> Range<usize> {
 }
 
 fn slice(memory: &[u8], ptr: u32, len: u32) -> Result<&[u8]> {
-    memory
-        .get(span(ptr, len))
-        .context("module pointed outside its memory")
+    memory.get(span(ptr, len)).context("module pointed outside its memory")
 }
 
 fn slice_mut(memory: &mut [u8], ptr: u32, len: u32) -> Result<&mut [u8]> {
-    memory
-        .get_mut(span(ptr, len))
-        .context("module pointed outside its memory")
+    memory.get_mut(span(ptr, len)).context("module pointed outside its memory")
 }
 
 fn plain(e: WasmError) -> anyhow::Error {
@@ -242,9 +227,7 @@ fn host_log(mut caller: Caller<'_, State>, ptr: u32, len: u32) -> wasmtime::Resu
 }
 
 fn since_epoch() -> Duration {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
+    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default()
 }
 
 fn host_now() -> u64 {
@@ -276,10 +259,7 @@ fn host_read_file(mut caller: Caller<'_, State>, ptr: u32, len: u32) -> wasmtime
         let (read, _) = frame::decode::<FileRead>(sent)?;
         let found = host.read_game_file(read);
         let body = found.as_ref().ok().and_then(Option::as_deref);
-        reply(
-            found.as_ref().map(Option::is_some),
-            body.unwrap_or_default(),
-        )
+        reply(found.as_ref().map(Option::is_some), body.unwrap_or_default())
     })
 }
 
@@ -291,9 +271,7 @@ fn host_hash_matches(mut caller: Caller<'_, State>, ptr: u32, len: u32) -> wasmt
 }
 
 fn host_list_dir(mut caller: Caller<'_, State>, ptr: u32, len: u32) -> wasmtime::Result<u64> {
-    door(&mut caller, ptr, len, |host, sent| {
-        reply(host.list_game_dir(str::from_utf8(sent)?), &[])
-    })
+    door(&mut caller, ptr, len, |host, sent| reply(host.list_game_dir(str::from_utf8(sent)?), &[]))
 }
 
 fn door(
@@ -323,9 +301,7 @@ fn hand_over(caller: &mut Caller<'_, State>, reply: &[u8]) -> wasmtime::Result<u
         .typed::<u32, u32>(&*caller)?;
     let len = u32::try_from(reply.len())?;
     let at = alloc.call(&mut *caller, len)?;
-    memory(caller)
-        .map_err(refused)?
-        .write(&mut *caller, at as usize, reply)?;
+    memory(caller).map_err(refused)?.write(&mut *caller, at as usize, reply)?;
     Ok(u64::from(at) << 32 | u64::from(len))
 }
 
@@ -352,45 +328,18 @@ fn in_workshop<T>(
     done
 }
 
-fn host_read_at(
-    mut caller: Caller<'_, State>,
-    file: u32,
-    offset: u64,
-    ptr: u32,
-    len: u32,
-) -> wasmtime::Result<u32> {
-    in_workshop(&mut caller, ptr, len, |shop, buf| {
-        shop.read_at(file, offset, buf).map(|n| n as u32)
-    })
+fn host_read_at(mut caller: Caller<'_, State>, file: u32, offset: u64, ptr: u32, len: u32) -> wasmtime::Result<u32> {
+    in_workshop(&mut caller, ptr, len, |shop, buf| shop.read_at(file, offset, buf).map(|n| n as u32))
 }
 
-fn host_open_zstd(
-    mut caller: Caller<'_, State>,
-    file: u32,
-    offset: u64,
-    len: u64,
-) -> wasmtime::Result<u32> {
-    in_workshop(&mut caller, 0, 0, |shop, _| {
-        shop.open_zstd(file, offset, len)
-    })
+fn host_open_zstd(mut caller: Caller<'_, State>, file: u32, offset: u64, len: u64) -> wasmtime::Result<u32> {
+    in_workshop(&mut caller, 0, 0, |shop, _| shop.open_zstd(file, offset, len))
 }
 
-fn host_read_stream(
-    mut caller: Caller<'_, State>,
-    stream: u32,
-    ptr: u32,
-    len: u32,
-) -> wasmtime::Result<u32> {
-    in_workshop(&mut caller, ptr, len, |shop, buf| {
-        shop.read_stream(stream, buf).map(|n| n as u32)
-    })
+fn host_read_stream(mut caller: Caller<'_, State>, stream: u32, ptr: u32, len: u32) -> wasmtime::Result<u32> {
+    in_workshop(&mut caller, ptr, len, |shop, buf| shop.read_stream(stream, buf).map(|n| n as u32))
 }
 
-fn host_write(
-    mut caller: Caller<'_, State>,
-    output: u32,
-    ptr: u32,
-    len: u32,
-) -> wasmtime::Result<()> {
+fn host_write(mut caller: Caller<'_, State>, output: u32, ptr: u32, len: u32) -> wasmtime::Result<()> {
     in_workshop(&mut caller, ptr, len, |shop, buf| shop.write(output, buf))
 }

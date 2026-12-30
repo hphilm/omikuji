@@ -106,10 +106,7 @@ impl TemplateVars {
     pub fn for_game(game: &Game) -> Self {
         let mut this = Self::base(game);
         if let Some(prefix) = effective_prefix(game) {
-            this.0.push((
-                "game_prefix".to_string(),
-                prefix.to_string_lossy().into_owned(),
-            ));
+            this.0.push(("game_prefix".to_string(), prefix.to_string_lossy().into_owned()));
         }
         this
     }

@@ -69,58 +69,22 @@ fn src(name: &str, kind: &str, api_url: &str) -> ArchiveSource {
 
 pub fn default_runners() -> Vec<ArchiveSource> {
     vec![
-        src(
-            "Proton-Spritz",
-            "proton",
-            "https://api.github.com/repos/NelloKudo/proton-cachyos/releases",
-        ),
-        src(
-            "Proton-GE",
-            "proton",
-            "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases",
-        ),
-        src(
-            "Dawn Winery Proton",
-            "proton",
-            "https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases",
-        ),
-        src(
-            "Proton-Cachyos",
-            "proton",
-            "https://api.github.com/repos/CachyOS/proton-cachyos/releases",
-        )
-        .requiring_asset("slr-x86_64.tar"),
-        src(
-            "Wine-Spritz",
-            "wine",
-            "https://api.github.com/repos/NelloKudo/spritz-wine/releases",
-        ),
-        src(
-            "Wine-Staging",
-            "wine",
-            "https://api.github.com/repos/Kron4ek/Wine-Builds/releases",
-        )
-        .requiring_asset("staging-amd64-wow64.tar"),
+        src("Proton-Spritz", "proton", "https://api.github.com/repos/NelloKudo/proton-cachyos/releases"),
+        src("Proton-GE", "proton", "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases"),
+        src("Dawn Winery Proton", "proton", "https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases"),
+        src("Proton-Cachyos", "proton", "https://api.github.com/repos/CachyOS/proton-cachyos/releases")
+            .requiring_asset("slr-x86_64.tar"),
+        src("Wine-Spritz", "wine", "https://api.github.com/repos/NelloKudo/spritz-wine/releases"),
+        src("Wine-Staging", "wine", "https://api.github.com/repos/Kron4ek/Wine-Builds/releases")
+            .requiring_asset("staging-amd64-wow64.tar"),
     ]
 }
 
 pub fn default_layers() -> Vec<ArchiveSource> {
     vec![
-        src(
-            "DXVK",
-            "dxvk",
-            "https://api.github.com/repos/doitsujin/dxvk/releases",
-        ),
-        src(
-            "VKD3D-Proton",
-            "vkd3d",
-            "https://api.github.com/repos/HansKristian-Work/vkd3d-proton/releases",
-        ),
-        src(
-            "DXVK-NVAPI",
-            "dxvk_nvapi",
-            "https://api.github.com/repos/jp7677/dxvk-nvapi/releases",
-        ),
+        src("DXVK", "dxvk", "https://api.github.com/repos/doitsujin/dxvk/releases"),
+        src("VKD3D-Proton", "vkd3d", "https://api.github.com/repos/HansKristian-Work/vkd3d-proton/releases"),
+        src("DXVK-NVAPI", "dxvk_nvapi", "https://api.github.com/repos/jp7677/dxvk-nvapi/releases"),
     ]
 }
 
@@ -236,11 +200,7 @@ impl SourceCategory {
         }
     }
 
-    pub async fn install_version(
-        self,
-        source: &ArchiveSource,
-        release: &ReleaseInfo,
-    ) -> anyhow::Result<PathBuf> {
+    pub async fn install_version(self, source: &ArchiveSource, release: &ReleaseInfo) -> anyhow::Result<PathBuf> {
         match self {
             Self::Runners => runners::install_version(source, release).await,
             Self::Layers => dll_packs::install_version(source, release).await,
@@ -297,10 +257,7 @@ pub fn add_source(category: SourceCategory, source: ArchiveSource) -> anyhow::Re
         if source.api_url.trim().is_empty() {
             anyhow::bail!("source url can't be empty");
         }
-        if list
-            .iter()
-            .any(|s| s.name.eq_ignore_ascii_case(&source.name))
-        {
+        if list.iter().any(|s| s.name.eq_ignore_ascii_case(&source.name)) {
             anyhow::bail!("a source named \"{}\" already exists", source.name);
         }
         list.push(source);
@@ -308,11 +265,7 @@ pub fn add_source(category: SourceCategory, source: ArchiveSource) -> anyhow::Re
     })
 }
 
-pub fn update_source(
-    category: SourceCategory,
-    name: &str,
-    source: ArchiveSource,
-) -> anyhow::Result<()> {
+pub fn update_source(category: SourceCategory, name: &str, source: ArchiveSource) -> anyhow::Result<()> {
     let source = source.normalized();
     mutate(|config| {
         let list = list_mut(config, category);

@@ -10,11 +10,8 @@ use crate::i18n::translate;
 impl super::qobject::GameModel {
     pub fn drain_notifications(mut self: Pin<&mut Self>) {
         for n in notifications::take_pending() {
-            self.as_mut().notification(
-                &QString::from(n.level.as_str()),
-                &translate(&n.title),
-                &translate(&n.message),
-            );
+            self.as_mut()
+                .notification(&QString::from(n.level.as_str()), &translate(&n.title), &translate(&n.message));
         }
     }
 

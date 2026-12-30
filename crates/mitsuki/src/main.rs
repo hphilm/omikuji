@@ -47,19 +47,13 @@ fn bundled_platform_theme_requested() -> bool {
 #[tokio::main]
 async fn main() {
     unsafe { std::env::set_var("QT_QUICK_CONTROLS_STYLE", "Basic") };
-    if matches!(Packaging::detect(), Packaging::AppImage { .. })
-        && !bundled_platform_theme_requested()
-    {
+    if matches!(Packaging::detect(), Packaging::AppImage { .. }) && !bundled_platform_theme_requested() {
         unsafe { std::env::set_var("QT_QPA_PLATFORMTHEME", "xdgdesktopportal") };
     }
 
     app_log::init();
 
-    let action = if relaunch::migration_window_needed() {
-        cli::CliAction::RenameMigration
-    } else {
-        cli::dispatch()
-    };
+    let action = if relaunch::migration_window_needed() { cli::CliAction::RenameMigration } else { cli::dispatch() };
 
     let qml_rel = match &action {
         cli::CliAction::Exit(code) => std::process::exit(*code),
@@ -139,22 +133,17 @@ async fn main() {
 
     if let Some(mut engine) = engine.as_mut() {
         if let Some(module) = &disk_module {
-            engine
-                .as_mut()
-                .add_import_path(&path_qstring(module.import_path()));
+            engine.as_mut().add_import_path(&path_qstring(module.import_path()));
         }
 
         engine.as_mut().load(&QUrl::from(qml_root.as_str()));
 
         if let Some(dir) = &hot_source
-            && let (Ok(qml_dir), Ok(root)) = (
-                CString::new(dir.join("qml").to_string_lossy().as_bytes()),
-                CString::new(qml_root.as_bytes()),
-            )
+            && let (Ok(qml_dir), Ok(root)) =
+                (CString::new(dir.join("qml").to_string_lossy().as_bytes()), CString::new(qml_root.as_bytes()))
         {
-            let engine_ptr = unsafe {
-                engine.as_mut().get_unchecked_mut() as *mut QQmlApplicationEngine as *mut c_void
-            };
+            let engine_ptr =
+                unsafe { engine.as_mut().get_unchecked_mut() as *mut QQmlApplicationEngine as *mut c_void };
             unsafe { mitsuki_start_qml_watcher(engine_ptr, qml_dir.as_ptr(), root.as_ptr()) };
         }
     }

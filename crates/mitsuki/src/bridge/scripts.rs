@@ -26,13 +26,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "runFinished"]
-        fn run_finished(
-            self: Pin<&mut ScriptsBridge>,
-            ok: bool,
-            error: QString,
-            game_json: QString,
-            exe_missing: bool,
-        );
+        fn run_finished(self: Pin<&mut ScriptsBridge>, ok: bool, error: QString, game_json: QString, exe_missing: bool);
 
         #[qinvokable]
         #[cxx_name = "listJson"]
@@ -55,12 +49,7 @@ pub mod qobject {
 
         #[qsignal]
         #[cxx_name = "remoteInstalled"]
-        fn remote_installed(
-            self: Pin<&mut ScriptsBridge>,
-            ok: bool,
-            toml_path: QString,
-            error: QString,
-        );
+        fn remote_installed(self: Pin<&mut ScriptsBridge>, ok: bool, toml_path: QString, error: QString);
 
         #[qinvokable]
         #[cxx_name = "refreshRemote"]
@@ -204,12 +193,8 @@ impl qobject::ScriptsBridge {
             };
             let _ = qt.queue(move |mut obj: Pin<&mut qobject::ScriptsBridge>| {
                 obj.as_mut().set_running(false);
-                obj.as_mut().run_finished(
-                    ok,
-                    QString::from(&err),
-                    QString::from(&game_json),
-                    exe_missing,
-                );
+                obj.as_mut()
+                    .run_finished(ok, QString::from(&err), QString::from(&game_json), exe_missing);
             });
         });
     }
@@ -237,24 +222,18 @@ impl qobject::ScriptsBridge {
                             })
                         })
                         .collect();
-                    (
-                        true,
-                        serde_json::Value::Array(arr).to_string(),
-                        String::new(),
-                    )
+                    (true, serde_json::Value::Array(arr).to_string(), String::new())
                 }
                 Err(e) => (false, "[]".to_string(), format!("{e:#}")),
             };
             let _ = qt.queue(move |mut obj: Pin<&mut qobject::ScriptsBridge>| {
-                obj.as_mut()
-                    .remote_listed(ok, QString::from(&json), QString::from(&err));
+                obj.as_mut().remote_listed(ok, QString::from(&json), QString::from(&err));
             });
         });
     }
 
     fn install_remote(mut self: Pin<&mut Self>, entry_json: &QString) {
-        let entry: core_scripts::RemoteScript = match serde_json::from_str(&entry_json.to_string())
-        {
+        let entry: core_scripts::RemoteScript = match serde_json::from_str(&entry_json.to_string()) {
             Ok(e) => e,
             Err(e) => {
                 tracing::error!("install_remote: invalid entry json: {e}");
@@ -268,8 +247,7 @@ impl qobject::ScriptsBridge {
                 Err(e) => (false, String::new(), format!("{e:#}")),
             };
             let _ = qt.queue(move |mut obj: Pin<&mut qobject::ScriptsBridge>| {
-                obj.as_mut()
-                    .remote_installed(ok, QString::from(&path), QString::from(&err));
+                obj.as_mut().remote_installed(ok, QString::from(&path), QString::from(&err));
             });
         });
     }

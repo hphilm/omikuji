@@ -118,11 +118,7 @@ impl qobject::DefaultsBridge {
         cxx_qt_lib::QString::from(&self.data.format_env_as_shell())
     }
 
-    fn update_field(
-        mut self: Pin<&mut Self>,
-        key: &cxx_qt_lib::QString,
-        value: &cxx_qt_lib::QString,
-    ) -> bool {
+    fn update_field(mut self: Pin<&mut Self>, key: &cxx_qt_lib::QString, value: &cxx_qt_lib::QString) -> bool {
         let k = key.to_string();
         let v = value.to_string();
         let d = &mut self.as_mut().rust_mut().get_mut().data;
@@ -156,8 +152,7 @@ impl qobject::DefaultsBridge {
     }
 
     fn persist(mut self: Pin<&mut Self>) {
-        self.as_mut().rust_mut().get_mut().suppress_reload_until =
-            Some(Instant::now() + Duration::from_millis(600));
+        self.as_mut().rust_mut().get_mut().suppress_reload_until = Some(Instant::now() + Duration::from_millis(600));
         if let Err(e) = self.as_ref().rust().data.save() {
             tracing::error!("save failed: {}", e);
         }
@@ -196,19 +191,13 @@ impl qobject::DefaultsBridge {
 
 macro_rules! defaults_get {
     (str, $m:ident, $key:literal, $v:expr, $base:expr) => {
-        $m.insert(
-            QString::from($key),
-            QVariant::from(&QString::from(&*$v.clone().unwrap_or($base))),
-        );
+        $m.insert(QString::from($key), QVariant::from(&QString::from(&*$v.clone().unwrap_or($base))));
     };
     (bool, $m:ident, $key:literal, $v:expr, $base:expr) => {
         $m.insert(QString::from($key), QVariant::from(&$v.unwrap_or($base)));
     };
     (int, $m:ident, $key:literal, $v:expr, $base:expr) => {
-        $m.insert(
-            QString::from($key),
-            QVariant::from(&($v.unwrap_or($base) as i32)),
-        );
+        $m.insert(QString::from($key), QVariant::from(&($v.unwrap_or($base) as i32)));
     };
     (json, $m:ident, $key:literal, $v:expr, $base:expr) => {
         if let Ok(json) = serde_json::to_string(&$v.unwrap_or($base)) {

@@ -26,11 +26,7 @@ impl Scratch {
     }
 
     pub fn of(entry: &DownloadEntry) -> Self {
-        Self::new(
-            &entry.app_id,
-            &entry.install_path,
-            entry.temp_dir.as_deref(),
-        )
+        Self::new(&entry.app_id, &entry.install_path, entry.temp_dir.as_deref())
     }
 
     fn beside_install(&self) -> &Path {
@@ -50,8 +46,7 @@ impl Scratch {
     }
 
     pub fn update_dir(&self) -> PathBuf {
-        self.beside_install()
-            .join(format!(".mitsuki-update-{}", self.id))
+        self.beside_install().join(format!(".mitsuki-update-{}", self.id))
     }
 
     pub fn staged_files(&self) -> PathBuf {

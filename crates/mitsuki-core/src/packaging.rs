@@ -7,8 +7,12 @@ pub fn in_flatpak() -> bool {
 }
 
 pub enum Packaging {
-    Flatpak { app_id: String },
-    AppImage { path: String },
+    Flatpak {
+        app_id: String,
+    },
+    AppImage {
+        path: String,
+    },
     Native,
 }
 

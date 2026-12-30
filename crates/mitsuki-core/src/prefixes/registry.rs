@@ -6,9 +6,7 @@ pub type Values = BTreeMap<String, String>;
 const HIVES: [&str; 2] = ["system.reg", "user.reg"];
 
 pub fn read_key(prefix: &Path, key: &str) -> Option<Values> {
-    matching_keys(prefix, key)
-        .into_iter()
-        .find(|values| !values.is_empty())
+    matching_keys(prefix, key).into_iter().find(|values| !values.is_empty())
 }
 
 pub fn key_exists(prefix: &Path, key: &str) -> bool {

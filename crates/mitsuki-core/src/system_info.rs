@@ -26,11 +26,7 @@ struct Gpu {
 
 impl Gpu {
     fn display(&self) -> String {
-        if self.driver.is_empty() {
-            self.name.clone()
-        } else {
-            format!("{} ({})", self.name, self.driver)
-        }
+        if self.driver.is_empty() { self.name.clone() } else { format!("{} ({})", self.name, self.driver) }
     }
 
     fn pci_pair(&self) -> String {
@@ -62,10 +58,7 @@ pub fn report(app_version: &str, qt_version: &str) -> String {
     fields.push(("Qt".into(), qt_version.to_string()));
     fields.push(("Package".into(), Packaging::detect().label().into()));
     for spec in components::specs::all() {
-        fields.push((
-            spec.name.into(),
-            components::status_for(spec).version_label(),
-        ));
+        fields.push((spec.name.into(), components::status_for(spec).version_label()));
     }
 
     let pad = fields.iter().map(|(k, _)| k.len()).max().unwrap_or(0) + 1 + 5;
@@ -161,10 +154,7 @@ fn ram() -> String {
     if let Ok(info) = fs_err::read_to_string("/proc/meminfo") {
         for line in info.lines() {
             if let Some(rest) = line.strip_prefix("MemTotal:")
-                && let Some(kb) = rest
-                    .split_whitespace()
-                    .next()
-                    .and_then(|n| n.parse::<f64>().ok())
+                && let Some(kb) = rest.split_whitespace().next().and_then(|n| n.parse::<f64>().ok())
             {
                 return format!("{:.1} GiB", kb / 1024.0 / 1024.0);
             }
@@ -199,10 +189,8 @@ fn enumerate() -> Vec<Gpu> {
             let vendor_id = props2.properties.vendor_id;
             let device_id = props2.properties.device_id;
 
-            let driver_str = driver_summary(
-                &c_array_to_string(&driver.driver_name),
-                &c_array_to_string(&driver.driver_info),
-            );
+            let driver_str =
+                driver_summary(&c_array_to_string(&driver.driver_name), &c_array_to_string(&driver.driver_info));
             let nvidia = driver.driver_id == vk::DriverId::NVIDIA_PROPRIETARY;
             let uuid = format_uuid(&ids.device_uuid);
             let loader = loader_for(driver.driver_id, vendor_id).to_string();
@@ -263,9 +251,7 @@ fn icd_files(loader: &str) -> String {
             .map(|e| e.path())
             .filter(|p| {
                 p.extension().and_then(|x| x.to_str()) == Some("json")
-                    && p.file_name()
-                        .and_then(|n| n.to_str())
-                        .is_some_and(|n| n.contains(loader))
+                    && p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.contains(loader))
             })
             .map(|p| p.to_string_lossy().into_owned())
             .collect();
@@ -296,11 +282,7 @@ fn format_uuid(b: &[u8; 16]) -> String {
 }
 
 fn c_array_to_string(arr: &[c_char]) -> String {
-    let bytes: Vec<u8> = arr
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u8)
-        .collect();
+    let bytes: Vec<u8> = arr.iter().take_while(|&&c| c != 0).map(|&c| c as u8).collect();
     String::from_utf8_lossy(&bytes).into_owned()
 }
 

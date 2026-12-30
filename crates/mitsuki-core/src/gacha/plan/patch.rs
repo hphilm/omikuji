@@ -70,12 +70,7 @@ impl FileTask {
     }
 }
 
-fn build_tasks(
-    set: &PatchSet,
-    source: &Source,
-    game_dir: &Path,
-    patches_dir: &Path,
-) -> Vec<FileTask> {
+fn build_tasks(set: &PatchSet, source: &Source, game_dir: &Path, patches_dir: &Path) -> Vec<FileTask> {
     set.files
         .iter()
         .enumerate()
@@ -83,9 +78,7 @@ fn build_tasks(
             seq,
             url: source.url_for(&file.patch),
             artifact: if source.local {
-                game_dir
-                    .join(sanitize_rel(&source.url))
-                    .join(sanitize_rel(&file.patch))
+                game_dir.join(sanitize_rel(&source.url)).join(sanitize_rel(&file.patch))
             } else {
                 patches_dir.join(artifact_filename(file))
             },
@@ -97,11 +90,7 @@ fn build_tasks(
 fn artifact_filename(file: &PatchedFile) -> String {
     let patch = file.patch.replace('/', "_");
     let hex = file.hash.hex();
-    if file.original.is_some() {
-        format!("{patch}-{hex}.hdiff")
-    } else {
-        format!("{hex}.bin")
-    }
+    if file.original.is_some() { format!("{patch}-{hex}.hdiff") } else { format!("{hex}.bin") }
 }
 
 fn files_temp(temp_root: &Path, set_name: &str) -> PathBuf {
@@ -199,11 +188,7 @@ fn hdiff13_payload(reader: &mut impl Read) -> Option<Payload> {
     }
     let new_size = read_varint(&mut cursor).ok()?;
     let compressed_size = read_varint(&mut cursor).ok()?;
-    Some(if compressed_size == 0 {
-        Payload::Raw(new_size)
-    } else {
-        Payload::Zstd(compressed_size)
-    })
+    Some(if compressed_size == 0 { Payload::Raw(new_size) } else { Payload::Zstd(compressed_size) })
 }
 
 fn read_varint<R: Read>(reader: &mut R) -> std::io::Result<u64> {
@@ -255,8 +240,7 @@ async fn download_artifact(
     bytes_total: u64,
 ) -> Result<()> {
     let artifact_path = &task.artifact;
-    let present =
-        fs_err::metadata(artifact_path).is_ok_and(|meta| meta.len() == task.file.patch_size);
+    let present = fs_err::metadata(artifact_path).is_ok_and(|meta| meta.len() == task.file.patch_size);
     if !present {
         let _ = fs_err::remove_file(artifact_path);
         http::with_retries(DEFAULT_RETRIES, |_| async {
@@ -292,11 +276,7 @@ async fn try_download_once(task: &FileTask, out: &Path) -> Result<()> {
     if let Some(len) = resp.content_length()
         && len != task.file.patch_size
     {
-        return Err(anyhow!(
-            "content-length {} != expected {}",
-            len,
-            task.file.patch_size
-        ));
+        return Err(anyhow!("content-length {} != expected {}", len, task.file.patch_size));
     }
 
     let mut file = fs_err::tokio::File::create(out).await?;
@@ -304,41 +284,26 @@ async fn try_download_once(task: &FileTask, out: &Path) -> Result<()> {
     let mut written: u64 = 0;
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| anyhow!("stream error: {}", e))?;
-        file.write_all(&chunk)
-            .await
-            .map_err(|e| anyhow!("write: {}", e))?;
+        file.write_all(&chunk).await.map_err(|e| anyhow!("write: {}", e))?;
         written += chunk.len() as u64;
         throttle::global().take(chunk.len()).await;
     }
     file.flush().await.map_err(|e| anyhow!("flush: {}", e))?;
 
     if written != task.file.patch_size {
-        return Err(anyhow!(
-            "wrote {} bytes, expected {}",
-            written,
-            task.file.patch_size
-        ));
+        return Err(anyhow!("wrote {} bytes, expected {}", written, task.file.patch_size));
     }
     Ok(())
 }
 
-fn apply_file_task_blocking(
-    task: &FileTask,
-    game_dir: &Path,
-    files_dir: &Path,
-    hold_for_last: bool,
-) -> Result<()> {
+fn apply_file_task_blocking(task: &FileTask, game_dir: &Path, files_dir: &Path, hold_for_last: bool) -> Result<()> {
     let target = task.target_path(game_dir);
     if check_file(&target, task.file.size, &task.file.hash).unwrap_or(false) {
         return Ok(());
     }
 
     let artifact = &task.artifact;
-    let effective_target = if hold_for_last {
-        files_dir.join("last_file.tmp")
-    } else {
-        target.clone()
-    };
+    let effective_target = if hold_for_last { files_dir.join("last_file.tmp") } else { target.clone() };
 
     if let (Some(orig), Some(expected)) = (task.original_path(game_dir), &task.file.original) {
         if !check_file(&orig, expected.size, &expected.hash)? {
@@ -358,17 +323,10 @@ fn apply_file_task_blocking(
     } else {
         let mut f = File::open(artifact).map_err(|e| anyhow!("open artifact: {}", e))?;
         let blob_path = match hdiff13_payload(&mut f) {
-            Some(payload) => {
-                unwrap_hdiff13(artifact, payload).map_err(|e| anyhow!("unwrap HDIFF13: {}", e))?
-            }
+            Some(payload) => unwrap_hdiff13(artifact, payload).map_err(|e| anyhow!("unwrap HDIFF13: {}", e))?,
             None => artifact.clone(),
         };
-        copy_verified(
-            &blob_path,
-            &effective_target,
-            task.file.size,
-            &task.file.hash,
-        )?;
+        copy_verified(&blob_path, &effective_target, task.file.size, &task.file.hash)?;
         if blob_path != *artifact {
             let _ = fs_err::remove_file(&blob_path);
         }
@@ -484,15 +442,7 @@ pub async fn apply_update(
         files_dir,
         bytes_done,
         bytes_total,
-    }) = download_patches(
-        set,
-        source,
-        &game_dir,
-        &temp_root,
-        &on_progress,
-        &is_cancelled,
-    )
-    .await?
+    }) = download_patches(set, source, &game_dir, &temp_root, &on_progress, &is_cancelled).await?
     else {
         delete_listed(set, &game_dir, &on_progress, 0);
         return Ok(());

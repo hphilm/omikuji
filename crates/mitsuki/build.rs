@@ -47,9 +47,7 @@ fn compile_translations() -> Vec<String> {
 
     let lrelease = find_qt_tool(&["lrelease6", "lrelease-qt6", "lrelease"]);
     if lrelease.is_none() && !sources.is_empty() {
-        println!(
-            "cargo:warning=lrelease not found, building without translations (install qt6-tools)"
-        );
+        println!("cargo:warning=lrelease not found, building without translations (install qt6-tools)");
     }
 
     let mut paths: Vec<String> = vec![];
@@ -85,10 +83,7 @@ fn is_mostly_translated(ts: &Path) -> bool {
     let translated = total - count(r#"type="unfinished""#);
     let percent = translated * 100 / total.max(1);
     if percent < MIN_TRANSLATED_PERCENT {
-        println!(
-            "cargo:warning=skipping {}, only {percent}% translated",
-            ts.display()
-        );
+        println!("cargo:warning=skipping {}, only {percent}% translated", ts.display());
     }
     percent >= MIN_TRANSLATED_PERCENT
 }
@@ -103,12 +98,7 @@ fn find_qt_tool(names: &[&str]) -> Option<PathBuf> {
                 return Some(PathBuf::from(path));
             }
         }
-        for dir in [
-            "/usr/lib/qt6/bin",
-            "/usr/lib64/qt6/bin",
-            "/usr/lib/x86_64-linux-gnu/qt6/bin",
-            "/usr/libexec/qt6",
-        ] {
+        for dir in ["/usr/lib/qt6/bin", "/usr/lib64/qt6/bin", "/usr/lib/x86_64-linux-gnu/qt6/bin", "/usr/libexec/qt6"] {
             let p = Path::new(dir).join(name);
             if p.exists() {
                 return Some(p);
@@ -133,12 +123,7 @@ fn compile_shaders() -> Vec<String> {
         .into_iter()
         .map(|src| {
             let dest = PathBuf::from(format!("{}.qsb", src.display()));
-            if needs_recompile(
-                &dest,
-                [src.as_path()]
-                    .into_iter()
-                    .chain(includes.iter().map(PathBuf::as_path)),
-            ) {
+            if needs_recompile(&dest, [src.as_path()].into_iter().chain(includes.iter().map(PathBuf::as_path))) {
                 let qsb = qsb.get_or_insert_with(find_qsb);
                 let status = Command::new(&*qsb)
                     .arg("--qt6")
@@ -190,10 +175,9 @@ fn qt_version() -> String {
 
 fn qt_private_include_dirs() -> Vec<String> {
     match (qmake_query("QT_INSTALL_HEADERS"), qmake_query("QT_VERSION")) {
-        (Some(headers), Some(version)) => vec![
-            format!("{headers}/QtGui/{version}"),
-            format!("{headers}/QtGui/{version}/QtGui"),
-        ],
+        (Some(headers), Some(version)) => {
+            vec![format!("{headers}/QtGui/{version}"), format!("{headers}/QtGui/{version}/QtGui")]
+        }
         _ => Vec::new(),
     }
 }
@@ -213,8 +197,7 @@ fn write_clangd_flags(private_includes: &[String]) {
         .find(|dir| dir.ends_with("build"))
         .and_then(|build| build.ancestors().nth(2))
         .expect("target dir");
-    fs::write(target_dir.join("compile_flags.txt"), flags.join("\n"))
-        .expect("write compile_flags.txt");
+    fs::write(target_dir.join("compile_flags.txt"), flags.join("\n")).expect("write compile_flags.txt");
 }
 
 fn main() {
@@ -311,16 +294,8 @@ fn main() {
         .prop_custom_apply("follow_system_colors", kushi::Kind::Bool, "theme.follow_system_colors")
         .prop_custom_apply("follow_system_font", kushi::Kind::Bool, "theme.follow_system_font")
         .prop_custom_apply("font_family", kushi::Kind::QString, "theme.font_family")
-        .prop_at(
-            "font_family_mono",
-            kushi::Kind::QString,
-            "theme.font_family_mono",
-        )
-        .prop_at(
-            "font_family_logs",
-            kushi::Kind::QString,
-            "theme.font_family_logs",
-        )
+        .prop_at("font_family_mono", kushi::Kind::QString, "theme.font_family_mono")
+        .prop_at("font_family_logs", kushi::Kind::QString, "theme.font_family_logs")
         .prop_at("font_weight", kushi::Kind::I32, "theme.font_weight")
         .prop_at("language", kushi::Kind::QString, "language")
         .prop_at("welcome_seen", kushi::Kind::Bool, "state.welcome_seen")
@@ -335,14 +310,22 @@ fn main() {
         .json_accessor("radius_overrides", "BTreeMap<String, u32>", "theme.radii", "radius_overrides_changed")
         .json_accessor("template_vars", "BTreeMap<String, String>", "template_vars", "template_vars_changed")
         .json_accessor("tours_done", "Vec<String>", "state.tours_done", "tours_done_changed")
-        .raw_field_persisted("color_overrides", "BTreeMap<String, String>", "s.theme.colors.clone()", "s.theme.colors = self.color_overrides.clone();")
+        .raw_field_persisted(
+            "color_overrides",
+            "BTreeMap<String, String>",
+            "s.theme.colors.clone()",
+            "s.theme.colors = self.color_overrides.clone();",
+        )
         .raw_field("watchers", "Vec<FileWatcher>", "Vec::new()")
         .raw_field("suppress_reload_until", "Option<Instant>", "None")
         .custom_invokable("initWatcher", "fn init_watcher(self: Pin<&mut AppSettingsBridge>);")
         .custom_invokable("consoleLocked", "fn console_locked(self: &AppSettingsBridge) -> bool;")
         .custom_invokable("availableIconsJson", "fn available_icons_json(self: &AppSettingsBridge) -> QString;")
         .custom_invokable("colorOverride", "fn color_override(self: &AppSettingsBridge, token: &QString) -> QString;")
-        .custom_invokable("setColorOverride", "fn set_color_override(self: Pin<&mut AppSettingsBridge>, token: &QString, hex: &QString);")
+        .custom_invokable(
+            "setColorOverride",
+            "fn set_color_override(self: Pin<&mut AppSettingsBridge>, token: &QString, hex: &QString);",
+        )
         .custom_invokable("overridesJson", "fn overrides_json(self: &AppSettingsBridge) -> QString;")
         .custom_invokable("shareColors", "fn share_colors(self: &AppSettingsBridge, colors: &QString);")
         .custom_invokable("availableFontsJson", "fn available_fonts_json(self: &AppSettingsBridge) -> QString;")
@@ -436,11 +419,8 @@ fn main() {
         .into_iter()
         .partition(|p| qml_tree::is_singleton(p));
 
-    let mut qml_module = QmlModule::new("mitsuki").qml_files(
-        singletons
-            .into_iter()
-            .map(|p| QmlFile::from(p).singleton(true)),
-    );
+    let mut qml_module =
+        QmlModule::new("mitsuki").qml_files(singletons.into_iter().map(|p| QmlFile::from(p).singleton(true)));
     if !hot_reload {
         qml_module = qml_module.qml_files(qml_files);
     }

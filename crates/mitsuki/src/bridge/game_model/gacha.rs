@@ -34,10 +34,7 @@ impl super::qobject::GameModel {
             return QString::default();
         };
         let target = owned.target();
-        QString::from(&format!(
-            r#"{{"manifest_id":"{}","edition_id":"{}"}}"#,
-            target.manifest.id, target.edition.id
-        ))
+        QString::from(&format!(r#"{{"manifest_id":"{}","edition_id":"{}"}}"#, target.manifest.id, target.edition.id))
     }
 
     pub fn gacha_packs(&self, game_id: &QString) -> QString {
@@ -45,17 +42,11 @@ impl super::qobject::GameModel {
         let Some(game) = self.library.game(&gid) else {
             return QString::default();
         };
-        QString::from(
-            &serde_json::to_string(&strategies::packs(game)).unwrap_or_else(|_| "[]".into()),
-        )
+        QString::from(&serde_json::to_string(&strategies::packs(game)).unwrap_or_else(|_| "[]".into()))
     }
 
     pub fn gacha_actions(&self, game_id: &QString) -> QString {
-        let actions = self
-            .library
-            .game(&game_id.to_string())
-            .map(actions::list)
-            .unwrap_or_default();
+        let actions = self.library.game(&game_id.to_string()).map(actions::list).unwrap_or_default();
         QString::from(&serde_json::to_string(&actions).unwrap_or_else(|_| "[]".into()))
     }
 
@@ -80,11 +71,7 @@ impl super::qobject::GameModel {
         QString::from(&serde_json::json!({ "active": active, "fallback": fallback }).to_string())
     }
 
-    pub fn remove_gacha_pack(
-        mut self: Pin<&mut Self>,
-        game_id: &QString,
-        pack: &QString,
-    ) -> QString {
+    pub fn remove_gacha_pack(mut self: Pin<&mut Self>, game_id: &QString, pack: &QString) -> QString {
         let gid = game_id.to_string();
         let pack = pack.to_string();
         let saved_active = self
@@ -128,20 +115,12 @@ impl super::qobject::GameModel {
         };
         let qt_thread = self.as_mut().qt_thread();
         background::spawn(
-            move || async move {
-                owned
-                    .target()
-                    .module()
-                    .pack_sizes()
-                    .await
-                    .map_err(|e| format!("{e:#}"))
-            },
+            move || async move { owned.target().module().pack_sizes().await.map_err(|e| format!("{e:#}")) },
             move |result| match result {
                 Ok(sizes) => {
                     let payload = serde_json::to_string(&sizes).unwrap_or_default();
                     let _ = qt_thread.queue(move |mut m: Pin<&mut super::qobject::GameModel>| {
-                        m.as_mut()
-                            .pack_sizes_ready(&QString::from(&gid), &QString::from(&payload));
+                        m.as_mut().pack_sizes_ready(&QString::from(&gid), &QString::from(&payload));
                     });
                 }
                 Err(e) => tracing::warn!("pack sizes for {gid}: {e}"),
@@ -164,22 +143,14 @@ impl super::qobject::GameModel {
         };
         let qt_thread = self.as_mut().qt_thread();
         background::spawn(
-            move || async move {
-                pulls_history::refresh(&game)
-                    .await
-                    .map_err(|e| format!("{e:#}"))
-            },
+            move || async move { pulls_history::refresh(&game).await.map_err(|e| format!("{e:#}")) },
             move |result| {
                 let (account, error) = match result {
                     Ok(account) => (account.unwrap_or_default(), String::new()),
                     Err(e) => (String::new(), e),
                 };
                 let _ = qt_thread.queue(move |m: Pin<&mut super::qobject::GameModel>| {
-                    m.pulls_history_refreshed(
-                        &QString::from(&gid),
-                        &QString::from(&account),
-                        &QString::from(&error),
-                    );
+                    m.pulls_history_refreshed(&QString::from(&gid), &QString::from(&account), &QString::from(&error));
                 });
             },
         );
@@ -208,12 +179,8 @@ impl super::qobject::GameModel {
         });
     }
 
-    fn update_showcase<F, Fut>(
-        mut self: Pin<&mut Self>,
-        game_id: &QString,
-        language: &QString,
-        update: F,
-    ) where
+    fn update_showcase<F, Fut>(mut self: Pin<&mut Self>, game_id: &QString, language: &QString, update: F)
+    where
         F: FnOnce(TargetBuf, String) -> Fut + Send + 'static,
         Fut: Future<Output = anyhow::Result<bool>> + Send + 'static,
     {
@@ -238,9 +205,7 @@ impl super::qobject::GameModel {
     }
 
     fn gacha_target(&self, game_id: &str) -> Option<TargetBuf> {
-        self.library
-            .game(game_id)
-            .and_then(|g| TargetBuf::for_game(g).ok())
+        self.library.game(game_id).and_then(|g| TargetBuf::for_game(g).ok())
     }
 
     pub fn gacha_launch_controls(&self) -> QString {
@@ -253,11 +218,7 @@ impl super::qobject::GameModel {
         QString::from(&serde_json::to_string(&controls).unwrap_or_else(|_| "[]".into()))
     }
 
-    pub fn select_gacha_launch_choice(
-        mut self: Pin<&mut Self>,
-        control_id: &QString,
-        choice_id: &QString,
-    ) -> QString {
+    pub fn select_gacha_launch_choice(mut self: Pin<&mut Self>, control_id: &QString, choice_id: &QString) -> QString {
         let Some(draft) = self.as_mut().rust_mut().get_mut().draft.as_mut() else {
             return QString::from("no game is being edited");
         };
@@ -345,11 +306,7 @@ impl super::qobject::GameModel {
             return QString::from(r#"{"bytes":0,"segments":0,"has_install":false}"#);
         };
         let install = PathBuf::from(path_s.trim());
-        let temp = if temp_s.trim().is_empty() {
-            None
-        } else {
-            Some(PathBuf::from(temp_s.trim()))
-        };
+        let temp = if temp_s.trim().is_empty() { None } else { Some(PathBuf::from(temp_s.trim())) };
         let info = strategies::inspect_existing(owned.target(), &install, temp.as_deref());
         let json = serde_json::json!({
             "bytes": info.scratch_bytes,
@@ -413,11 +370,7 @@ impl super::qobject::GameModel {
     }
 }
 
-fn select_on_draft(
-    draft: &mut Draft,
-    control_id: &str,
-    choice: Option<&str>,
-) -> anyhow::Result<()> {
+fn select_on_draft(draft: &mut Draft, control_id: &str, choice: Option<&str>) -> anyhow::Result<()> {
     let control = controls::launch_controls(&draft.game)
         .into_iter()
         .find(|c| c.id == control_id)
@@ -425,9 +378,6 @@ fn select_on_draft(
     let mut launch = draft.game.launch.clone();
     control.select(&mut launch, choice)?;
     draft.edit("launch.args".into(), shell_args::join(&launch.args));
-    draft.edit(
-        "launch.env".into(),
-        serde_json::to_string(&launch.env).unwrap_or_default(),
-    );
+    draft.edit("launch.env".into(), serde_json::to_string(&launch.env).unwrap_or_default());
     Ok(())
 }

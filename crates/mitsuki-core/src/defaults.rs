@@ -183,12 +183,7 @@ impl<T: PartialEq + Clone> DefaultSlot<T> for Option<T> {
 }
 
 impl DefaultSlot<IndexMap<String, String>> for IndexMap<String, String> {
-    fn copy_into(
-        &self,
-        field: &mut IndexMap<String, String>,
-        _stock: &IndexMap<String, String>,
-        mode: CopyMode,
-    ) {
+    fn copy_into(&self, field: &mut IndexMap<String, String>, _stock: &IndexMap<String, String>, mode: CopyMode) {
         match mode {
             CopyMode::Seed => {
                 for (k, v) in self {
@@ -291,12 +286,7 @@ pub fn defaults_path() -> PathBuf {
 }
 
 impl Defaults {
-    pub fn apply_to<'a>(
-        &self,
-        game: &mut Game,
-        keys: impl IntoIterator<Item = &'a str>,
-        mode: CopyMode,
-    ) {
+    pub fn apply_to<'a>(&self, game: &mut Game, keys: impl IntoIterator<Item = &'a str>, mode: CopyMode) {
         let stock = ConfigSections::default();
         for key in keys {
             self.copy_field(key, game, &stock, mode);
@@ -323,11 +313,7 @@ impl Defaults {
         }
         match fs_err::read_to_string(&path) {
             Ok(body) => toml::from_str::<Defaults>(&body).unwrap_or_else(|e| {
-                tracing::warn!(
-                    "couldn't parse {}: {} - using empty defaults",
-                    path.display(),
-                    e
-                );
+                tracing::warn!("couldn't parse {}: {} - using empty defaults", path.display(), e);
                 Self::default()
             }),
             Err(e) => {

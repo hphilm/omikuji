@@ -71,16 +71,7 @@ pub async fn apply_install(
         Existing::TrustSize => files,
         Existing::Verify => verify(files, &target_dir, &on_progress, &is_cancelled).await?,
     };
-    download(
-        files,
-        sources,
-        target_dir,
-        CHUNKS_PER_FILE,
-        worker,
-        on_progress,
-        is_cancelled,
-    )
-    .await
+    download(files, sources, target_dir, CHUNKS_PER_FILE, worker, on_progress, is_cancelled).await
 }
 
 pub async fn download(
@@ -108,31 +99,30 @@ pub async fn download(
     let sources = Arc::new(sources);
     let (parallel_files, parallel_chunks) = GachaLimits::load().nested(chunks_per_file);
 
-    let results: Vec<Result<()>> =
-        stream::iter(files.into_iter().enumerate().map(|(idx, file)| {
-            let sources = sources.clone();
-            let target = target_dir.clone();
-            let progress = progress.clone();
-            let worker = worker.clone();
-            async move {
-                if (progress.is_cancelled)() {
-                    return Ok(());
-                }
-                install_one_file(
-                    &file,
-                    &sources[file.source],
-                    &target,
-                    worker.as_ref(),
-                    &progress,
-                    idx as u64 + 1,
-                    parallel_chunks,
-                )
-                .await
+    let results: Vec<Result<()>> = stream::iter(files.into_iter().enumerate().map(|(idx, file)| {
+        let sources = sources.clone();
+        let target = target_dir.clone();
+        let progress = progress.clone();
+        let worker = worker.clone();
+        async move {
+            if (progress.is_cancelled)() {
+                return Ok(());
             }
-        }))
-        .buffer_unordered(parallel_files)
-        .collect()
-        .await;
+            install_one_file(
+                &file,
+                &sources[file.source],
+                &target,
+                worker.as_ref(),
+                &progress,
+                idx as u64 + 1,
+                parallel_chunks,
+            )
+            .await
+        }
+    }))
+    .buffer_unordered(parallel_files)
+    .collect()
+    .await;
 
     for r in results {
         r?;
@@ -161,11 +151,7 @@ async fn install_one_file(
     let journal = Arc::new(parts(&dest));
     let _ = journal.start();
 
-    let f = OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(false)
-        .open(&dest)?;
+    let f = OpenOptions::new().create(true).write(true).truncate(false).open(&dest)?;
     f.set_len(file.size)?;
     let handle = Arc::new(f);
 
@@ -201,14 +187,11 @@ async fn install_one_file(
                 if (progress.is_cancelled)() {
                     return Ok(());
                 }
-                let raw =
-                    http::with_retries(DEFAULT_RETRIES, |_| fetch_chunk(&url, chunk.range)).await?;
+                let raw = http::with_retries(DEFAULT_RETRIES, |_| fetch_chunk(&url, chunk.range)).await?;
                 let name = chunk.name.clone();
                 let unpacked = tokio::task::spawn_blocking(move || match (unpack, worker) {
                     (Unpack::None, _) => Ok(raw),
-                    (Unpack::Zstd, _) => {
-                        zstd::decode_all(&raw[..]).map_err(|e| anyhow!("zstd decode chunk: {e}"))
-                    }
+                    (Unpack::Zstd, _) => zstd::decode_all(&raw[..]).map_err(|e| anyhow!("zstd decode chunk: {e}")),
                     (Unpack::Module, Some(worker)) => worker.unpack(&name, raw),
                     (Unpack::Module, None) => Err(anyhow!("no module to unpack {name}")),
                 })
@@ -247,11 +230,7 @@ async fn install_one_file(
     }
 
     if !has_hash(&dest, &file.hash).await? {
-        return Err(anyhow!(
-            "{} came out wrong, expected {:?}",
-            file.path,
-            file.hash
-        ));
+        return Err(anyhow!("{} came out wrong, expected {:?}", file.path, file.hash));
     }
 
     journal.clear();
@@ -335,10 +314,7 @@ pub fn finished(path: &Path, size: u64) -> bool {
 }
 
 fn parts(dest: &Path) -> Journal {
-    let mut name = dest
-        .file_name()
-        .map(|n| n.to_os_string())
-        .unwrap_or_default();
+    let mut name = dest.file_name().map(|n| n.to_os_string()).unwrap_or_default();
     name.push(".mitsuki-parts");
     Journal::at(dest.with_file_name(name))
 }

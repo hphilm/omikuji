@@ -7,9 +7,7 @@ pub fn eos_overlay_dir() -> PathBuf {
 }
 
 pub fn is_installed() -> bool {
-    eos_overlay_dir()
-        .join("EOSOverlayRenderer-Win64-Shipping.exe")
-        .exists()
+    eos_overlay_dir().join("EOSOverlayRenderer-Win64-Shipping.exe").exists()
         || legendary_dir().join("overlay_install.json").exists()
 }
 
@@ -33,20 +31,12 @@ pub fn enable(prefix: &Path) -> Result<()> {
     }
 
     tracing::info!("enabling EOS overlay for prefix {} ...", prefix.display());
-    legendary_output(
-        legendary_command()?
-            .args(["eos-overlay", "enable", "--prefix"])
-            .arg(prefix),
-    )?;
+    legendary_output(legendary_command()?.args(["eos-overlay", "enable", "--prefix"]).arg(prefix))?;
     Ok(())
 }
 
 pub fn disable(prefix: &Path) -> Result<()> {
     tracing::info!("disabling EOS overlay for prefix {} ...", prefix.display());
-    legendary_output(
-        legendary_command()?
-            .args(["eos-overlay", "disable", "--prefix"])
-            .arg(prefix),
-    )?;
+    legendary_output(legendary_command()?.args(["eos-overlay", "disable", "--prefix"]).arg(prefix))?;
     Ok(())
 }

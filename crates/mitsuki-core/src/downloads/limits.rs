@@ -50,11 +50,7 @@ impl StoreLimits {
 
     pub fn gog() -> Self {
         Self {
-            workers: AppSettings::load()
-                .download
-                .gog
-                .workers
-                .clamp(0, MAX_WORKERS),
+            workers: AppSettings::load().download.gog.workers.clamp(0, MAX_WORKERS),
             shared_memory_mb: None,
         }
     }
@@ -80,10 +76,7 @@ mod tests {
     #[test]
     fn nested_stays_within_budget() {
         for connections in 1..=MAX_CONNECTIONS as usize {
-            let limits = GachaLimits {
-                connections,
-                patch_threads: 4,
-            };
+            let limits = GachaLimits { connections, patch_threads: 4 };
             let (outer, inner) = limits.nested(4);
             assert!(outer >= 1 && inner >= 1);
             assert!(outer * inner <= connections);

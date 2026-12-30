@@ -34,19 +34,14 @@ impl Library {
 
     pub fn other_edition(&self, app_id: &str) -> Option<&Game> {
         let (prefix, edition) = split_app_id(app_id)?;
-        self.game.iter().find(|g| {
-            g.gacha_app_id()
-                .is_some_and(|(p, e)| p == prefix && e != edition)
-        })
+        self.game
+            .iter()
+            .find(|g| g.gacha_app_id().is_some_and(|(p, e)| p == prefix && e != edition))
     }
 }
 
 pub(super) fn drop_broken_merges(games: &mut [Game]) {
-    let cards: HashSet<String> = games
-        .iter()
-        .filter(|g| !g.is_merged())
-        .map(|g| g.id().to_string())
-        .collect();
+    let cards: HashSet<String> = games.iter().filter(|g| !g.is_merged()).map(|g| g.id().to_string()).collect();
     for game in games {
         game.metadata.merged_into.take_if(|id| !cards.contains(id));
     }
@@ -84,20 +79,12 @@ fn is_unique<T: PartialEq>(items: &[T], item: &T) -> bool {
 
 fn name_key(game: &Game) -> String {
     let slug = slugify(&game.metadata.name);
-    if slug.is_empty() {
-        game.metadata.name.clone()
-    } else {
-        slug
-    }
+    if slug.is_empty() { game.metadata.name.clone() } else { slug }
 }
 
-fn source_labels(
-    versions: &[&Game],
-    manifests: &LazyCell<Vec<GachaManifest>>,
-) -> Vec<Option<String>> {
+fn source_labels(versions: &[&Game], manifests: &LazyCell<Vec<GachaManifest>>) -> Vec<Option<String>> {
     let prefix = |game: &Game| game.gacha_app_id().map(|(prefix, _)| prefix.to_string());
-    let same_gacha = prefix(versions[0])
-        .is_some_and(|p| versions.iter().all(|g| prefix(g).as_ref() == Some(&p)));
+    let same_gacha = prefix(versions[0]).is_some_and(|p| versions.iter().all(|g| prefix(g).as_ref() == Some(&p)));
     let names: Vec<String> = versions.iter().map(|g| name_key(g)).collect();
     versions
         .iter()

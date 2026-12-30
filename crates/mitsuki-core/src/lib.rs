@@ -47,9 +47,7 @@ pub mod wine_tools;
 use std::path::PathBuf;
 
 pub fn data_dir() -> PathBuf {
-    dirs::data_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("mitsuki")
+    dirs::data_dir().unwrap_or_else(|| PathBuf::from(".")).join("mitsuki")
 }
 
 pub fn library_dir() -> PathBuf {
@@ -81,11 +79,7 @@ pub fn tools_dir() -> PathBuf {
 }
 
 fn components_subdir(override_path: &str, sub: &str) -> PathBuf {
-    if override_path.is_empty() {
-        components_dir().join(sub)
-    } else {
-        settings::expand(override_path)
-    }
+    if override_path.is_empty() { components_dir().join(sub) } else { settings::expand(override_path) }
 }
 
 pub fn prefixes_dir() -> PathBuf {

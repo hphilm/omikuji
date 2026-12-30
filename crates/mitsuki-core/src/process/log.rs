@@ -24,9 +24,7 @@ pub(super) fn spawn_writer(game_id: String, log_path: Option<PathBuf>) -> SyncSe
             .and_then(|p| OpenOptions::new().create(true).append(true).open(p).ok())
             .map(BufWriter::new);
         while let Ok(first) = rx.recv() {
-            let batch: Vec<String> = iter::once(first)
-                .chain(rx.try_iter().take(BACKLOG_LINES))
-                .collect();
+            let batch: Vec<String> = iter::once(first).chain(rx.try_iter().take(BACKLOG_LINES)).collect();
             if let Some(f) = file.as_mut() {
                 for line in &batch {
                     let _ = writeln!(f, "{line}");
@@ -54,29 +52,16 @@ fn section(title: &str) -> String {
 
 fn preamble(env: &HashMap<String, String>) -> Vec<String> {
     let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S");
-    let mut lines = vec![
-        section(&format!("mitsuki {} - {now}", env!("CARGO_PKG_VERSION"))),
-        String::new(),
-        section("environment"),
-    ];
-    lines.extend(
-        launch::env_overrides(env)
-            .into_iter()
-            .map(|(k, v)| format!("{k}={v}")),
-    );
+    let mut lines =
+        vec![section(&format!("mitsuki {} - {now}", env!("CARGO_PKG_VERSION"))), String::new(), section("environment")];
+    lines.extend(launch::env_overrides(env).into_iter().map(|(k, v)| format!("{k}={v}")));
     lines
 }
 
 pub(super) fn command_header(name: &str, cmd: &Command) -> Vec<String> {
     let text = |s: &OsStr| s.to_string_lossy().into_owned();
-    let env = cmd
-        .get_envs()
-        .filter_map(|(k, v)| Some((text(k), text(v?))))
-        .collect();
-    let command: Vec<String> = iter::once(cmd.get_program())
-        .chain(cmd.get_args())
-        .map(text)
-        .collect();
+    let env = cmd.get_envs().filter_map(|(k, v)| Some((text(k), text(v?)))).collect();
+    let command: Vec<String> = iter::once(cmd.get_program()).chain(cmd.get_args()).map(text).collect();
 
     let mut lines = preamble(&env);
     lines.extend([

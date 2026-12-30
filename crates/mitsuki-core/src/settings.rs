@@ -58,9 +58,7 @@ impl ApiKey {
     }
 
     pub fn saved(self) -> String {
-        read_disk()
-            .map(|mut s| std::mem::take(self.slot(&mut s)))
-            .unwrap_or_default()
+        read_disk().map(|mut s| std::mem::take(self.slot(&mut s))).unwrap_or_default()
     }
 
     pub fn save(self, value: &str) -> std::io::Result<()> {
@@ -77,8 +75,7 @@ pub struct ScriptsSettings {
 impl Default for ScriptsSettings {
     fn default() -> Self {
         Self {
-            fetch_url: "https://raw.githubusercontent.com/mitsuki-launcher/mitsuki-scripts/master"
-                .into(),
+            fetch_url: "https://raw.githubusercontent.com/mitsuki-launcher/mitsuki-scripts/master".into(),
         }
     }
 }
@@ -134,9 +131,7 @@ impl Default for PathsSettings {
             runtime_dir: s("runtime"),
             scripts_dir: s("scripts"),
             saves_dir: s("saves"),
-            desktop_dir: dirs::desktop_dir()
-                .map(path_string)
-                .unwrap_or_else(|| "~/Desktop".into()),
+            desktop_dir: dirs::desktop_dir().map(path_string).unwrap_or_else(|| "~/Desktop".into()),
         }
     }
 }
@@ -161,14 +156,11 @@ pub struct AssetsSettings {
 }
 
 const ASSETS_URL: &str = "https://raw.githubusercontent.com/mitsuki-launcher/mitsuki-assets/dist";
-const MAIN_ASSETS_URL: &str =
-    "https://raw.githubusercontent.com/mitsuki-launcher/mitsuki-assets/main";
+const MAIN_ASSETS_URL: &str = "https://raw.githubusercontent.com/mitsuki-launcher/mitsuki-assets/main";
 
 impl Default for AssetsSettings {
     fn default() -> Self {
-        Self {
-            fetch_url: ASSETS_URL.into(),
-        }
+        Self { fetch_url: ASSETS_URL.into() }
     }
 }
 
@@ -240,10 +232,9 @@ fn seed(settings: &Settings) {
     }
     match save(settings) {
         Ok(()) => SEEDED.store(true, Ordering::Relaxed),
-        Err(e) => tracing::warn!(
-            "couldn't write defaults to {}: {e} - running in-memory only",
-            settings_path().display()
-        ),
+        Err(e) => {
+            tracing::warn!("couldn't write defaults to {}: {e} - running in-memory only", settings_path().display())
+        }
     }
 }
 
@@ -266,8 +257,7 @@ pub fn update(edit: impl FnOnce(&mut Settings)) -> std::io::Result<()> {
 fn read_disk() -> std::io::Result<Settings> {
     let path = settings_path();
     let contents = fs_err::read_to_string(&path)?;
-    toml::from_str(&contents)
-        .map_err(|e| std::io::Error::other(format!("couldn't parse {}: {e}", path.display())))
+    toml::from_str(&contents).map_err(|e| std::io::Error::other(format!("couldn't parse {}: {e}", path.display())))
 }
 
 fn load_or_default() -> Settings {

@@ -23,11 +23,7 @@ pub struct RemoteScript {
 }
 
 pub fn fetch_base() -> String {
-    settings::get()
-        .scripts
-        .fetch_url
-        .trim_end_matches('/')
-        .to_string()
+    settings::get().scripts.fetch_url.trim_end_matches('/').to_string()
 }
 
 fn get(url: &str) -> Result<blocking::Response> {
@@ -44,9 +40,7 @@ pub fn fetch_index() -> Result<Vec<RemoteScript>> {
         return Ok(Vec::new());
     }
     let url = format!("{base}/index.json");
-    let list = get(&url)?
-        .json::<Vec<RemoteScript>>()
-        .context("invalid index.json")?;
+    let list = get(&url)?.json::<Vec<RemoteScript>>().context("invalid index.json")?;
     Ok(list)
 }
 
@@ -60,18 +54,9 @@ pub fn install_remote(entry: &RemoteScript) -> Result<PathBuf> {
         bail!("scripts fetch url is not configured");
     }
     if !plain_name(&entry.author) || !plain_name(&entry.slug) {
-        bail!(
-            "refusing suspicious script path {}/{}",
-            entry.author,
-            entry.slug
-        );
+        bail!("refusing suspicious script path {}/{}", entry.author, entry.slug);
     }
-    let toml_name = entry
-        .toml
-        .rsplit('/')
-        .next()
-        .unwrap_or_default()
-        .to_string();
+    let toml_name = entry.toml.rsplit('/').next().unwrap_or_default().to_string();
     if !plain_name(&toml_name) {
         bail!("refusing suspicious script file name {toml_name}");
     }
@@ -86,12 +71,7 @@ pub fn install_remote(entry: &RemoteScript) -> Result<PathBuf> {
     fs_err::write(&toml_path, &text)?;
 
     if !entry.icon.is_empty() {
-        let icon_name = entry
-            .icon
-            .rsplit('/')
-            .next()
-            .unwrap_or_default()
-            .to_string();
+        let icon_name = entry.icon.rsplit('/').next().unwrap_or_default().to_string();
         if plain_name(&icon_name) {
             let fetched = get(&format!("{base}/{}", entry.icon)).and_then(|r| Ok(r.bytes()?));
             match fetched {

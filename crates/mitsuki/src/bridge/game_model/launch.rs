@@ -97,13 +97,7 @@ impl super::qobject::GameModel {
         Some(game)
     }
 
-    pub fn launch_exe(
-        &self,
-        target: &QString,
-        runner: &QString,
-        prefix: &QString,
-        show_logs: bool,
-    ) -> bool {
+    pub fn launch_exe(&self, target: &QString, runner: &QString, prefix: &QString, show_logs: bool) -> bool {
         let log_id = target.to_string();
         let target = RunTarget::parse(&log_id);
         run_detached(
@@ -113,22 +107,12 @@ impl super::qobject::GameModel {
         )
     }
 
-    pub fn exe_needs_prefix_prep(
-        &self,
-        target: &QString,
-        runner: &QString,
-        prefix: &QString,
-    ) -> bool {
+    pub fn exe_needs_prefix_prep(&self, target: &QString, runner: &QString, prefix: &QString) -> bool {
         let target = RunTarget::parse(&target.to_string());
         prefixes::prefix_needs_bootstrap(&target.game(&runner.to_string(), &prefix.to_string()))
     }
 
-    pub fn prepare_exe_prefix(
-        self: Pin<&mut Self>,
-        target: &QString,
-        runner: &QString,
-        prefix: &QString,
-    ) {
+    pub fn prepare_exe_prefix(self: Pin<&mut Self>, target: &QString, runner: &QString, prefix: &QString) {
         let target = RunTarget::parse(&target.to_string());
         self.bootstrap_in_background(target.game(&runner.to_string(), &prefix.to_string()));
     }
@@ -303,10 +287,7 @@ fn spawn_launch(game: Game) -> bool {
     }
 
     if game.system.prevent_sleep {
-        inhibit::acquire(
-            &game.metadata.id,
-            &format!("Playing {}", game.metadata.name),
-        );
+        inhibit::acquire(&game.metadata.id, &format!("Playing {}", game.metadata.name));
     }
 
     session::spawn(game);

@@ -10,8 +10,5 @@ pub fn avatar() -> Option<PathBuf> {
     let icon = unsafe { CStr::from_ptr(mitsuki_accounts_icon_file()) };
     let account = PathBuf::from(OsStr::from_bytes(icon.to_bytes()));
     let face = dirs::home_dir().map(|home| home.join(".face"));
-    [Some(account), face]
-        .into_iter()
-        .flatten()
-        .find(|path| path.is_file())
+    [Some(account), face].into_iter().flatten().find(|path| path.is_file())
 }

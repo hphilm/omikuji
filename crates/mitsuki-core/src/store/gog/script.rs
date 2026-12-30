@@ -36,10 +36,7 @@ fn redist_dir() -> PathBuf {
 }
 
 fn interpreter_path() -> PathBuf {
-    redist_dir()
-        .join("__redist")
-        .join(INTERPRETER_ID)
-        .join("scriptinterpreter.exe")
+    redist_dir().join("__redist").join(INTERPRETER_ID).join("scriptinterpreter.exe")
 }
 
 pub fn fetch_interpreter() -> Result<()> {
@@ -58,11 +55,7 @@ pub fn fetch_interpreter() -> Result<()> {
     Ok(())
 }
 
-pub fn run_install_scripts(
-    game: &Game,
-    wine_exe: &Path,
-    env: &HashMap<String, String>,
-) -> Result<()> {
+pub fn run_install_scripts(game: &Game, wine_exe: &Path, env: &HashMap<String, String>) -> Result<()> {
     let app_id = game.effective_app_id();
     let Some(manifest) = manifest(app_id).filter(|m| m.script_interpreter) else {
         return Ok(());
@@ -148,7 +141,6 @@ impl ScriptRun<'_> {
 }
 
 fn script_digest(install_path: &Path, product_id: &str) -> String {
-    let script =
-        fs_err::read(install_path.join(format!("goggame-{product_id}.script"))).unwrap_or_default();
+    let script = fs_err::read(install_path.join(format!("goggame-{product_id}.script"))).unwrap_or_default();
     format!("{:x}", Sha256::digest(script))
 }

@@ -90,12 +90,7 @@ pub fn view(game: &Game, account: &str) -> Option<HistoryView> {
     };
     let prefix = file_prefix(target.manifest, &target.edition.id);
     let accounts = accounts_by_last_refresh(&prefix);
-    let Some(account) = accounts
-        .iter()
-        .find(|known| *known == account)
-        .or(accounts.first())
-        .cloned()
-    else {
+    let Some(account) = accounts.iter().find(|known| *known == account).or(accounts.first()).cloned() else {
         return Some(HistoryView::default());
     };
     let (banners, error) = match SavedHistory::load(&prefix, &account) {
@@ -115,14 +110,12 @@ pub fn view(game: &Game, account: &str) -> Option<HistoryView> {
 pub async fn refresh(game: &Game) -> Result<Option<String>> {
     let owned = TargetBuf::for_game(game)?;
     let target = owned.target();
-    let root = strategies::install_root_for(&game.source.app_id, &game.metadata.exe)
-        .context("can't find the game folder")?;
+    let root =
+        strategies::install_root_for(&game.source.app_id, &game.metadata.exe).context("can't find the game folder")?;
     let user_folder = effective_prefix(game).and_then(|prefix| user_folder(&prefix));
     let prefix = file_prefix(target.manifest, &target.edition.id);
-    let Some(PullsHistory { account, banners }) = target
-        .module()
-        .pulls_history(&root, user_folder, newest_saved(&prefix))
-        .await?
+    let Some(PullsHistory { account, banners }) =
+        target.module().pulls_history(&root, user_folder, newest_saved(&prefix)).await?
     else {
         return Ok(None);
     };
@@ -140,11 +133,7 @@ pub fn add_edition_to_old_files() {
     };
     let manifests = manifest::load_all();
     for file in files.flatten() {
-        let Some(name) = file
-            .file_name()
-            .to_str()
-            .and_then(|name| name_with_edition(name, &manifests))
-        else {
+        let Some(name) = file.file_name().to_str().and_then(|name| name_with_edition(name, &manifests)) else {
             continue;
         };
         let renamed = file.path().with_file_name(name);
@@ -216,8 +205,7 @@ impl SavedHistory {
     fn load(prefix: &str, account: &str) -> Result<Self> {
         let path = history_path(prefix, account)?;
         match fs_err::read(&path) {
-            Ok(body) => serde_json::from_slice(&body)
-                .with_context(|| format!("can't read {}", path.display())),
+            Ok(body) => serde_json::from_slice(&body).with_context(|| format!("can't read {}", path.display())),
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(Self::default()),
             Err(e) => Err(e.into()),
         }
@@ -239,10 +227,7 @@ impl SavedHistory {
                     saved.add(pulls);
                 }
                 None => {
-                    let mut saved = SavedBanner {
-                        banner,
-                        pulls: Vec::new(),
-                    };
+                    let mut saved = SavedBanner { banner, pulls: Vec::new() };
                     saved.add(pulls);
                     self.banners.push(saved);
                 }
@@ -260,10 +245,7 @@ impl SavedBanner {
         let mut pulls: Vec<SavedPull> = fetched
             .into_iter()
             .take(new)
-            .map(|pull| SavedPull {
-                pull,
-                older_missing: false,
-            })
+            .map(|pull| SavedPull { pull, older_missing: false })
             .collect();
         if let Some(oldest) = pulls.last_mut() {
             oldest.older_missing = !overlaps;
@@ -286,28 +268,18 @@ impl SavedBanner {
         let mut top_in_bundle = false;
         let mut rows = Vec::with_capacity(self.pulls.len());
         for (saved, number) in self.pulls.into_iter().rev().zip(1..) {
-            let SavedPull {
-                pull,
-                older_missing,
-            } = saved;
+            let SavedPull { pull, older_missing } = saved;
             if older_missing {
                 since_top = Pity::zero(false);
                 bundle = 0;
                 top_in_bundle = false;
             }
-            let pity = (!pull.skips_pity).then(|| Pity {
-                pulls: since_top.pulls + 1,
-                ..since_top
-            });
+            let pity = (!pull.skips_pity).then(|| Pity { pulls: since_top.pulls + 1, ..since_top });
             if let Some(pity) = pity {
                 bundle += 1;
                 top_in_bundle |= pull.rarity >= self.banner.top_rarity;
                 if bundle >= self.banner.pulls_per_pity {
-                    since_top = if top_in_bundle {
-                        Pity::zero(true)
-                    } else {
-                        pity
-                    };
+                    since_top = if top_in_bundle { Pity::zero(true) } else { pity };
                     bundle = 0;
                     top_in_bundle = false;
                 }

@@ -25,10 +25,7 @@ use unicode_width::UnicodeWidthStr;
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Cmd>,
-    #[arg(
-        value_name = "FILE",
-        help = "Windows executable or URI to open via a wine runner + prefix picker"
-    )]
+    #[arg(value_name = "FILE", help = "Windows executable or URI to open via a wine runner + prefix picker")]
     pub file: Option<String>,
     #[arg(long, conflicts_with = "file", help = "Start hidden in the tray")]
     pub silent: bool,
@@ -39,10 +36,7 @@ pub enum Cmd {
     #[command(about = "Launch a game by slug, id, or slug_id")]
     Run {
         target: String,
-        #[arg(
-            long,
-            help = "Report failures in the mitsuki window instead of on stderr"
-        )]
+        #[arg(long, help = "Report failures in the mitsuki window instead of on stderr")]
         notify_gui: bool,
     },
     #[command(about = "List the games in the library")]
@@ -58,7 +52,10 @@ pub enum Cmd {
 pub enum CliAction {
     RenameMigration,
     Exit(i32),
-    Gui { silent: bool, console: bool },
+    Gui {
+        silent: bool,
+        console: bool,
+    },
     RunExe(String),
 }
 
@@ -70,26 +67,17 @@ pub fn dispatch() -> CliAction {
             let handle = std::thread::spawn(move || run_game(&target, notify_gui));
             match handle.join().unwrap_or(1) {
                 0 => CliAction::Exit(0),
-                _ if notify_gui => CliAction::Gui {
-                    silent: false,
-                    console: false,
-                },
+                _ if notify_gui => CliAction::Gui { silent: false, console: false },
                 code => CliAction::Exit(code),
             }
         }
         Some(Cmd::List) => CliAction::Exit(list_games()),
         Some(Cmd::Endpoints) => CliAction::Exit(check_endpoints()),
-        Some(Cmd::Console) => CliAction::Gui {
-            silent: false,
-            console: true,
-        },
+        Some(Cmd::Console) => CliAction::Gui { silent: false, console: true },
         Some(Cmd::PadTest) => CliAction::Exit(pad_test::run()),
         None => match cli.file {
             Some(file) => CliAction::RunExe(file),
-            None => CliAction::Gui {
-                silent: cli.silent,
-                console: false,
-            },
+            None => CliAction::Gui { silent: cli.silent, console: false },
         },
     }
 }
@@ -115,19 +103,12 @@ impl Report {
 }
 
 fn run_game(input: &str, notify_gui: bool) -> i32 {
-    let mut report = Report {
-        gui: notify_gui,
-        game_id: String::new(),
-    };
+    let mut report = Report { gui: notify_gui, game_id: String::new() };
 
     let library = match Library::load() {
         Ok(l) => l,
         Err(e) => {
-            report.error(
-                Phrase::LaunchFailed,
-                Phrase::LibraryLoadFailed.with([e]),
-                ErrorAction::None,
-            );
+            report.error(Phrase::LaunchFailed, Phrase::LibraryLoadFailed.with([e]), ErrorAction::None);
             return 1;
         }
     };
@@ -137,20 +118,12 @@ fn run_game(input: &str, notify_gui: bool) -> i32 {
         Resolved::Multiple(matches) => match pick_from_matches(&matches) {
             Some(idx) => matches[idx].clone(),
             None => {
-                report.error(
-                    Phrase::LaunchFailed,
-                    Phrase::SeveralMatches.with([input]),
-                    ErrorAction::None,
-                );
+                report.error(Phrase::LaunchFailed, Phrase::SeveralMatches.with([input]), ErrorAction::None);
                 return 2;
             }
         },
         Resolved::NotFound => {
-            report.error(
-                Phrase::LaunchFailed,
-                Phrase::NoMatch.with([input]),
-                ErrorAction::None,
-            );
+            report.error(Phrase::LaunchFailed, Phrase::NoMatch.with([input]), ErrorAction::None);
             return 1;
         }
     };
@@ -169,11 +142,7 @@ fn resolve_target<'a>(lib: &'a Library, input: &str) -> Resolved<'a> {
     let lower = input.to_lowercase();
     let id = id_from_slug_id(&lower);
 
-    if let Some(g) = lib
-        .game
-        .iter()
-        .find(|g| g.metadata.id.eq_ignore_ascii_case(id))
-    {
+    if let Some(g) = lib.game.iter().find(|g| g.metadata.id.eq_ignore_ascii_case(id)) {
         return Resolved::Found(g);
     }
 
@@ -215,19 +184,8 @@ fn pick_from_matches(matches: &[&Game]) -> Option<usize> {
 
 fn print_matches(matches: &[&Game]) {
     for (i, g) in matches.iter().enumerate() {
-        let last = if g.metadata.last_played.is_empty() {
-            "never"
-        } else {
-            &g.metadata.last_played
-        };
-        eprintln!(
-            "  {}) {}  -  {}  -  {}  -  {}",
-            i + 1,
-            g.metadata.name,
-            g.metadata.id,
-            playtime_hours(g),
-            last
-        );
+        let last = if g.metadata.last_played.is_empty() { "never" } else { &g.metadata.last_played };
+        eprintln!("  {}) {}  -  {}  -  {}  -  {}", i + 1, g.metadata.name, g.metadata.id, playtime_hours(g), last);
     }
 }
 
@@ -288,27 +246,19 @@ fn check_endpoints() -> i32 {
                 endpoint.edition.clone(),
                 endpoint.biz.clone(),
                 endpoint.host.clone(),
-                endpoint
-                    .ping
-                    .map_or("-".to_string(), |ping| format!("{} ms", ping.as_millis())),
+                endpoint.ping.map_or("-".to_string(), |ping| format!("{} ms", ping.as_millis())),
                 endpoint.state.to_string(),
             ]
         })
         .collect();
-    print_outlined_table(
-        ["Game", "Edition", "Biz", "Endpoint", "Ping", "State"],
-        &rows,
-        |row| match report.endpoints[row].state {
+    print_outlined_table(["Game", "Edition", "Biz", "Endpoint", "Ping", "State"], &rows, |row| {
+        match report.endpoints[row].state {
             State::Up => AnsiColor::Green.on_default(),
             _ => AnsiColor::Red.on_default(),
-        },
-    );
+        }
+    });
 
-    let up = report
-        .endpoints
-        .iter()
-        .filter(|endpoint| endpoint.state == State::Up)
-        .count();
+    let up = report.endpoints.iter().filter(|endpoint| endpoint.state == State::Up).count();
     println!("\n{up} of {} endpoints are up", rows.len());
     for error in &report.errors {
         eprintln!("{error}");
@@ -319,12 +269,8 @@ fn check_endpoints() -> i32 {
 fn aligned<const N: usize>(header: [&str; N], rows: &[[String; N]]) -> Vec<[String; N]> {
     let header = header.map(String::from);
     let lines = || [&header].into_iter().chain(rows);
-    let widths: [usize; N] = std::array::from_fn(|column| {
-        lines()
-            .map(|row| row[column].width())
-            .max()
-            .unwrap_or_default()
-    });
+    let widths: [usize; N] =
+        std::array::from_fn(|column| lines().map(|row| row[column].width()).max().unwrap_or_default());
     lines()
         .map(|row| {
             std::array::from_fn(|column| {
@@ -342,11 +288,7 @@ fn print_table<const N: usize>(header: [&str; N], rows: &[[String; N]]) {
     }
 }
 
-fn print_outlined_table<const N: usize>(
-    header: [&str; N],
-    rows: &[[String; N]],
-    last_column: impl Fn(usize) -> Style,
-) {
+fn print_outlined_table<const N: usize>(header: [&str; N], rows: &[[String; N]], last_column: impl Fn(usize) -> Style) {
     let rows = aligned(header, rows);
     let border = |left: &str, joint: &str, right: &str| {
         let dashes = rows[0].each_ref().map(|cell| "─".repeat(cell.width() + 2));
@@ -392,11 +334,7 @@ fn launch_and_wait(game: &Game, report: &Report) -> i32 {
     if let Err(e) = launch::start(game) {
         match e.downcast_ref::<SaveConflict>() {
             Some(conflict) if report.gui => process::notify_save_conflict(conflict.clone()),
-            _ => report.error(
-                Phrase::LaunchFailed,
-                launch::error_text(&e),
-                ErrorAction::for_launch_error(&e),
-            ),
+            _ => report.error(Phrase::LaunchFailed, launch::error_text(&e), ErrorAction::for_launch_error(&e)),
         }
         return 1;
     }

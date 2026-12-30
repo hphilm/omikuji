@@ -101,11 +101,7 @@ impl GogStore {
             .or_else(|| v.pointer("/userName").and_then(|n| n.as_str()))
             .unwrap_or("")
             .to_string();
-        let userdata_id = v
-            .get("userId")
-            .and_then(|i| i.as_str())
-            .unwrap_or("")
-            .to_string();
+        let userdata_id = v.get("userId").and_then(|i| i.as_str()).unwrap_or("").to_string();
         if !name.is_empty() {
             self.display_name = name.clone();
         }
@@ -117,11 +113,7 @@ impl GogStore {
                 self.user_id
             );
         }
-        tracing::info!(
-            "refresh_user_data ok - username='{}' token_user_id='{}'",
-            self.display_name,
-            self.user_id
-        );
+        tracing::info!("refresh_user_data ok - username='{}' token_user_id='{}'", self.display_name, self.user_id);
         save_user_data(&UserData {
             username: self.display_name.clone(),
             user_id: self.user_id.clone(),
@@ -141,19 +133,12 @@ impl GogStore {
         }
 
         let creds = read_credentials().await?;
-        tracing::debug!(
-            "hitting galaxy-library for user_id={} (token len {})",
-            self.user_id,
-            creds.access_token.len()
-        );
+        tracing::debug!("hitting galaxy-library for user_id={} (token len {})", self.user_id, creds.access_token.len());
         let client = http::client();
         let mut ids = Vec::new();
         let mut page_token: Option<String> = None;
 
-        let url = format!(
-            "https://galaxy-library.gog.com/users/{}/releases",
-            self.user_id
-        );
+        let url = format!("https://galaxy-library.gog.com/users/{}/releases", self.user_id);
         loop {
             let mut request = client.get(&url).bearer_auth(&creds.access_token);
             if let Some(tok) = &page_token {
@@ -181,11 +166,7 @@ impl GogStore {
                     .filter(|id| !id.is_empty())
                     .map(String::from)
             }));
-            match v
-                .get("next_page_token")
-                .and_then(|t| t.as_str())
-                .filter(|s| !s.is_empty())
-            {
+            match v.get("next_page_token").and_then(|t| t.as_str()).filter(|s| !s.is_empty()) {
                 Some(tok) => page_token = Some(tok.to_string()),
                 None => break,
             }
@@ -261,12 +242,7 @@ pub fn launch_options(app_name: &str) -> Vec<LaunchOption> {
         .unwrap_or_default()
 }
 
-pub fn record_install(
-    app_name: &str,
-    install_path: &Path,
-    executable: &str,
-    title: &str,
-) -> Result<()> {
+pub fn record_install(app_name: &str, install_path: &Path, executable: &str, title: &str) -> Result<()> {
     let entry = store::registry::Entry {
         install_path: install_path.to_path_buf(),
         executable: executable.to_string(),
@@ -285,13 +261,10 @@ pub fn uninstall(app_name: &str, fallback_title: &str) -> Result<()> {
     {
         let path = &installed.install_path;
         fs_err::remove_dir_all(path).map_err(|e| anyhow!("Failed to remove install dir: {e}"))?;
-        let wrapper_name =
-            install_wrapper_dir_name(installed.title.as_deref().unwrap_or(fallback_title));
+        let wrapper_name = install_wrapper_dir_name(installed.title.as_deref().unwrap_or(fallback_title));
         if !wrapper_name.is_empty()
             && let Some(parent) = path.parent()
-            && parent
-                .file_name()
-                .is_some_and(|n| n.to_string_lossy() == wrapper_name)
+            && parent.file_name().is_some_and(|n| n.to_string_lossy() == wrapper_name)
         {
             let _ = fs_err::remove_dir(parent);
         }
@@ -304,10 +277,7 @@ pub fn uninstall(app_name: &str, fallback_title: &str) -> Result<()> {
 
 // must stay in sync with folderName in qml/components/lib/Paths.js
 pub fn install_wrapper_dir_name(title: &str) -> String {
-    let name: String = title
-        .chars()
-        .filter(|c| !"\\/:*?\"<>|".contains(*c))
-        .collect();
+    let name: String = title.chars().filter(|c| !"\\/:*?\"<>|".contains(*c)).collect();
     match name.trim() {
         "" => "Game".to_string(),
         trimmed => trimmed.to_string(),
@@ -317,9 +287,7 @@ pub fn install_wrapper_dir_name(title: &str) -> String {
 async fn fetch_dlc_art(app_name: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
     let Ok(resp) = http::client()
-        .get(format!(
-            "https://api.gog.com/products/{app_name}?expand=expanded_dlcs"
-        ))
+        .get(format!("https://api.gog.com/products/{app_name}?expand=expanded_dlcs"))
         .send()
         .await
     else {
@@ -342,11 +310,7 @@ async fn fetch_dlc_art(app_name: &str) -> HashMap<String, String> {
         else {
             continue;
         };
-        let url = if let Some(rest) = url.strip_prefix("//") {
-            format!("https://{rest}")
-        } else {
-            url.to_string()
-        };
+        let url = if let Some(rest) = url.strip_prefix("//") { format!("https://{rest}") } else { url.to_string() };
         out.insert(id.to_string(), url);
     }
     out
@@ -359,11 +323,7 @@ fn extract_dlcs(v: &serde_json::Value) -> Vec<Dlc> {
     list.iter()
         .filter_map(|d| {
             let id = d.get("id")?.as_str()?.to_string();
-            let title = d
-                .get("title")
-                .and_then(|t| t.as_str())
-                .unwrap_or_default()
-                .to_string();
+            let title = d.get("title").and_then(|t| t.as_str()).unwrap_or_default().to_string();
             let (install_bytes, download_bytes) = extract_sizes(d);
             Some(Dlc {
                 id,
@@ -383,10 +343,7 @@ pub async fn fetch_install_size(app_name: &str) -> Result<InstallSize> {
     if extract_sizes(&info) == (0, 0)
         && let Some(build_id) = latest_build_id(&info)
     {
-        tracing::debug!(
-            "no manifest in default response - retrying with --build {}",
-            build_id
-        );
+        tracing::debug!("no manifest in default response - retrying with --build {}", build_id);
         match gogdl_info(app_name, Some(&build_id)).await {
             Ok(pinned) if extract_sizes(&pinned) != (0, 0) => info = pinned,
             Ok(_) => tracing::error!("--build retry still returned no sizes"),
@@ -397,11 +354,7 @@ pub async fn fetch_install_size(app_name: &str) -> Result<InstallSize> {
     let (install_bytes, download_bytes) = extract_sizes(&info);
     if install_bytes == 0 && download_bytes == 0 {
         let dump = serde_json::to_string_pretty(&info).unwrap_or_default();
-        tracing::warn!(
-            "no manifest sizes for {} - full gogdl info response:\n{}",
-            app_name,
-            dump
-        );
+        tracing::warn!("no manifest sizes for {} - full gogdl info response:\n{}", app_name, dump);
     }
     let mut dlcs = extract_dlcs(&info);
     if !dlcs.is_empty() {
@@ -441,14 +394,8 @@ fn extract_sizes(v: &serde_json::Value) -> (u64, u64) {
             .or_else(|| size.iter().find(|(k, _)| k.as_str() != "*").map(|(_, v)| v));
 
         if let Some(locale) = pick {
-            let install = locale
-                .get("disk_size")
-                .and_then(|x| x.as_u64())
-                .unwrap_or(0);
-            let download = locale
-                .get("download_size")
-                .and_then(|x| x.as_u64())
-                .unwrap_or(0);
+            let install = locale.get("disk_size").and_then(|x| x.as_u64()).unwrap_or(0);
+            let download = locale.get("download_size").and_then(|x| x.as_u64()).unwrap_or(0);
             if install > 0 || download > 0 {
                 return (install + common_install, download + common_download);
             }
@@ -463,11 +410,7 @@ fn extract_sizes(v: &serde_json::Value) -> (u64, u64) {
         .or_else(|| {
             v.pointer("/manifest/perLangSize")
                 .and_then(|m| m.as_object())
-                .map(|obj| {
-                    obj.values()
-                        .filter_map(|v| v.get("disk_size").and_then(|x| x.as_u64()))
-                        .sum()
-                })
+                .map(|obj| obj.values().filter_map(|v| v.get("disk_size").and_then(|x| x.as_u64())).sum())
                 .filter(|n: &u64| *n > 0)
         })
         .unwrap_or(0);
@@ -496,8 +439,7 @@ pub fn inspect_existing_install(_app_name: &str, install_path: &Path) -> (u64, b
     if !install_path.exists() {
         return (0, false);
     }
-    let has_resume =
-        install_path.join(".gogdl-resume").exists() || install_path.join(".gogdl-temp").exists();
+    let has_resume = install_path.join(".gogdl-resume").exists() || install_path.join(".gogdl-temp").exists();
     (fs_util::dir_size(install_path), has_resume)
 }
 
@@ -508,10 +450,7 @@ pub struct GogCredentials {
 }
 
 fn parse_credentials(value: &serde_json::Value) -> Option<GogCredentials> {
-    let access_token = value
-        .get("access_token")
-        .and_then(|s| s.as_str())?
-        .to_string();
+    let access_token = value.get("access_token").and_then(|s| s.as_str())?.to_string();
     if access_token.is_empty() {
         return None;
     }
@@ -520,18 +459,12 @@ fn parse_credentials(value: &serde_json::Value) -> Option<GogCredentials> {
         serde_json::Value::Number(n) => Some(n.to_string()),
         _ => None,
     });
-    Some(GogCredentials {
-        access_token,
-        user_id,
-    })
+    Some(GogCredentials { access_token, user_id })
 }
 
 pub async fn read_credentials() -> Result<GogCredentials> {
     let auth = gog_auth_path();
-    let output = AsyncCommand::from(gogdl_command()?)
-        .arg("auth")
-        .output()
-        .await?;
+    let output = AsyncCommand::from(gogdl_command()?).arg("auth").output().await?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         tracing::warn!("gogdl auth stderr: {}", err.trim());
@@ -565,21 +498,11 @@ pub async fn read_credentials() -> Result<GogCredentials> {
                 return Ok(creds);
             }
         }
-        tracing::error!(
-            "couldn't parse auth file at {} ({} bytes)",
-            auth.display(),
-            body.len()
-        );
+        tracing::error!("couldn't parse auth file at {} ({} bytes)", auth.display(), body.len());
     }
 
-    tracing::error!(
-        "gogdl auth stdout had no usable credentials ({} bytes)",
-        trimmed.len()
-    );
-    anyhow::bail!(
-        "couldn't read gogdl credentials from stdout or {}",
-        auth.display()
-    )
+    tracing::error!("gogdl auth stdout had no usable credentials ({} bytes)", trimmed.len());
+    anyhow::bail!("couldn't read gogdl credentials from stdout or {}", auth.display())
 }
 
 fn find_json_blob(s: &str) -> Option<GogCredentials> {
@@ -634,10 +557,7 @@ fn gogdl_command() -> Result<Command> {
 }
 
 async fn gogdl_output(args: &[&str]) -> Result<Output> {
-    let output = AsyncCommand::from(gogdl_command()?)
-        .args(args)
-        .output()
-        .await?;
+    let output = AsyncCommand::from(gogdl_command()?).args(args).output().await?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         let subcommand = args.first().copied().unwrap_or_default();
@@ -677,10 +597,7 @@ fn gogdl_manifest(app_id: &str) -> Option<serde_json::Value> {
 }
 
 fn manifest_build_id(app_id: &str) -> Option<String> {
-    gogdl_manifest(app_id)?
-        .get("buildId")?
-        .as_str()
-        .map(String::from)
+    gogdl_manifest(app_id)?.get("buildId")?.as_str().map(String::from)
 }
 
 pub fn installed_dlcs(app_name: &str) -> Vec<Dlc> {
@@ -694,16 +611,8 @@ pub fn installed_dlcs(app_name: &str) -> Vec<Dlc> {
         .iter()
         .filter_map(|p| {
             let id = p.get("id")?.as_str()?.to_string();
-            let title = p
-                .get("title")
-                .and_then(|n| n.as_str())
-                .unwrap_or(&id)
-                .to_string();
-            Some(Dlc {
-                id,
-                title,
-                ..Dlc::default()
-            })
+            let title = p.get("title").and_then(|n| n.as_str()).unwrap_or(&id).to_string();
+            Some(Dlc { id, title, ..Dlc::default() })
         })
         .collect()
 }
@@ -716,11 +625,7 @@ pub fn wipe_gogdl_manifest_for(app_id: &str) {
         .map(|e| e.path())
         .collect();
     for path in stale {
-        let removed = if path.is_dir() {
-            fs_err::remove_dir_all(&path)
-        } else {
-            fs_err::remove_file(&path)
-        };
+        let removed = if path.is_dir() { fs_err::remove_dir_all(&path) } else { fs_err::remove_file(&path) };
         if removed.is_ok() {
             tracing::debug!("cleared stale gogdl state: {}", path.display());
         }
@@ -809,9 +714,7 @@ impl ProductKind {
 
 // most packs are empty shells around games the library already lists. gog's isInstallable flag lies about which ones
 async fn has_builds(client: &reqwest::Client, external_id: &str) -> Result<bool> {
-    let url = format!(
-        "https://content-system.gog.com/products/{external_id}/os/windows/builds?generation=2"
-    );
+    let url = format!("https://content-system.gog.com/products/{external_id}/os/windows/builds?generation=2");
     let resp = client.get(url).send().await?.check()?;
     let v: serde_json::Value = resp.json().await?;
     Ok(v.get("total_count").and_then(|n| n.as_u64()) != Some(0))
@@ -874,9 +777,7 @@ pub async fn fetch_game_details(app_name: &str) -> Result<String> {
     // summary comes from gamesdb because v2's own description field is promo html with inline css. genuinely why
     let mut description = String::new();
     if let Ok(resp) = client
-        .get(format!(
-            "https://gamesdb.gog.com/platforms/gog/external_releases/{app_name}"
-        ))
+        .get(format!("https://gamesdb.gog.com/platforms/gog/external_releases/{app_name}"))
         .send()
         .await
         && let Ok(v) = resp.json::<serde_json::Value>().await
@@ -887,9 +788,7 @@ pub async fn fetch_game_details(app_name: &str) -> Result<String> {
 
     let mut reqs = Vec::new();
     if let Ok(resp) = client
-        .get(format!(
-            "https://api.gog.com/v2/games/{app_name}?locale=en-US"
-        ))
+        .get(format!("https://api.gog.com/v2/games/{app_name}?locale=en-US"))
         .send()
         .await
         && let Ok(v) = resp.json::<serde_json::Value>().await
@@ -908,9 +807,8 @@ fn extract_windows_reqs(v: &serde_json::Value) -> Vec<serde_json::Value> {
         .pointer("/_embedded/supportedOperatingSystems")
         .and_then(|o| o.as_array())
         .and_then(|oss| {
-            oss.iter().find(|o| {
-                o.pointer("/operatingSystem/name").and_then(|n| n.as_str()) == Some("windows")
-            })
+            oss.iter()
+                .find(|o| o.pointer("/operatingSystem/name").and_then(|n| n.as_str()) == Some("windows"))
         })
         .and_then(|win| win.get("systemRequirements"))
         .and_then(|r| r.as_array());
@@ -940,10 +838,7 @@ fn extract_windows_reqs(v: &serde_json::Value) -> Vec<serde_json::Value> {
             }
             let id = r.get("id").and_then(|i| i.as_str()).unwrap_or_default();
             let rec = recommended
-                .and_then(|rs| {
-                    rs.iter()
-                        .find(|c| c.get("id").and_then(|i| i.as_str()) == Some(id))
-                })
+                .and_then(|rs| rs.iter().find(|c| c.get("id").and_then(|i| i.as_str()) == Some(id)))
                 .and_then(|c| c.get("description"))
                 .and_then(|d| d.as_str())
                 .unwrap_or_default();
