@@ -119,7 +119,7 @@ DialogCard {
         ? ""
         : Paths.join(installPath, installFolderName)
 
-    maxWidth: 480
+    maxWidth: 920
 
     function effectiveTempPath() {
         return tempPath.trim() !== "" ? tempPath.trim() : installPath.trim()
@@ -468,12 +468,39 @@ DialogCard {
         installedPacks = existingInstall ? (nested.installed_packs || []) : []
     }
 
-    body: ColumnLayout {
+    component Cell: ColumnLayout {
+        Layout.fillWidth: true
+        Layout.alignment: Qt.AlignTop
+        spacing: Theme.space.sm
+    }
+
+    component LabeledCell: Cell {
+        id: labeledCell
+
+        property string label: ""
+        default property alias content: slot.data
+
+        spacing: Theme.space.xs
+
+        FieldLabel { text: labeledCell.label }
+
+        ColumnLayout {
+            id: slot
+            Layout.fillWidth: true
+            spacing: Theme.space.sm
+        }
+    }
+
+    body: GridLayout {
         width: parent.width
-        spacing: Theme.space.lg
+        columns: width >= Theme.scaled(700) ? 2 : 1
+        uniformCellWidths: true
+        columnSpacing: Theme.space.xl
+        rowSpacing: Theme.space.xl
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.columnSpan: parent.columns
             spacing: Theme.space.md
 
             SvgIcon {
@@ -493,13 +520,12 @@ DialogCard {
             }
         }
 
-        DialogSection {
-            Layout.fillWidth: true
+        LabeledCell {
             label: qsTr("Edition")
             visible: root.editions.length > 1
 
             SegmentedControl {
-                width: parent.width
+                Layout.fillWidth: true
                 options: root.editions
                 currentIndex: root.editionIndex
                 toneOf: root.editionTone
@@ -508,7 +534,7 @@ DialogCard {
 
             SwitchField {
                 id: mergeSwitch
-                width: parent.width
+                Layout.fillWidth: true
                 visible: root.otherEdition !== ""
                 label: qsTr("Merge with the edition in your library")
                 description: qsTr("Both share one card. Versions in its menu picks which one it shows.")
@@ -519,63 +545,7 @@ DialogCard {
 
         SpotlightTarget { key: "install.merge"; target: mergeSwitch }
 
-        Repeater {
-            model: root.packGroups
-
-            DialogSection {
-                id: packSection
-                required property var modelData
-
-                Layout.fillWidth: true
-                label: PackLabels.section(modelData.kind)
-
-                SegmentedControl {
-                    width: parent.width
-                    visible: packSection.modelData.single
-                    options: packSection.modelData.packs
-                    currentIndex: Math.max(0, options.findIndex(p => root.packPicks.includes(p.id)))
-                    onSelected: (index) => root.pickOnly(packSection.modelData, options[index].id)
-                }
-
-                GridLayout {
-                    width: parent.width
-                    visible: !packSection.modelData.single
-                    columns: 2
-                    columnSpacing: Theme.space.md
-                    rowSpacing: Theme.space.sm
-
-                    Repeater {
-                        model: packSection.modelData.single ? [] : packSection.modelData.packs
-
-                        CheckRow {
-                            id: packRow
-                            required property var modelData
-                            readonly property bool onDisk: root.installedPacks.includes(modelData.id)
-
-                            Layout.fillWidth: true
-                            minHeight: 0
-                            enabled: !onDisk
-                            opacity: onDisk ? 0.55 : 1
-                            checked: onDisk || root.packPicks.includes(modelData.id)
-                            onToggled: root.togglePack(modelData.id)
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: packRow.modelData.label
-                                color: Theme.text
-                                font.pixelSize: Theme.type.subtitle.size
-                                elide: Text.ElideRight
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
-
+        Cell {
             M3FileField {
                 Layout.fillWidth: true
                 label: qsTr("Installation path")
@@ -590,7 +560,6 @@ DialogCard {
 
             DiskSpaceCard {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
                 gameModel: root.gameModel
                 path: root.installPath
                 freeBytes: root.installFreeBytes
@@ -603,14 +572,12 @@ DialogCard {
 
             TmpfsNote {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
                 gameModel: root.gameModel
                 path: root.installPath
             }
 
             NoteChip {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
                 visible: root.existingInstall && root.editions.length > 1
                 icon: root.editionMatches ? "info" : "warning"
                 tone: root.editionMatches ? Theme.success : Theme.warning
@@ -626,9 +593,61 @@ DialogCard {
             }
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
+        Repeater {
+            model: root.packGroups
+
+            LabeledCell {
+                id: packCell
+                required property var modelData
+
+                label: PackLabels.section(modelData.kind)
+
+                SegmentedControl {
+                    Layout.fillWidth: true
+                    visible: packCell.modelData.single
+                    options: packCell.modelData.packs
+                    currentIndex: Math.max(0, options.findIndex(p => root.packPicks.includes(p.id)))
+                    onSelected: (index) => root.pickOnly(packCell.modelData, options[index].id)
+                }
+
+                FieldSurface {
+                    Layout.fillWidth: true
+                    visible: !packCell.modelData.single
+                    implicitHeight: packGrid.implicitHeight + packGrid.anchors.margins * 2
+
+                    GridLayout {
+                        id: packGrid
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: Theme.space.xs
+                        columns: 2
+                        uniformCellWidths: true
+                        columnSpacing: Theme.space.xs
+                        rowSpacing: Theme.space.xs
+
+                        Repeater {
+                            model: packCell.modelData.single ? [] : packCell.modelData.packs
+
+                            CheckRow {
+                                id: packRow
+                                required property var modelData
+                                readonly property bool onDisk: root.installedPacks.includes(modelData.id)
+
+                                Layout.fillWidth: true
+                                enabled: !onDisk
+                                opacity: onDisk ? 0.55 : 1
+                                checked: onDisk || root.packPicks.includes(modelData.id)
+                                text: modelData.label
+                                onToggled: root.togglePack(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Cell {
             visible: root.usesTempDir
 
             M3FileField {
@@ -644,7 +663,6 @@ DialogCard {
 
             DiskSpaceCard {
                 Layout.fillWidth: true
-                Layout.topMargin: 4
                 gameModel: root.gameModel
                 path: root.effectiveTempPath()
                 freeBytes: root.tempFreeBytes
@@ -655,32 +673,10 @@ DialogCard {
             }
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: Theme.space.md
-
-            M3FileField {
-                Layout.fillWidth: true
-                label: qsTr("Prefix path (optional)")
-                placeholder: qsTr("created per game (auto)")
-                selectFolder: true
-                gameModel: root.gameModel
-                text: root.prefixPath
-                onTextEdited: (t) => root.prefixPath = t
-                onAccepted: (p) => root.prefixPath = p
-            }
-
+        Cell {
             M3Dropdown {
                 Layout.fillWidth: true
                 label: qsTr("Runner")
-                labelSuffix: root.advisedSelected
-                    ? (root.advisedInstalled
-                        ? qsTr("This runner is advised to play this game, and is installed.")
-                        : root.advisedLatest
-                            ? qsTr("This runner is advised to play this game. It downloads on first launch.")
-                            : qsTr("This runner is advised to play this game."))
-                    : ""
-                labelSuffixColor: root.advisedTint
                 enabled: !root.runnerInstalling
                 options: root.runnerOptions
                 currentIndex: root.runnerIndex
@@ -689,6 +685,19 @@ DialogCard {
                         if (root.runnerOptions[i].value === v) { root.runnerIndex = i; break }
                     }
                 }
+            }
+
+            Text {
+                Layout.fillWidth: true
+                visible: root.advisedSelected
+                text: root.advisedInstalled
+                    ? qsTr("This runner is advised to play this game, and is installed.")
+                    : root.advisedLatest
+                        ? qsTr("This runner is advised to play this game. It downloads on first launch.")
+                        : qsTr("This runner is advised to play this game.")
+                color: root.advisedTint
+                font.pixelSize: Theme.type.label.size
+                wrapMode: Text.WordWrap
             }
 
             M3Dropdown {
@@ -725,8 +734,20 @@ DialogCard {
             }
         }
 
-        DialogSection {
-            Layout.fillWidth: true
+        Cell {
+            M3FileField {
+                Layout.fillWidth: true
+                label: qsTr("Prefix path (optional)")
+                placeholder: qsTr("created per game (auto)")
+                selectFolder: true
+                gameModel: root.gameModel
+                text: root.prefixPath
+                onTextEdited: (t) => root.prefixPath = t
+                onAccepted: (p) => root.prefixPath = p
+            }
+        }
+
+        LabeledCell {
             label: qsTr("Misc")
             visible: root.optionRows.length > 0
 
@@ -735,7 +756,7 @@ DialogCard {
 
                 SwitchField {
                     required property var modelData
-                    width: parent.width
+                    Layout.fillWidth: true
                     label: modelData.label
                     description: modelData.description !== ""
                         ? modelData.description
