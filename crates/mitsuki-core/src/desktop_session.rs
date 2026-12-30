@@ -2,8 +2,11 @@ use crate::shell_args;
 use anyhow::{Context, Result, bail};
 use std::process::Command;
 
-const SWITCH_COMMANDS: [&str; 3] =
-    ["steamos-session-select desktop", "/usr/lib/os-session-select desktop", "steamosctl switch-to-desktop"];
+const SWITCH_COMMANDS: [&str; 3] = [
+    "steamosctl switch-to-desktop-mode", // this first 'cause: https://github.com/ublue-os/bazzite/blob/main/system_files/deck/shared/usr/libexec/os-session-select
+    "steamos-session-select desktop",
+    "/usr/lib/os-session-select desktop",
+];
 
 pub fn detect_switch_command() -> Option<&'static str> {
     SWITCH_COMMANDS.into_iter().find(|command| {

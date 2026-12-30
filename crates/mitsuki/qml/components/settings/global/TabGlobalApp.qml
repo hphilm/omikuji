@@ -116,7 +116,7 @@ Item {
 
                 M3TextField {
                     width: Theme.scaled(280)
-                    placeholder: "steamosctl switch-to-desktop"
+                    placeholder: "steamosctl switch-to-desktop-mode"
                     text: appSettings ? appSettings.desktopCommand : ""
                     onTextEdited: (t) => appSettings.applyDesktopCommand(t)
                 }
