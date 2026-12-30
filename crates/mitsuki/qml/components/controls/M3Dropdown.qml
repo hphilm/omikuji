@@ -72,6 +72,7 @@ Item {
     implicitHeight: label ? labelText.height + 4 + button.height : button.height
 
     readonly property bool navigable: true
+    readonly property Item navScroller: popup.visible ? popupFlick : null
     function navActivate() { openPopup() }
 
     function _moveHighlight(step) {

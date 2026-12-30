@@ -647,11 +647,7 @@ ApplicationWindow {
     property string currentView: "library"
     property string activeModal: ""
 
-    GamepadBridge {
-        id: gamepad
-        synthesizeKeys: true
-        Component.onCompleted: start()
-    }
+    PadInput { id: gamepad }
 
     FocusHalo {}
 

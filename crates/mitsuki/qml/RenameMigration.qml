@@ -73,10 +73,7 @@ ApplicationWindow {
         Component.onCompleted: Theme.bindSettings(appSettings)
     }
 
-    GamepadBridge {
-        synthesizeKeys: true
-        Component.onCompleted: start()
-    }
+    PadInput {}
 
     RenameMigrationBridge {
         id: migration

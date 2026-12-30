@@ -79,10 +79,7 @@ ApplicationWindow {
 
     DefaultsBridge { id: defaults }
 
-    GamepadBridge {
-        synthesizeKeys: true
-        Component.onCompleted: start()
-    }
+    PadInput {}
 
     Timer {
         interval: 500

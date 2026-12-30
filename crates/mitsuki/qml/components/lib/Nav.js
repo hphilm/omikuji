@@ -28,22 +28,21 @@ function navigableOwner(item, stopAt) {
     return null
 }
 
-function _collectInto(item, out) {
+function _collectInto(item, matches, out) {
     const kids = item.children
     for (let i = 0; i < kids.length; i++) {
         const c = kids[i]
         if (!c.visible || !c.enabled || c.opacity === 0) continue
-        if (c.navigable === true) out.push(c)
-        else _collectInto(c, out)
+        if (matches(c)) out.push(c)
+        else _collectInto(c, matches, out)
     }
+    return out
 }
 
 function collect(item) {
     if (!item || !item.visible || !item.enabled) return []
     if (item.navigable === true) return [item]
-    const out = []
-    _collectInto(item, out)
-    return out
+    return _collectInto(item, c => c.navigable === true, [])
 }
 
 function isReachable(scope, item) {
@@ -246,8 +245,31 @@ function _requestEdit(event, focusItem) {
     return isPadKey(event) && isEditable(focusItem) && _editListeners.some(listener => listener(focusItem))
 }
 
+function isArrow(event) {
+    return [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)
+}
+
+function _focusBackInView(scope, focusItem) {
+    const owner = navigableOwner(focusItem, scope)
+    if (!owner || shownRect(owner, scope)) return false
+    const from = _itemRect(owner)
+    const distance = item => {
+        const r = _itemRect(item)
+        return _gap(from.y, from.y + from.height, r.y, r.y + r.height) + Math.abs(_center(r).x - _center(from).x) * 0.01
+    }
+    const items = collect(scope).filter(it => shownRect(it, scope))
+    for (const container of scrollParents(owner, scope)) {
+        const inside = items.filter(it => contains(container, it))
+        if (inside.length === 0) continue
+        _focus(inside.reduce((best, it) => distance(it) < distance(best) ? it : best))
+        return true
+    }
+    return false
+}
+
 function hostKey(event, scope, sections, focusItem, origin) {
     if (event.modifiers & Qt.ControlModifier) return false
+    if ((isArrow(event) || isActivate(event)) && _focusBackInView(scope, focusItem)) return true
     if (isActivate(event)) return _requestEdit(event, focusItem) || _activate(scope, focusItem)
     switch (event.key) {
     case Qt.Key_Tab: sectionStep(sections, focusItem, true); return true
@@ -260,6 +282,45 @@ function hostKey(event, scope, sections, focusItem, origin) {
     return false
 }
 
+function _scrollRange(flick) {
+    return { min: flick.originY, max: flick.originY + Math.max(0, flick.contentHeight - flick.height) }
+}
+
+function _hasRoom(item, dy) {
+    if (!_isFlickable(item)) return false
+    const range = _scrollRange(item)
+    return (dy > 0 ? range.max - item.contentY : item.contentY - range.min) >= 1
+}
+
+function _isWhollyShown(item, stopAt) {
+    const shown = shownRect(item, stopAt)
+    return shown !== null && _itemRect(item).height - shown.height < 1
+}
+
+function _related(a, b) {
+    return contains(a, b) || contains(b, a)
+}
+
+function _scrollTarget(from, stopAt, dy, lastScrolled) {
+    const usable = item => _hasRoom(item, dy) && (!lastScrolled || _related(lastScrolled, item))
+    for (let cur = from; cur; cur = cur.parent) {
+        if (cur.navScroller) return usable(cur.navScroller) ? cur.navScroller : null
+        if (usable(cur)) return cur
+        const inside = _collectInto(cur, usable, []).filter(it => _isWhollyShown(it, stopAt))
+        if (inside.length > 0) return inside.reduce((a, b) => b.width * b.height > a.width * a.height ? b : a)
+        if (cur === stopAt) return null
+    }
+    return null
+}
+
+function scrollNearest(from, stopAt, viewports, lastScrolled) {
+    const flick = _scrollTarget(from, stopAt, viewports, lastScrolled)
+    if (!flick) return lastScrolled
+    const range = _scrollRange(flick)
+    flick.contentY = Math.max(range.min, Math.min(range.max, flick.contentY + viewports * flick.height))
+    return flick
+}
+
 // opts: margin (8), alignTall, fromY (contentY). null when item is already in view or taller than the view and alignTall isn't set
 function revealY(flick, item, opts) {
     if (!flick || !item || !contains(flick.contentItem, item)) return null
@@ -267,15 +328,14 @@ function revealY(flick, item, opts) {
     const pad = o.margin === undefined ? 8 : o.margin
     const from = o.fromY === undefined ? flick.contentY : o.fromY
     const r = item.mapToItem(flick.contentItem, 0, 0, item.width, item.height)
-    const minY = flick.originY
-    const maxY = Math.max(minY, minY + flick.contentHeight - flick.height)
+    const range = _scrollRange(flick)
     let to = null
     if (r.height > flick.height) {
-        if (o.alignTall) to = Math.max(minY, Math.min(maxY, r.y - pad))
+        if (o.alignTall) to = Math.max(range.min, Math.min(range.max, r.y - pad))
     } else if (r.y < from) {
-        to = Math.max(minY, r.y - pad)
+        to = Math.max(range.min, r.y - pad)
     } else if (r.y + r.height > from + flick.height) {
-        to = Math.min(maxY, r.y + r.height - flick.height + pad)
+        to = Math.min(range.max, r.y + r.height - flick.height + pad)
     }
     return to !== null && Math.abs(to - from) >= 1 ? to : null
 }

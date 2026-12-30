@@ -106,6 +106,15 @@ Item {
         return top + card.height > 0 && top < gridFlick.height
     }
 
+    function _focusBackInView(modifiers = Qt.NoModifier) {
+        const vis = _visibleIndices()
+        const shown = vis.filter(i => _onScreen(repeater.itemAt(i)))
+        if (shown.length === 0 || shown.includes(keyIndex)) return false
+        const last = shown[shown.length - 1]
+        _moveTo(vis.includes(keyIndex) && keyIndex > last ? last : shown[0], modifiers)
+        return true
+    }
+
     function _moveTo(i, modifiers = Qt.NoModifier) {
         keyIndex = i
         Nav.ensureVisible(gridFlick, repeater.itemAt(i), 20)
@@ -134,9 +143,12 @@ Item {
     function _handleKey(event) {
         const vis = _visibleIndices()
         const pos = vis.indexOf(keyIndex)
-        const isArrow = [Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)
-        if (!isArrow || vis.length === 0) {
+        if (!Nav.isArrow(event) || vis.length === 0) {
             event.accepted = false
+            return
+        }
+        if (_focusBackInView(event.modifiers)) {
+            event.accepted = true
             return
         }
         const next = pos === -1 ? 0 : _step(pos, vis.length, event.key)
@@ -183,7 +195,8 @@ Item {
             if (card.index !== root.keyIndex) root._moveTo(card.index)
         }
         function navActivate() {
-            if (root._visibleIndices().includes(root.keyIndex)) root._activate(root.keyIndex)
+            if (!root._visibleIndices().includes(root.keyIndex) || root._focusBackInView()) return
+            root._activate(root.keyIndex)
         }
         Keys.onShortcutOverride: (event) => keyReorder.handleShortcutOverride(event)
         Keys.onPressed: (event) => keyReorder.lifted ? keyReorder.handleKey(event) : root._handleKey(event)

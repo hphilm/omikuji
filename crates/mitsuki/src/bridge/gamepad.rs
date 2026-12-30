@@ -18,6 +18,7 @@ pub mod qobject {
         #[qml_element]
         #[qproperty(QString, controller_kind, cxx_name = "controllerKind")]
         #[qproperty(bool, synthesize_keys, cxx_name = "synthesizeKeys")]
+        #[qproperty(f32, stick_scroll, cxx_name = "stickScroll")]
         type GamepadBridge = super::GamepadBridgeRust;
     }
 
@@ -50,6 +51,7 @@ pub struct GamepadBridgeRust {
     started: bool,
     controller_kind: QString,
     synthesize_keys: bool,
+    stick_scroll: f32,
 }
 
 mod qt_key {
@@ -212,6 +214,13 @@ fn stick_dir(x: f32, y: f32, deadzone: f32) -> Option<&'static str> {
     }
 }
 
+const SCROLL_DEADZONE: f32 = 0.2;
+
+fn scroll_amount(y: f32) -> f32 {
+    let push = ((y.abs() - SCROLL_DEADZONE) / (1.0 - SCROLL_DEADZONE)).clamp(0.0, 1.0);
+    -y.signum() * push * push
+}
+
 impl qobject::GamepadBridge {
     fn start(mut self: Pin<&mut Self>) {
         if self.started {
@@ -307,6 +316,13 @@ impl qobject::GamepadBridge {
                                 }
                             }
                         }
+                        EventType::AxisChanged(Axis::RightStickY, y, _) => {
+                            let amount = scroll_amount(y);
+                            let _ =
+                                qt_thread.queue(move |obj: Pin<&mut qobject::GamepadBridge>| {
+                                    obj.set_stick_scroll(amount);
+                                });
+                        }
                         EventType::Connected => {
                             let kind = classify(gilrs.gamepad(event.id).name());
                             let _ = qt_thread.queue(
@@ -318,6 +334,7 @@ impl qobject::GamepadBridge {
                         }
                         EventType::Disconnected => {
                             let _ = qt_thread.queue(|mut obj: Pin<&mut qobject::GamepadBridge>| {
+                                obj.as_mut().set_stick_scroll(0.0);
                                 obj.as_mut().gamepad_disconnected();
                             });
                         }

@@ -54,6 +54,26 @@ Item {
         if (onTop && Nav.focusLost(scope, _currentFocus(), _lastInside)) Nav.guardReturn(scope, _lastInside)
     }
 
+    readonly property real viewportsPerSecond: 2.5
+    property Item _scrolled: null
+
+    function _scrollBy(viewports) {
+        const f = _currentFocus() || scope
+        const layer = Nav.contains(Overlay.overlay, f) ? Overlay.overlay : scope
+        _scrolled = Nav.scrollNearest(f, layer, viewports, _scrolled)
+    }
+
+    function _endScroll() {
+        if (_scrolled) _scrolled.contentY = Math.round(_scrolled.contentY)
+        _scrolled = null
+    }
+
+    FrameAnimation {
+        running: trap.onTop && trap.Window.active && ScrollStick.amount !== 0
+        onTriggered: trap._scrollBy(ScrollStick.amount * trap.viewportsPerSecond * frameTime)
+        onRunningChanged: if (!running) trap._endScroll()
+    }
+
     onActiveChanged: {
         if (active) {
             _prevFocus = _currentFocus()
