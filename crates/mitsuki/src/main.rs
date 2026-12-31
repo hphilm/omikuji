@@ -14,6 +14,7 @@ use cxx_qt_lib::{QQmlApplicationEngine, QUrl};
 use mitsuki_core::app_settings::AppSettings;
 use mitsuki_core::gacha::pulls_history;
 use mitsuki_core::packaging::Packaging;
+use mitsuki_core::theme_colors;
 use std::ffi::{CString, c_void};
 
 unsafe extern "C" {
@@ -46,6 +47,7 @@ fn bundled_platform_theme_requested() -> bool {
 
 #[tokio::main]
 async fn main() {
+    theme_colors::reserve_env_entry();
     unsafe { std::env::set_var("QT_QUICK_CONTROLS_STYLE", "Basic") };
     if matches!(Packaging::detect(), Packaging::AppImage { .. }) && !bundled_platform_theme_requested() {
         unsafe { std::env::set_var("QT_QPA_PLATFORMTHEME", "xdgdesktopportal") };

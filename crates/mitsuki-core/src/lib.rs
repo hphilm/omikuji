@@ -41,6 +41,7 @@ pub mod store;
 mod string_enum;
 pub mod system_info;
 pub mod template_vars;
+pub mod theme_colors;
 pub mod updates;
 pub mod wine_tools;
 

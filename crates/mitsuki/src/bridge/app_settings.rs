@@ -8,8 +8,8 @@ use mitsuki_core::app_settings::{
     AppSettings, CategoryEntry, DisplaySettings, KvSet, LogRule, app_settings_path, theme_settings_path,
 };
 use mitsuki_core::fs_watcher::FileWatcher;
-use mitsuki_core::launch::set_theme_colors;
 use mitsuki_core::settings::ApiKey;
+use mitsuki_core::theme_colors;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
@@ -138,7 +138,7 @@ impl qobject::AppSettingsBridge {
     }
 
     fn share_colors(&self, colors: &cxx_qt_lib::QString) {
-        set_theme_colors(colors.to_string());
+        theme_colors::share_with_children(&colors.to_string());
     }
 
     fn available_fonts_json(&self) -> cxx_qt_lib::QString {

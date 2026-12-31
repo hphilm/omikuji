@@ -1,6 +1,5 @@
 use std::collections::HashMap;
 use std::path::Path;
-use std::sync::{Mutex, PoisonError};
 
 use super::prefix::resolve_prefix;
 use super::wine::{PROTONFIXES_DISABLE, ProtonVerb, WineVariant};
@@ -33,17 +32,6 @@ impl EnvPurpose {
 
 const BATTLEYE_RUNTIME_APPID: &str = "1161040";
 const EAC_RUNTIME_APPID: &str = "1826330";
-const THEME_COLORS_VAR: &str = "MITSUKI_COLORS";
-
-static THEME_COLORS: Mutex<String> = Mutex::new(String::new());
-
-pub fn set_theme_colors(colors: String) {
-    *THEME_COLORS.lock().unwrap_or_else(PoisonError::into_inner) = colors;
-}
-
-fn theme_colors() -> String {
-    THEME_COLORS.lock().unwrap_or_else(PoisonError::into_inner).clone()
-}
 
 pub fn build_env(game: &Game, variant: WineVariant, wine_exe: &Path, purpose: EnvPurpose) -> HashMap<String, String> {
     let mut env = HashMap::new();
@@ -158,8 +146,6 @@ pub fn build_env(game: &Game, variant: WineVariant, wine_exe: &Path, purpose: En
     }
 
     env.extend(nile_sdk_env(game));
-
-    insert_non_empty(&mut env, THEME_COLORS_VAR, theme_colors());
 
     env.extend(game_env_pairs(game));
 
