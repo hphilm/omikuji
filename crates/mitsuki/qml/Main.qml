@@ -332,6 +332,7 @@ ApplicationWindow {
 
     PowerBridge {
         id: powerBridge
+        onDesktopSwitched: if (root.consoleLocked) root.quit()
         onDesktopSwitchFailed: (error) => toastManager.show("error", qsTr("Couldn't switch to desktop"), error)
     }
 

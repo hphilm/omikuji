@@ -44,6 +44,10 @@ pub mod qobject {
         fn switch_to_desktop(self: Pin<&mut PowerBridge>, command: &QString);
 
         #[qsignal]
+        #[cxx_name = "desktopSwitched"]
+        fn desktop_switched(self: Pin<&mut PowerBridge>);
+
+        #[qsignal]
         #[cxx_name = "desktopSwitchFailed"]
         fn desktop_switch_failed(self: Pin<&mut PowerBridge>, error: &QString);
     }
@@ -83,12 +87,14 @@ impl qobject::PowerBridge {
         let command = command.to_string();
         let qt_thread = self.qt_thread();
         thread::spawn(move || {
-            if let Err(e) = desktop_session::run_switch_command(&command) {
-                tracing::error!("switch to desktop: {e:#}");
-                let _ = qt_thread.queue(move |bridge: Pin<&mut qobject::PowerBridge>| {
+            let result = desktop_session::run_switch_command(&command);
+            let _ = qt_thread.queue(move |bridge: Pin<&mut qobject::PowerBridge>| match result {
+                Ok(()) => bridge.desktop_switched(),
+                Err(e) => {
+                    tracing::error!("switch to desktop: {e:#}");
                     bridge.desktop_switch_failed(&QString::from(&format!("{e:#}")));
-                });
-            }
+                }
+            });
         });
     }
 }
